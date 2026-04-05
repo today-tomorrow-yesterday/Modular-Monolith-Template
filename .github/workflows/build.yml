@@ -1,10 +1,10 @@
-name: Build Module Images
+name: Build & Test
 
 on:
   push:
-    branches: [main, development]
+    branches: [main]
   pull_request:
-    branches: [main, development]
+    branches: [main]
 
 permissions:
   contents: read
@@ -12,10 +12,11 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
+  ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
 
 jobs:
   # ========================================
-  # Build and Test with Coverage
+  # Build and Test (required for merge)
   # ========================================
   build-test:
     runs-on: ubuntu-latest
@@ -28,85 +29,108 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Restore dependencies
+      - name: Restore
         run: dotnet restore ModularTemplate.Api.sln
 
       - name: Build
         run: dotnet build ModularTemplate.Api.sln --no-restore --configuration Release
 
-      - name: Test with Coverage
-        if: false # TODO: Re-enable once integration test infrastructure is stabilized
+      - name: Unit & Architecture Tests
         run: |
           dotnet test ModularTemplate.Api.sln \
             --no-build \
             --configuration Release \
             --verbosity normal \
+            --filter "Category!=Integration" \
+            --logger "trx;LogFileName=test-results.trx"
+
+      - name: Test Report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: Test Results
+          path: '**/test-results.trx'
+          reporter: dotnet-trx
+
+  # ========================================
+  # Coverage (on PRs only)
+  # ========================================
+  coverage:
+    needs: build-test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore & Build
+        run: |
+          dotnet restore ModularTemplate.Api.sln
+          dotnet build ModularTemplate.Api.sln --no-restore --configuration Release
+
+      - name: Test with Coverage
+        run: |
+          dotnet test ModularTemplate.Api.sln \
+            --no-build \
+            --configuration Release \
+            --filter "Category!=Integration" \
             --collect:"XPlat Code Coverage" \
             --settings ModularTemplate.runsettings \
             --results-directory ./coverage
 
-      # TODO: Re-enable coverage steps once tests are re-enabled
-      # - name: Download Coverage History
-      #   uses: dawidd6/action-download-artifact@v3
-      #   with:
-      #     name: coverage-history
-      #     path: coverage-history
-      #     if_no_artifact_found: warn
-      #     workflow_conclusion: success
-      #     search_artifacts: true
+      - name: Download Coverage History
+        uses: dawidd6/action-download-artifact@v3
+        with:
+          name: coverage-history
+          path: coverage-history
+          if_no_artifact_found: warn
+          workflow_conclusion: success
+          search_artifacts: true
 
-      # - name: Generate Detailed Coverage Report
-      #   uses: danielpalme/ReportGenerator-GitHub-Action@5
-      #   with:
-      #     reports: coverage/**/coverage.cobertura.xml
-      #     targetdir: coverage-report
-      #     historydir: coverage-history
-      #     reporttypes: 'Html;HtmlSummary;MarkdownSummaryGithub;MarkdownDeltaSummary;Badges;JsonSummary'
-      #     classfilters: '+*'
-      #     filefilters: '+*'
-      #     verbosity: 'Info'
-      #     riskhotspotassemblyfilters: '+*'
-      #     riskhotspotclassfilters: '+*'
+      - name: Generate Coverage Report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5
+        with:
+          reports: coverage/**/coverage.cobertura.xml
+          targetdir: coverage-report
+          historydir: coverage-history
+          reporttypes: 'Html;HtmlSummary;MarkdownSummaryGithub;MarkdownDeltaSummary;Badges;JsonSummary'
+          classfilters: '+*'
+          filefilters: '+*'
+          verbosity: 'Info'
+          riskhotspotassemblyfilters: '+*'
+          riskhotspotclassfilters: '+*'
 
-      # - name: Upload Coverage History
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: coverage-history
-      #     path: coverage-history
-      #     retention-days: 90
+      - name: Upload Coverage History
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-history
+          path: coverage-history
+          retention-days: 90
 
-      # - name: Add Coverage PR Comment
-      #   uses: marocchino/sticky-pull-request-comment@v2
-      #   if: github.event_name == 'pull_request'
-      #   with:
-      #     header: detailed-coverage
-      #     path: coverage-report/SummaryGithub.md
+      - name: Coverage PR Comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        if: github.event_name == 'pull_request'
+        with:
+          header: coverage
+          path: coverage-report/SummaryGithub.md
 
-      # - name: Add Delta Coverage PR Comment
-      #   uses: marocchino/sticky-pull-request-comment@v2
-      #   if: github.event_name == 'pull_request' && hashFiles('coverage-report/DeltaSummary.md') != ''
-      #   with:
-      #     header: delta-coverage
-      #     path: coverage-report/DeltaSummary.md
-
-      # - name: Upload Detailed Coverage Report
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: coverage-report-html
-      #     path: coverage-report
-
-      # - name: Upload Coverage Badges
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: coverage-badges
-      #     path: coverage-report/badge_*.svg
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-html
+          path: coverage-report
 
   # ========================================
-  # Build Docker Images (Matrix)
+  # Build Docker Images (main push only)
   # ========================================
   build-images:
     needs: build-test
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -147,6 +171,3 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/${{ steps.image-name.outputs.name }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Image digest
-        run: echo "Image pushed with digest ${{ steps.build-push.outputs.digest }}"
