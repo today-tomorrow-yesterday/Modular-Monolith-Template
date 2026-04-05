@@ -1,15 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Modules.SampleSales.Domain.Catalogs;
-using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Infrastructure.Persistence;
 using System.Linq.Expressions;
 
 namespace Modules.SampleSales.Infrastructure.Persistence.Repositories;
 
 internal sealed class CatalogRepository(SampleDbContext dbContext)
-    : Repository<Catalog, int, SampleDbContext>(dbContext), ICatalogRepository
+    : Repository<Catalog, Guid, SampleDbContext>(dbContext), ICatalogRepository
 {
-    protected override Expression<Func<Catalog, int>> IdSelector => entity => entity.Id;
+    protected override Expression<Func<Catalog, Guid>> IdSelector => entity => entity.Id;
+
+    public override async Task<Catalog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .Include(c => c.Products)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
 
     public override async Task<IReadOnlyCollection<Catalog>> GetAllAsync(int? limit = 100, CancellationToken cancellationToken = default)
     {
@@ -31,13 +37,5 @@ internal sealed class CatalogRepository(SampleDbContext dbContext)
         }
 
         return await query.ToListAsync(cancellationToken);
-    }
-
-    public async Task<Catalog> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default)
-    {
-        return await DbSet
-            .Include(c => c.Products)
-            .FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken)
-            ?? throw new EntityNotFoundException(CatalogErrors.NotFound(publicId));
     }
 }

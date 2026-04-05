@@ -22,7 +22,7 @@ internal sealed class OrderPlacedDomainEventHandler(
             domainEvent.EntityId,
             cancellationToken);
 
-        if (order is null) return;
+        if (order is null) { return; }
 
         var customer = await customerRepository.GetByIdAsync(
             order.CustomerId,
@@ -38,8 +38,8 @@ internal sealed class OrderPlacedDomainEventHandler(
             new OrderPlacedIntegrationEvent(
                 Guid.CreateVersion7(),
                 dateTimeProvider.UtcNow,
-                order.PublicId,
-                customer?.PublicId ?? Guid.Empty,
+                order.Id,
+                customer?.Id ?? Guid.Empty,
                 lines,
                 order.TotalPrice.Amount,
                 order.TotalPrice.Currency,

@@ -23,19 +23,19 @@ internal sealed class OrderCacheRepository(SampleDbContext dbContext)
         return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<OrderCache?> GetByRefPublicIdAsync(
-        Guid refPublicId,
+    public async Task<OrderCache?> GetByRefOrderIdAsync(
+        Guid refOrderId,
         CancellationToken cancellationToken = default)
     {
-        return await DbSet.FirstOrDefaultAsync(o => o.RefPublicId == refPublicId, cancellationToken);
+        return await DbSet.FirstOrDefaultAsync(o => o.RefOrderId == refOrderId, cancellationToken);
     }
 
     public async Task<IReadOnlyCollection<OrderCache>> GetByCustomerIdAsync(
-        Guid publicCustomerId,
+        Guid customerId,
         CancellationToken cancellationToken = default)
     {
         return await DbSet
-            .Where(o => o.RefPublicCustomerId == publicCustomerId)
+            .Where(o => o.RefCustomerId == customerId)
             .OrderByDescending(o => o.OrderedAtUtc)
             .ToListAsync(cancellationToken);
     }
@@ -43,7 +43,7 @@ internal sealed class OrderCacheRepository(SampleDbContext dbContext)
     public async Task UpsertAsync(OrderCache orderCache, CancellationToken cancellationToken = default)
     {
         var existing = await DbSet
-            .FirstOrDefaultAsync(o => o.RefPublicId == orderCache.RefPublicId, cancellationToken);
+            .FirstOrDefaultAsync(o => o.RefOrderId == orderCache.RefOrderId, cancellationToken);
 
         if (existing is null)
         {
@@ -51,7 +51,7 @@ internal sealed class OrderCacheRepository(SampleDbContext dbContext)
         }
         else
         {
-            existing.RefPublicCustomerId = orderCache.RefPublicCustomerId;
+            existing.RefCustomerId = orderCache.RefCustomerId;
             existing.TotalPrice = orderCache.TotalPrice;
             existing.Currency = orderCache.Currency;
             existing.Status = orderCache.Status;

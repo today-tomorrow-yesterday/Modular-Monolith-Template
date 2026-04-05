@@ -24,14 +24,14 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public void Create_generates_PublicId()
+    public void Create_generates_Id()
     {
         // Arrange & Act
         var result = Product.Create("Widget", null, 10.00m, null);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(Guid.Empty, result.Value.PublicId);
+        Assert.NotEqual(Guid.Empty, result.Value.Id);
     }
 
     [Fact]

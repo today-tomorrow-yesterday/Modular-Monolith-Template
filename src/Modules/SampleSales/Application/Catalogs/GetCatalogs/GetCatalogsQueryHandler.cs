@@ -18,7 +18,7 @@ internal sealed class GetCatalogsQueryHandler(ICatalogRepository catalogReposito
             cancellationToken);
 
         var response = catalogs.Select(c => new CatalogResponse(
-            c.PublicId,
+            c.Id,
             c.Name,
             c.Description,
             c.CreatedAtUtc,

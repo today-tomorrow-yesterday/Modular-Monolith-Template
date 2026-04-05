@@ -1,4 +1,5 @@
 using Modules.SampleSales.Domain.Products;
+using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Domain.Results;
 
@@ -11,12 +12,17 @@ internal sealed class GetProductQueryHandler(IProductRepository productRepositor
         GetProductQuery request,
         CancellationToken cancellationToken)
     {
-        Product product = await productRepository.GetByPublicIdAsync(
-            request.PublicProductId,
+        Product? product = await productRepository.GetByIdAsync(
+            request.ProductId,
             cancellationToken);
 
+        if (product is null)
+        {
+            throw new EntityNotFoundException(ProductErrors.NotFound(request.ProductId));
+        }
+
         return new ProductResponse(
-            product.PublicId,
+            product.Id,
             product.Name,
             product.Description,
             product.Price.Amount,

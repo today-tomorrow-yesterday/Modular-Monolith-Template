@@ -1,31 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Modules.SampleOrders.Domain.Orders;
-using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Infrastructure.Persistence;
 using System.Linq.Expressions;
 
 namespace Modules.SampleOrders.Infrastructure.Persistence.Repositories;
 
 internal sealed class OrderRepository(OrdersDbContext dbContext)
-    : Repository<Order, int, OrdersDbContext>(dbContext), IOrderRepository
+    : Repository<Order, Guid, OrdersDbContext>(dbContext), IOrderRepository
 {
-    protected override Expression<Func<Order, int>> IdSelector => entity => entity.Id;
+    protected override Expression<Func<Order, Guid>> IdSelector => entity => entity.Id;
 
-    public override async Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public override async Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await DbSet
             .Include(o => o.Lines)
             .Include(o => o.ShippingAddress)
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
-    }
-
-    public async Task<Order> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default)
-    {
-        return await DbSet
-            .Include(o => o.Lines)
-            .Include(o => o.ShippingAddress)
-            .FirstOrDefaultAsync(o => o.PublicId == publicId, cancellationToken)
-            ?? throw new EntityNotFoundException(OrderErrors.NotFound(publicId));
     }
 
     public override async Task<IReadOnlyCollection<Order>> GetAllAsync(int? limit = 100, CancellationToken cancellationToken = default)
@@ -54,7 +44,7 @@ internal sealed class OrderRepository(OrdersDbContext dbContext)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyCollection<Order>> GetByCustomerIdAsync(int customerId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyCollection<Order>> GetByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default)
     {
         return await DbSet
             .Include(o => o.Lines)

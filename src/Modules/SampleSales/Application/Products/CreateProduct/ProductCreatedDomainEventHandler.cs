@@ -34,7 +34,7 @@ internal sealed class ProductCreatedDomainEventHandler(
             new ProductCreatedIntegrationEvent(
                 Guid.CreateVersion7(),
                 dateTimeProvider.UtcNow,
-                product.PublicId,
+                product.Id,
                 product.Name,
                 product.Description,
                 product.Price.Amount),

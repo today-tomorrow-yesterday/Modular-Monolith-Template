@@ -11,15 +11,15 @@ public sealed class CatalogProduct : Entity
 {
     private CatalogProduct() {}
 
-    public int CatalogId { get; private set; }
+    public Guid CatalogId { get; private set; }
 
-    public int ProductId { get; private set; }
+    public Guid ProductId { get; private set; }
 
     public Money? CustomPrice { get; private set; }
 
     public DateTime AddedAtUtc { get; private set; }
 
-    internal static CatalogProduct Create(int catalogId, int productId, Money? customPrice = null)
+    internal static CatalogProduct Create(Guid catalogId, Guid productId, Money? customPrice = null)
     {
         return new CatalogProduct
         {

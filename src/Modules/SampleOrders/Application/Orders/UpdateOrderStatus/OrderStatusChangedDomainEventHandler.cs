@@ -20,13 +20,13 @@ internal sealed class OrderStatusChangedDomainEventHandler(
             domainEvent.EntityId,
             cancellationToken);
 
-        if (order is null) return;
+        if (order is null) { return; }
 
         await eventBus.PublishAsync(
             new OrderStatusChangedIntegrationEvent(
                 Guid.CreateVersion7(),
                 dateTimeProvider.UtcNow,
-                order.PublicId,
+                order.Id,
                 domainEvent.NewStatus.ToString()),
             cancellationToken);
     }

@@ -13,7 +13,7 @@ public abstract class OrderLine : Entity
 {
     protected OrderLine() { }
 
-    public int OrderId { get; private set; }
+    public Guid OrderId { get; private set; }
 
     public int Quantity { get; private set; }
 
@@ -24,7 +24,7 @@ public abstract class OrderLine : Entity
 
     public int SortOrder { get; private set; }
 
-    protected void SetBaseProperties(int orderId, int quantity, Money unitPrice, int sortOrder = 0)
+    protected void SetBaseProperties(Guid orderId, int quantity, Money unitPrice, int sortOrder = 0)
     {
         OrderId = orderId;
         Quantity = quantity;
@@ -51,7 +51,7 @@ public sealed class ProductLine : OrderLine
     public ProductLineDetails? Details { get; private set; }
 
     internal static ProductLine Create(
-        int orderId,
+        Guid orderId,
         int quantity,
         Money unitPrice,
         int? productCacheId,
@@ -83,7 +83,7 @@ public sealed class CustomLine : OrderLine
     public CustomLineDetails? Details { get; private set; }
 
     internal static CustomLine Create(
-        int orderId,
+        Guid orderId,
         int quantity,
         Money unitPrice,
         CustomLineDetails? details,

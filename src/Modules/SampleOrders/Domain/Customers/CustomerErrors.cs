@@ -4,11 +4,8 @@ namespace Modules.SampleOrders.Domain.Customers;
 
 public static class CustomerErrors
 {
-    public static Error NotFound(Guid publicId) =>
-        Error.NotFound("Customers.NotFound", $"The customer with ID '{publicId}' was not found.");
-
-    public static readonly Error NotFoundByPublicId =
-        Error.NotFound("Customers.NotFoundByPublicId", "Customer not found by PublicId.");
+    public static Error NotFound(Guid id) =>
+        Error.NotFound("Customers.NotFound", $"The customer with ID '{id}' was not found.");
 
     public static readonly Error NameEmpty =
         Error.Validation("Customers.NameEmpty", "The customer name cannot be empty.");

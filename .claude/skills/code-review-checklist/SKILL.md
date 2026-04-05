@@ -9,19 +9,19 @@ Project-specific review items beyond general code quality. These are the mistake
 
 ## Critical: Cross-Module Boundary Violations
 
-- [ ] **No `int Id` in integration events** — only `Guid Public{EntityName}Id`
-- [ ] **No `int Id` in API response DTOs** — only `Guid PublicId`
+- [ ] **Integration events use `Guid {EntityName}Id`** — e.g., `CustomerId`, `OrderId`
+- [ ] **API response DTOs use `Guid Id`**
 - [ ] **No direct domain/application references between modules** — only IntegrationEvents project references
 - [ ] **Integration events don't use "Ref" prefix** — that's internal domain naming
 - [ ] **Remove events carry ONLY the Guid** — lean payload, no StockNumber/HomeCenterNumber
 
 ## Naming Conventions
 
-- [ ] **Integration event identity:** `Guid Public{EntityName}Id` (e.g., `PublicCustomerId`, `PublicOrderId`, `PublicProductId`)
-- [ ] **Cache entity cross-ref:** `Guid RefPublicId` (short form on cache entities)
+- [ ] **Integration event identity:** `Guid {EntityName}Id` (e.g., `CustomerId`, `OrderId`, `ProductId`)
+- [ ] **Cache entity cross-ref:** `Guid Ref{EntityName}Id` (e.g., `RefProductId`, `RefOrderId`)
 - [ ] **Domain "Ref" prefix:** Only on properties referencing external system data (`RefHomeCenterNumber`, `RefStockNumber`)
 - [ ] **Event detail type:** `[EventDetailType("mt.{module}.{camelCaseEventName}")]`
-- [ ] **EF columns:** snake_case (`ref_home_center_number`, `public_id`)
+- [ ] **EF columns:** snake_case (`ref_home_center_number`, `ref_order_id`)
 - [ ] **EF index names:** `ix_{table}_{column}` pattern
 - [ ] **Error codes:** `{Entities}.{ErrorName}` (plural prefix)
 
@@ -45,13 +45,13 @@ Project-specific review items beyond general code quality. These are the mistake
 - [ ] **Details classes implement `IVersionedDetails`** with `SchemaVersion` + `ExtensionData`
 - [ ] **`[SensitiveData]` on financial and PII fields** — prices, addresses, SSN, DOB, serial numbers
 - [ ] **`DomainEvents` ignored** in EF config for Entity-derived classes
-- [ ] **Correct PK strategy** — HiLo for owned, ValueGeneratedNever for CDC, UseIdentityAlwaysColumn for cache
+- [ ] **Correct PK strategy** — `Guid Id` with `ValueGeneratedNever()` for all entities
 
 ## Domain
 
 - [ ] **Factory methods return entity** — no public constructors
 - [ ] **Behavioral methods return `Result<T>`** — no exceptions for domain logic
-- [ ] **`PublicId = Guid.CreateVersion7()`** in factory method
+- [ ] **`Id = Guid.CreateVersion7()`** in factory method
 - [ ] **Domain events raised** in factory and behavioral methods
 - [ ] **Collections exposed as `IReadOnlyCollection<T>`** via `.AsReadOnly()`
 
@@ -67,11 +67,11 @@ Project-specific review items beyond general code quality. These are the mistake
 
 These are real bugs we've caught in this codebase:
 
-1. **Leaking `int Id` across module boundaries** — integration events sending internal keys
-2. **`RefPublic{EntityName}Id` instead of `RefPublicId`** on cache entities — too verbose
+1. 
+2. 
 3. **Missing `.WithName()` on endpoints** — causes Swagger to group unrelated endpoints
 4. **`IAggregateRoot` on CDC cache entities** — they don't own the data, should be `ICacheProjection`
-5. **Redundant `int` + `Guid` in same event** — just the Guid, never both
+5. 
 6. **`private set` on `LastSyncedAtUtc`** for `ICacheProjection` — interface requires public setter
 7. **Cache writer interfaces in Presentation** — should live in Domain layer
 8. **`Guid.NewGuid()` in event handlers** — use `Guid.CreateVersion7()` instead

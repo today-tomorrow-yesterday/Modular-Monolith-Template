@@ -14,14 +14,14 @@ internal sealed class OrderCacheConfiguration : IEntityTypeConfiguration<OrderCa
 
         builder.Property(o => o.Id)
             .HasColumnName("id")
-            .UseIdentityAlwaysColumn();
+            .ValueGeneratedNever();
 
-        builder.Property(o => o.RefPublicId)
-            .HasColumnName("ref_public_id")
+        builder.Property(o => o.RefOrderId)
+            .HasColumnName("ref_order_id")
             .IsRequired();
 
-        builder.Property(o => o.RefPublicCustomerId)
-            .HasColumnName("ref_public_customer_id")
+        builder.Property(o => o.RefCustomerId)
+            .HasColumnName("ref_customer_id")
             .IsRequired();
 
         builder.Property(o => o.TotalPrice)
@@ -47,11 +47,11 @@ internal sealed class OrderCacheConfiguration : IEntityTypeConfiguration<OrderCa
             .HasColumnName("last_synced_at_utc")
             .IsRequired();
 
-        builder.HasIndex(o => o.RefPublicId)
+        builder.HasIndex(o => o.RefOrderId)
             .IsUnique()
-            .HasDatabaseName("ix_orders_cache_ref_public_id");
+            .HasDatabaseName("ix_orders_cache_ref_order_id");
 
-        builder.HasIndex(o => o.RefPublicCustomerId)
-            .HasDatabaseName("ix_orders_cache_ref_public_customer_id");
+        builder.HasIndex(o => o.RefCustomerId)
+            .HasDatabaseName("ix_orders_cache_ref_customer_id");
     }
 }

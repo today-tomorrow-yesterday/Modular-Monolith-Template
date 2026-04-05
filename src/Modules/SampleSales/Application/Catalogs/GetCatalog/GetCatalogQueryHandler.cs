@@ -1,4 +1,5 @@
 using Modules.SampleSales.Domain.Catalogs;
+using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Domain.Results;
 
@@ -11,12 +12,17 @@ internal sealed class GetCatalogQueryHandler(ICatalogRepository catalogRepositor
         GetCatalogQuery request,
         CancellationToken cancellationToken)
     {
-        Catalog catalog = await catalogRepository.GetByPublicIdAsync(
-            request.PublicCatalogId,
+        Catalog? catalog = await catalogRepository.GetByIdAsync(
+            request.CatalogId,
             cancellationToken);
 
+        if (catalog is null)
+        {
+            throw new EntityNotFoundException(CatalogErrors.NotFound(request.CatalogId));
+        }
+
         return new CatalogResponse(
-            catalog.PublicId,
+            catalog.Id,
             catalog.Name,
             catalog.Description,
             catalog.CreatedAtUtc,

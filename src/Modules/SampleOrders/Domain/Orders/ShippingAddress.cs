@@ -7,11 +7,11 @@ public sealed class ShippingAddress : Entity
 {
     private ShippingAddress() { }
 
-    public int OrderId { get; private set; }
+    public Guid OrderId { get; private set; }
 
     public Address Address { get; private set; } = null!;
 
-    internal static ShippingAddress Create(int orderId, Address address)
+    internal static ShippingAddress Create(Guid orderId, Address address)
     {
         return new ShippingAddress
         {

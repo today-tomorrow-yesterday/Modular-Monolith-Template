@@ -10,9 +10,9 @@ public abstract class Entity
     private readonly List<IDomainEvent> _domainEvents = [];
 
     /// <summary>
-    /// Unique identifier for the entity, assigned by the database via Hi-Lo sequence.
+    /// Unique identifier for the entity, assigned via Guid.CreateVersion7() at construction time.
     /// </summary>
-    public int Id { get; protected set; }
+    public Guid Id { get; protected set; } = Guid.CreateVersion7();
 
     /// <summary>
     /// Collection of domain events raised by this entity.

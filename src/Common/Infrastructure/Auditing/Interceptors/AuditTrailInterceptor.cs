@@ -77,8 +77,14 @@ public sealed class AuditTrailInterceptor(
                 eventData.Context.Set<AuditLog>().Add(auditEntry.ToAuditLog());
             }
 
-            await eventData.Context.SaveChangesAsync(cancellationToken);
-            eventData.Context.ChangeTracker.AutoDetectChangesEnabled = true;
+            try
+            {
+                await eventData.Context.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                eventData.Context.ChangeTracker.AutoDetectChangesEnabled = true;
+            }
         }
 
         return await base.SavedChangesAsync(eventData, result, cancellationToken);
@@ -137,8 +143,14 @@ public sealed class AuditTrailInterceptor(
                 eventData.Context.Set<AuditLog>().Add(auditEntry.ToAuditLog());
             }
 
-            eventData.Context.SaveChanges();
-            eventData.Context.ChangeTracker.AutoDetectChangesEnabled = true;
+            try
+            {
+                eventData.Context.SaveChanges();
+            }
+            finally
+            {
+                eventData.Context.ChangeTracker.AutoDetectChangesEnabled = true;
+            }
         }
 
         return base.SavedChanges(eventData, result);

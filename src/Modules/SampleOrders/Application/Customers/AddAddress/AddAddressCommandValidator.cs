@@ -6,9 +6,9 @@ internal sealed class AddAddressCommandValidator : AbstractValidator<AddAddressC
 {
     public AddAddressCommandValidator()
     {
-        RuleFor(x => x.PublicCustomerId)
+        RuleFor(x => x.CustomerId)
             .NotEmpty()
-            .WithMessage("PublicCustomerId is required");
+            .WithMessage("CustomerId is required");
 
         RuleFor(x => x.AddressLine1)
             .NotEmpty()

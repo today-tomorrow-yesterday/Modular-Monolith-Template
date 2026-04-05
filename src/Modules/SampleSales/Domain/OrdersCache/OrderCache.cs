@@ -8,11 +8,11 @@ namespace Modules.SampleSales.Domain.OrdersCache;
 /// </summary>
 public sealed class OrderCache : ICacheProjection
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
-    public Guid RefPublicId { get; set; }
+    public Guid RefOrderId { get; set; }
 
-    public Guid RefPublicCustomerId { get; set; }
+    public Guid RefCustomerId { get; set; }
 
     public decimal TotalPrice { get; set; }
 

@@ -109,18 +109,18 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
         var result = await sender.Send(new Create{Entity}Command(...));
         Assert.True(result.IsSuccess);
 
-        // Look up PublicId from database (command doesn't return it)
+        
         var db = scope.ServiceProvider.GetRequiredService<{Module}DbContext>();
         var entity = await db.Set<{Entity}>().FirstAsync(...);
 
         // Act
-        var response = await Client.GetAsync($"/api/v1/{route}/{entity.PublicId}");
+        var response = await Client.GetAsync($"/api/v1/{route}/{entity.Id}");
         var body = await response.Content.ReadFromJsonAsync<ApiEnvelope<{Response}>>();
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(body?.Data);
-        Assert.Equal(entity.PublicId, body.Data.PublicId);
+        Assert.Equal(entity.Id, body.Data.Id);
     }
 
     [Fact]

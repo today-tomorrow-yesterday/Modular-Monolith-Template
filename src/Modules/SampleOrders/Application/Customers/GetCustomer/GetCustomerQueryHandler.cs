@@ -11,12 +11,17 @@ internal sealed class GetCustomerQueryHandler(ICustomerRepository customerReposi
         GetCustomerQuery request,
         CancellationToken cancellationToken)
     {
-        Customer customer = await customerRepository.GetByPublicIdAsync(
-            request.PublicCustomerId,
+        Customer? customer = await customerRepository.GetByIdAsync(
+            request.CustomerId,
             cancellationToken);
 
+        if (customer is null)
+        {
+            return Result.Failure<CustomerResponse>(CustomerErrors.NotFound(request.CustomerId));
+        }
+
         return new CustomerResponse(
-            customer.PublicId,
+            customer.Id,
             customer.Name.FirstName,
             customer.Name.MiddleName,
             customer.Name.LastName,

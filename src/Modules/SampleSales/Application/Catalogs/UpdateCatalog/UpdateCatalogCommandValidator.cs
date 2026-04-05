@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Modules.SampleSales.Application.Catalogs.UpdateCatalog;
 
@@ -6,9 +6,9 @@ internal sealed class UpdateCatalogCommandValidator : AbstractValidator<UpdateCa
 {
     public UpdateCatalogCommandValidator()
     {
-        RuleFor(x => x.PublicCatalogId)
+        RuleFor(x => x.CatalogId)
             .NotEmpty()
-            .WithMessage("PublicCatalogId is required.");
+            .WithMessage("CatalogId is required.");
 
         RuleFor(x => x.Name)
             .NotEmpty()

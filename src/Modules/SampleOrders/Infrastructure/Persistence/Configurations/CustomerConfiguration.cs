@@ -16,10 +16,6 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Id)
             .HasColumnName("id");
 
-        builder.Property(c => c.PublicId)
-            .HasColumnName("public_id")
-            .IsRequired();
-
         builder.Property(c => c.Status)
             .HasColumnName("status")
             .HasConversion<string>()
@@ -59,10 +55,6 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .WithOne()
             .HasForeignKey(ca => ca.CustomerId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasIndex(c => c.PublicId)
-            .IsUnique()
-            .HasDatabaseName("ix_customers_public_id");
 
         // Configure audit fields from IAuditableEntity
         builder.ConfigureAuditProperties();

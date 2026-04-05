@@ -39,7 +39,7 @@ internal sealed class CreateCustomerEndpoint : IEndpoint
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match(
-            publicId => ApiResponse.Created($"/customers/{publicId}", new CreateCustomerResponse(publicId)),
+            id => ApiResponse.Created($"/customers/{id}", new CreateCustomerResponse(id)),
             ApiResponse.Problem);
     }
 }
@@ -51,4 +51,4 @@ public sealed record CreateCustomerRequest(
     string? Email,
     DateOnly? DateOfBirth = null);
 
-public sealed record CreateCustomerResponse(Guid PublicId);
+public sealed record CreateCustomerResponse(Guid Id);

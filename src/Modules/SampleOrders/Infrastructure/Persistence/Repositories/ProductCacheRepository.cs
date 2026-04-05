@@ -35,7 +35,7 @@ internal sealed class ProductCacheRepository(OrdersDbContext dbContext)
     public async Task UpsertAsync(ProductCache productCache, CancellationToken cancellationToken = default)
     {
         var existing = await DbSet
-            .FirstOrDefaultAsync(p => p.RefPublicId == productCache.RefPublicId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.RefProductId == productCache.RefProductId, cancellationToken);
 
         if (existing is null)
         {

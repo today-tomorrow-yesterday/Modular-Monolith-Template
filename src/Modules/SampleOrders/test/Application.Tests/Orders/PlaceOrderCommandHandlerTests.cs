@@ -3,9 +3,7 @@ using Modules.SampleOrders.Domain;
 using Modules.SampleOrders.Domain.Customers;
 using Modules.SampleOrders.Domain.Orders;
 using Modules.SampleOrders.Domain.ProductsCache;
-using ModularTemplate.Application.Exceptions;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using ModularTemplate.Application.Persistence;
 using Xunit;
 
@@ -19,19 +17,19 @@ public sealed class PlaceOrderCommandHandlerTests
     private readonly IUnitOfWork<ISampleOrdersModule> _unitOfWork = Substitute.For<IUnitOfWork<ISampleOrdersModule>>();
     private readonly PlaceOrderCommandHandler _sut;
 
-    private static readonly Guid CustomerPublicId = Guid.NewGuid();
+    private static readonly Guid CustomerId = Guid.CreateVersion7();
 
     public PlaceOrderCommandHandlerTests()
     {
         _sut = new PlaceOrderCommandHandler(_orderRepository, _customerRepository, _productCacheRepository, _unitOfWork);
     }
 
-    private static ProductCache CreateActiveProduct(int id = 1, decimal price = 29.99m)
+    private static ProductCache CreateActiveProduct(decimal price = 29.99m)
     {
         return new ProductCache
         {
-            Id = id,
-            RefPublicId = Guid.NewGuid(),
+            Id = Guid.NewGuid(),
+            RefProductId = Guid.NewGuid(),
             Name = "Test Product",
             Price = price,
             IsActive = true,
@@ -41,22 +39,16 @@ public sealed class PlaceOrderCommandHandlerTests
 
     private static Customer CreateCustomer()
     {
-        var customer = Customer.Create("John", null, "Doe", "john@example.com").Value;
-
-        // Set Id via reflection since it's protected — simulates a persisted entity
-        var idProperty = typeof(Customer).BaseType!.BaseType!.BaseType!.GetProperty("Id")!;
-        idProperty.SetValue(customer, 1);
-
-        return customer;
+        return Customer.Create("John", null, "Doe", "john@example.com").Value;
     }
 
     [Fact]
-    public async Task Returns_PublicId_on_success()
+    public async Task Returns_Id_on_success()
     {
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         var product = CreateActiveProduct();
@@ -64,7 +56,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns(product);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 2);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 2);
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -80,7 +72,7 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         var product = CreateActiveProduct();
@@ -88,7 +80,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns(product);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 3);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 3);
 
         // Act
         await _sut.Handle(command, CancellationToken.None);
@@ -104,7 +96,7 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         var product = CreateActiveProduct();
@@ -112,7 +104,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns(product);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 1);
 
         // Act
         await _sut.Handle(command, CancellationToken.None);
@@ -127,14 +119,14 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         _productCacheRepository
             .GetByIdAsync(999, Arg.Any<CancellationToken>())
             .Returns((ProductCache?)null);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 999, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 999, Quantity: 1);
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -150,7 +142,7 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         var product = CreateActiveProduct();
@@ -159,7 +151,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns(product);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 1);
 
         // Act
         var result = await _sut.Handle(command, CancellationToken.None);
@@ -170,18 +162,21 @@ public sealed class PlaceOrderCommandHandlerTests
     }
 
     [Fact]
-    public async Task Throws_EntityNotFoundException_when_customer_not_found()
+    public async Task Returns_failure_when_customer_not_found()
     {
         // Arrange
-        var unknownCustomerId = Guid.NewGuid();
+        var unknownCustomerId = Guid.CreateVersion7();
         _customerRepository
-            .GetByPublicIdAsync(unknownCustomerId, Arg.Any<CancellationToken>())
-            .Throws(new EntityNotFoundException(CustomerErrors.NotFound(unknownCustomerId)));
+            .GetByIdAsync(unknownCustomerId, Arg.Any<CancellationToken>())
+            .Returns((Customer?)null);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: unknownCustomerId, ProductCacheId: 1, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: unknownCustomerId, ProductCacheId: 1, Quantity: 1);
 
-        // Act & Assert
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => _sut.Handle(command, CancellationToken.None));
+        // Act
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsFailure);
     }
 
     [Fact]
@@ -190,14 +185,14 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         _productCacheRepository
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns((ProductCache?)null);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 1);
 
         // Act
         await _sut.Handle(command, CancellationToken.None);
@@ -212,14 +207,14 @@ public sealed class PlaceOrderCommandHandlerTests
         // Arrange
         var customer = CreateCustomer();
         _customerRepository
-            .GetByPublicIdAsync(CustomerPublicId, Arg.Any<CancellationToken>())
+            .GetByIdAsync(CustomerId, Arg.Any<CancellationToken>())
             .Returns(customer);
 
         _productCacheRepository
             .GetByIdAsync(1, Arg.Any<CancellationToken>())
             .Returns((ProductCache?)null);
 
-        var command = new PlaceOrderCommand(PublicCustomerId: CustomerPublicId, ProductCacheId: 1, Quantity: 1);
+        var command = new PlaceOrderCommand(CustomerId: CustomerId, ProductCacheId: 1, Quantity: 1);
 
         // Act
         await _sut.Handle(command, CancellationToken.None);

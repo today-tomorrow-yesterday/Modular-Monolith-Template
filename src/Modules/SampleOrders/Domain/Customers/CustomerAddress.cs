@@ -7,14 +7,14 @@ public sealed class CustomerAddress : Entity
 {
     private CustomerAddress() { }
 
-    public int CustomerId { get; private set; }
+    public Guid CustomerId { get; private set; }
 
     public Address Address { get; private set; } = null!;
 
     public bool IsPrimary { get; private set; }
 
     internal static CustomerAddress Create(
-        int customerId,
+        Guid customerId,
         Address address,
         bool isPrimary)
     {

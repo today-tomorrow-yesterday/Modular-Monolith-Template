@@ -21,14 +21,14 @@ internal sealed class ProductUpdatedIntegrationEventHandler(
         using var _ = cacheWriteScope.AllowWrites();
 
         logger.LogInformation(
-            "Processing ProductUpdated: PublicProductId={PublicProductId}, Name={Name}, IsActive={IsActive}",
-            integrationEvent.PublicProductId,
+            "Processing ProductUpdated: ProductId={ProductId}, Name={Name}, IsActive={IsActive}",
+            integrationEvent.ProductId,
             integrationEvent.Name,
             integrationEvent.IsActive);
 
         var productCache = new ProductCache
         {
-            RefPublicId = integrationEvent.PublicProductId,
+            RefProductId = integrationEvent.ProductId,
             Name = integrationEvent.Name,
             Description = integrationEvent.Description,
             Price = integrationEvent.Price,

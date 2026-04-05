@@ -22,19 +22,19 @@ internal sealed class OrderStatusChangedIntegrationEventHandler(
         using var _ = cacheWriteScope.AllowWrites();
 
         logger.LogInformation(
-            "Processing OrderStatusChanged: PublicOrderId={PublicOrderId}, NewStatus={NewStatus}",
-            integrationEvent.PublicOrderId,
+            "Processing OrderStatusChanged: OrderId={OrderId}, NewStatus={NewStatus}",
+            integrationEvent.OrderId,
             integrationEvent.NewStatus);
 
-        var existing = await orderCacheRepository.GetByRefPublicIdAsync(
-            integrationEvent.PublicOrderId,
+        var existing = await orderCacheRepository.GetByRefOrderIdAsync(
+            integrationEvent.OrderId,
             cancellationToken);
 
         if (existing is null)
         {
             logger.LogWarning(
-                "OrderCache not found for PublicOrderId={PublicOrderId}. Skipping status update — the OrderCreated event may not have been processed yet.",
-                integrationEvent.PublicOrderId);
+                "OrderCache not found for OrderId={OrderId}. Skipping status update — the OrderCreated event may not have been processed yet.",
+                integrationEvent.OrderId);
             return;
         }
 

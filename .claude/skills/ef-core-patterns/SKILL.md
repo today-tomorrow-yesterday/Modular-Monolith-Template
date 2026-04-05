@@ -95,96 +95,9 @@ builder.Property(e => e.LastSyncedAtUtc).HasColumnName("last_synced_at_utc");
 
 ### Primary Keys
 
-**Source-of-truth entities** (module owns the data):
-HiLo is configured automatically at the `ModuleDbContext` level for ALL `Entity`-derived types. You do NOT need to configure it per-entity. Just set the column name:
+**All entities** (source-of-truth and cache):
+All entities use `Guid Id` with `Guid.CreateVersion7()`. Configure with `ValueGeneratedNever()` in EF:
 ```csharp
-builder.Property(e => e.Id).HasColumnName("id");
+builder.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
 ```
 
-**Consumer cache entities** (consumer module owns the local cache key):
-Cache entities that implement `ICacheProjection` (not extending `Entity`) need explicit ID generation:
-```csharp
-builder.Property(e => e.Id).HasColumnName("id").UseIdentityAlwaysColumn();
-```
-
-### Index Naming
-```csharp
-builder.HasIndex(e => e.PublicId).IsUnique()
-    .HasDatabaseName("ix_{table}_public_id");
-
-builder.HasIndex(e => new { e.RefHomeCenterNumber, e.RefStockNumber }).IsUnique()
-    .HasDatabaseName("ix_{table}_hc_stock");
-```
-
-### Enum Conversion
-```csharp
-builder.Property(e => e.Status).HasColumnName("status").HasConversion<string>();
-```
-
-### DomainEvents
-`DomainEvents` on the `Entity` base class is a computed property backed by a private field — EF Core does NOT attempt to map it. No `.Ignore()` call is needed.
-
-## Migration Workflow
-
-### Generate Migration
-```bash
-# Set encryption key first
-export ENCRYPTION_KEY="MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
-
-# From repo root
-dotnet ef migrations add {MigrationName} \
-  --project src/Modules/{Module}/Infrastructure \
-  --startup-project src/Api/Host \
-  --context {Module}DbContext \
-  --output-dir Persistence/Migrations
-```
-
-### Other Commands
-```bash
-# Apply migrations
-dotnet ef database update --project src/Modules/{Module}/Infrastructure \
-  --startup-project src/Api/Host --context {Module}DbContext
-
-# Remove last migration
-dotnet ef migrations remove --project src/Modules/{Module}/Infrastructure \
-  --startup-project src/Api/Host --context {Module}DbContext
-
-# Generate SQL script
-dotnet ef migrations script --project src/Modules/{Module}/Infrastructure \
-  --startup-project src/Api/Host --context {Module}DbContext
-```
-
-### Migration Naming
-- `InitialCreate` — first migration
-- `Add{Feature}` — new tables/columns
-- `Drop{Feature}` — removing tables
-- `Rename{Old}To{New}` — column/table renames
-- Descriptive names, PascalCase, no dates in the name (EF adds timestamps)
-
-## TPH (Table Per Hierarchy) Pattern
-
-Used for order lines in SampleOrders:
-```csharp
-builder.HasDiscriminator<string>("line_type")
-    .HasValue<ProductLine>("Product")
-    .HasValue<CustomLine>("Custom");
-```
-
-Each concrete type shares a single `details` JSONB column with its own `VersionedJsonConverter<T>`:
-```csharp
-// ProductLineConfiguration
-builder.Property(l => l.Details).HasColumnName("details").HasColumnType("jsonb")
-    .HasConversion(new VersionedJsonConverter<ProductLineDetails>());
-```
-
-## Checklist
-
-- [ ] All columns use snake_case naming
-- [ ] JSONB fields use `VersionedJsonConverter<T>`, not `OwnsOne`/`ToJson`
-- [ ] Details classes implement `IVersionedDetails` with `SchemaVersion` + `ExtensionData`
-- [ ] Sensitive fields marked with `[SensitiveData]`
-- [ ] DomainEvents NOT explicitly ignored (EF handles it automatically)
-- [ ] Entity-derived types use HiLo automatically (configured in ModuleDbContext)
-- [ ] Non-Entity cache types use `UseIdentityAlwaysColumn()`
-- [ ] Index names follow `ix_{table}_{column}` pattern
-- [ ] Migration generated with `ENCRYPTION_KEY` env var set

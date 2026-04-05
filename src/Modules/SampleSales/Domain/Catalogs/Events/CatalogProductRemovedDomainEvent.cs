@@ -3,4 +3,4 @@
 namespace Modules.SampleSales.Domain.Catalogs.Events;
 
 public sealed record CatalogProductRemovedDomainEvent(
-    Guid PublicProductId) : DomainEvent;
+    Guid ProductId) : DomainEvent;

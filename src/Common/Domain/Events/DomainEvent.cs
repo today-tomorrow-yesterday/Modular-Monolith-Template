@@ -19,7 +19,7 @@ public abstract record DomainEvent : IDomainEvent
 
     public Guid Id { get; init; }
 
-    public int EntityId { get; init; }
+    public Guid EntityId { get; init; }
 
     public DateTime OccurredOnUtc { get; init; }
 }

@@ -1,5 +1,6 @@
 using Modules.SampleSales.Domain;
 using Modules.SampleSales.Domain.Products;
+using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Domain.Results;
@@ -15,7 +16,12 @@ internal sealed class UpdateProductCommandHandler(
         UpdateProductCommand request,
         CancellationToken cancellationToken)
     {
-        var product = await productRepository.GetByPublicIdAsync(request.PublicProductId, cancellationToken);
+        var product = await productRepository.GetByIdAsync(request.ProductId, cancellationToken);
+
+        if (product is null)
+        {
+            throw new EntityNotFoundException(ProductErrors.NotFound(request.ProductId));
+        }
 
         var updateResult = product.Update(request.Name, request.Description, request.Price, request.IsActive);
 

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Modules.SampleSales.Application.Products.UpdateProduct;
 
@@ -6,9 +6,9 @@ internal sealed class UpdateProductCommandValidator : AbstractValidator<UpdatePr
 {
     public UpdateProductCommandValidator()
     {
-        RuleFor(x => x.PublicProductId)
+        RuleFor(x => x.ProductId)
             .NotEmpty()
-            .WithMessage("PublicProductId is required");
+            .WithMessage("ProductId is required");
 
         RuleFor(x => x.Name)
             .NotEmpty()

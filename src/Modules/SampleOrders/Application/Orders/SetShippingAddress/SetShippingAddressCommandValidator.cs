@@ -6,9 +6,9 @@ internal sealed class SetShippingAddressCommandValidator : AbstractValidator<Set
 {
     public SetShippingAddressCommandValidator()
     {
-        RuleFor(x => x.PublicOrderId)
+        RuleFor(x => x.OrderId)
             .NotEmpty()
-            .WithMessage("PublicOrderId is required");
+            .WithMessage("OrderId is required");
 
         RuleFor(x => x.AddressLine1)
             .NotEmpty()

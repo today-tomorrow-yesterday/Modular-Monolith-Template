@@ -10,7 +10,7 @@ namespace Modules.SampleSales.IntegrationEvents;
 public sealed record ProductCreatedIntegrationEvent(
     Guid Id,
     DateTime OccurredOnUtc,
-    Guid PublicProductId,
+    Guid ProductId,
     string Name,
     string? Description,
     decimal Price)

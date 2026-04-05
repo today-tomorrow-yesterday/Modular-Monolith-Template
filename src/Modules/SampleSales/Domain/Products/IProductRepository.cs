@@ -1,8 +1,7 @@
-﻿using ModularTemplate.Domain;
+using ModularTemplate.Domain;
 
 namespace Modules.SampleSales.Domain.Products;
 
-public interface IProductRepository : IRepository<Product, int>
+public interface IProductRepository : IRepository<Product, Guid>
 {
-    Task<Product> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default);
 }

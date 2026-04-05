@@ -7,28 +7,27 @@ namespace Modules.SampleOrders.Domain.Tests.Orders;
 
 public sealed class OrderTests
 {
+    private static readonly Guid ValidCustomerId = Guid.CreateVersion7();
+
     // ─── Place ────────────────────────────────────────────────────
 
     [Fact]
     public void Place_returns_success_with_valid_customerId()
     {
         // Arrange & Act
-        var result = Order.Place(1);
+        var result = Order.Place(ValidCustomerId);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.Value.CustomerId);
+        Assert.Equal(ValidCustomerId, result.Value.CustomerId);
         Assert.Equal(OrderStatus.Pending, result.Value.Status);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(-100)]
-    public void Place_returns_failure_when_customerId_is_zero_or_negative(int customerId)
+    [Fact]
+    public void Place_returns_failure_when_customerId_is_empty()
     {
         // Arrange & Act
-        var result = Order.Place(customerId);
+        var result = Order.Place(Guid.Empty);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -36,14 +35,14 @@ public sealed class OrderTests
     }
 
     [Fact]
-    public void Place_generates_PublicId_and_raises_OrderPlacedDomainEvent()
+    public void Place_assigns_Id_and_raises_OrderPlacedDomainEvent()
     {
         // Arrange & Act
-        var result = Order.Place(1);
+        var result = Order.Place(ValidCustomerId);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(Guid.Empty, result.Value.PublicId);
+        Assert.NotEqual(Guid.Empty, result.Value.Id);
         Assert.Contains(
             result.Value.DomainEvents,
             e => e is OrderPlacedDomainEvent);
@@ -55,7 +54,7 @@ public sealed class OrderTests
     public void AddProductLine_adds_line_and_raises_event()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         order.ClearDomainEvents();
         var unitPrice = Money.Create(10.00m).Value;
 
@@ -74,7 +73,7 @@ public sealed class OrderTests
     public void AddProductLine_returns_failure_when_not_pending()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         order.UpdateStatus(OrderStatus.Confirmed);
         var unitPrice = Money.Create(10.00m).Value;
 
@@ -92,7 +91,7 @@ public sealed class OrderTests
     public void AddProductLine_returns_failure_when_quantity_invalid(int quantity)
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         var unitPrice = Money.Create(10.00m).Value;
 
         // Act
@@ -109,7 +108,7 @@ public sealed class OrderTests
     public void AddCustomLine_adds_line_and_raises_event()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         order.ClearDomainEvents();
         var unitPrice = Money.Create(25.00m).Value;
 
@@ -130,7 +129,7 @@ public sealed class OrderTests
     public void RemoveLine_removes_existing_line()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         var unitPrice = Money.Create(10.00m).Value;
         order.AddProductLine(1, unitPrice);
         var lineId = order.Lines.First().Id;
@@ -151,10 +150,10 @@ public sealed class OrderTests
     public void RemoveLine_returns_failure_when_line_not_found()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
 
         // Act
-        var result = order.RemoveLine(999);
+        var result = order.RemoveLine(Guid.CreateVersion7());
 
         // Assert
         Assert.True(result.IsFailure);
@@ -167,7 +166,7 @@ public sealed class OrderTests
     public void UpdateStatus_transitions_pending_to_confirmed()
     {
         // Arrange
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         order.ClearDomainEvents();
 
         // Act
@@ -185,7 +184,7 @@ public sealed class OrderTests
     public void UpdateStatus_rejects_invalid_transition()
     {
         // Arrange — Pending cannot go directly to Delivered
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
 
         // Act
         var result = order.UpdateStatus(OrderStatus.Delivered);
@@ -199,7 +198,7 @@ public sealed class OrderTests
     public void UpdateStatus_rejects_transition_from_delivered()
     {
         // Arrange — Delivered is a terminal state
-        var order = Order.Place(1).Value;
+        var order = Order.Place(ValidCustomerId).Value;
         order.UpdateStatus(OrderStatus.Confirmed);
         order.UpdateStatus(OrderStatus.Shipped);
         order.UpdateStatus(OrderStatus.Delivered);

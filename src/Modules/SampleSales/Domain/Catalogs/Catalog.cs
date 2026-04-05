@@ -12,8 +12,6 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
 
     private Catalog() {}
 
-    public Guid PublicId { get; private set; }
-
     public string Name { get; private set; } = string.Empty;
 
     public string? Description { get; private set; }
@@ -34,7 +32,6 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
 
         var catalog = new Catalog
         {
-            PublicId = Guid.CreateVersion7(),
             Name = name.Trim(),
             Description = description?.Trim()
         };
@@ -64,7 +61,7 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
         return Result.Success();
     }
 
-    public Result AddProduct(int productId, Guid publicProductId, Money? customPrice = null)
+    public Result AddProduct(Guid productId, Money? customPrice = null)
     {
         if (_products.Any(p => p.ProductId == productId))
         {
@@ -74,12 +71,12 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
         var catalogProduct = CatalogProduct.Create(Id, productId, customPrice);
         _products.Add(catalogProduct);
 
-        Raise(new CatalogProductAddedDomainEvent(publicProductId));
+        Raise(new CatalogProductAddedDomainEvent(productId));
 
         return Result.Success();
     }
 
-    public Result RemoveProduct(int productId, Guid publicProductId)
+    public Result RemoveProduct(Guid productId)
     {
         var catalogProduct = _products.FirstOrDefault(p => p.ProductId == productId);
         if (catalogProduct is null)
@@ -89,7 +86,7 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
 
         _products.Remove(catalogProduct);
 
-        Raise(new CatalogProductRemovedDomainEvent(publicProductId));
+        Raise(new CatalogProductRemovedDomainEvent(productId));
 
         return Result.Success();
     }

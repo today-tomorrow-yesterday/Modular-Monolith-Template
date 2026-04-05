@@ -5,25 +5,25 @@ description: Use when writing any code in this modular monolith - enforces namin
 
 # Modular Monolith Conventions
 
-## Cross-Module Identity Rules
+## Identity Rules
 
-**NEVER expose `int Id` across module boundaries.** Internal entity IDs (`int Id` from `Entity` base class) are private to the owning module. Cross-module references always use `Guid PublicId`.
+All entities use `Guid Id` with `Guid.CreateVersion7()` as their primary key. There is no separate internal vs external identity.
 
 ### Integration Events
-- Identity property: `Guid Public{EntityName}Id` (e.g., `PublicCustomerId`, `PublicOrderId`, `PublicProductId`)
-- NEVER include `int` entity IDs in integration events
+- Identity property: `Guid {EntityName}Id` (e.g., `CustomerId`, `OrderId`, `ProductId`)
+
 - Add `[EventDetailType("mt.{module}.{camelCaseEventName}")]` attribute
 - Base: `IntegrationEvent(Id, OccurredOnUtc)` where `Id` = `Guid.CreateVersion7()`
-- Remove events carry ONLY the `Guid Public{Entity}Id` — lean payload, nothing else
+- Remove events carry ONLY the `Guid {Entity}Id` — lean payload, nothing else
 
 ### API Response DTOs
-- Use `Guid PublicId` — NEVER `int Id`
+- Use `Guid Id`
 - Drop "Ref" prefix from properties (Ref is internal domain naming)
 
 ### Cache Entities in Consumer Modules
-- Cross-module reference property: `Guid RefPublicId` (short form, matches `ProductCache.RefPublicId`)
-- NOT `RefPublic{EntityName}Id` — the entity class name already provides context
-- Internal `int Id` is auto-generated (`UseIdentityAlwaysColumn`) — this is the consumer module's own key
+- Cross-module reference property: `Guid Ref{EntityName}Id` (e.g., `RefProductId`, `RefOrderId`)
+
+- `Guid Id` uses `Guid.CreateVersion7()` with `ValueGeneratedNever()` in EF
 
 ## Entity Classification
 
@@ -38,25 +38,25 @@ description: Use when writing any code in this modular monolith - enforces namin
 
 ## Property Naming
 
-- `PublicId` — Guid v7, generated in `Create()` factory method, unique indexed
+- `Id` — Guid v7, generated in `Create()` factory method (inherited from Entity base)
 - `Ref{PropertyName}` — properties that reference external system data
-- `RefPublicId` — Guid referencing another module's entity PublicId (on cache entities)
-- `RefPublic{EntityName}Id` — Guid referencing a specific entity (on non-cache entities, e.g., `RefPublicCustomerId` on OrderCache)
+- `Ref{EntityName}Id` — Guid referencing another module's entity Id (on cache entities, e.g., `RefProductId`)
+
 - `LastSyncedAtUtc` — required on all `ICacheProjection` entities
 
 ## Domain Events
 
 - Aggregate root events carry data needed by handlers (handlers load entity for full state)
-- Remove events carry `Guid PublicId` (entity may be gone when handler runs)
+- Remove events carry `Guid Id` (entity may be gone when handler runs)
 - Add/Revise events carry no payload — handlers load the entity from the repository
 - Event naming: `{Entity}{Action}DomainEvent` (e.g., `OrderPlacedDomainEvent`, `CustomerContactsChangedDomainEvent`)
 
 ## EF Configuration Patterns
 
-- Column names: `snake_case` (e.g., `public_id`, `ref_home_center_number`)
-- Index names: `ix_{table}_{column}` (e.g., `ix_customers_public_id`)
+- Column names: `snake_case` (e.g., `id`, `ref_home_center_number`)
+- Index names: `ix_{table}_{column}` (e.g., `ix_customers_ref_product_id`)
 - Cache tables: schema `cache`, table name `{entity}_cache`
-- `PublicId`: always unique indexed
+- `Id`: Guid primary key with `ValueGeneratedNever()`
 
 ## Swagger / Minimal API
 

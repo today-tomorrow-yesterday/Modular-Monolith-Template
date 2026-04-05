@@ -139,7 +139,7 @@ builder.Services.Add{Module}Module(configuration, environment, connectionString)
 1. **Integration events are the ONLY cross-module communication mechanism**
 2. Module A's Presentation layer references Module B's IntegrationEvents project (contracts only)
 3. NEVER reference another module's Domain or Application project
-4. Integration events carry `Guid Public{Entity}Id` — never `int Id`
+4. Integration events carry `Guid {Entity}Id`
 5. Consumer modules store received data in cache tables (`ICacheProjection`)
 
 ## Module Marker Interface

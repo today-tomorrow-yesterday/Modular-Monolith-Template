@@ -23,8 +23,8 @@ namespace Modules.{TargetModule}.Domain.{Feature}Cache;
 
 public sealed class {SourceEntity}Cache : ICacheProjection
 {
-    public int Id { get; set; }
-    public Guid RefPublicId { get; set; }           // Source entity's PublicId — upsert key
+    public Guid Id { get; set; }
+    public Guid RefProductId { get; set; }           // Source entity's Id — upsert key
     // ... cached fields with { get; set; }
     // Mark financial/PII fields with [SensitiveData]
     public DateTime LastSyncedAtUtc { get; set; }
@@ -40,7 +40,7 @@ namespace Modules.{TargetModule}.Domain.{Feature}Cache;
 
 public sealed class {SourceEntity}Cache : Entity, ICacheProjection
 {
-    public Guid RefPublicId { get; set; }
+    public Guid RefProductId { get; set; }
     // ... cached fields
     public DateTime LastSyncedAtUtc { get; set; }
 
@@ -59,8 +59,8 @@ public sealed class {SourceEntity}Cache : Entity, ICacheProjection
 ```
 
 **Key rules:**
-- Cross-module reference: `Guid RefPublicId` (short form)
-- Additional cross-module references: `Guid RefPublic{EntityName}Id` (e.g., `RefPublicCustomerId` on OrderCache)
+- Cross-module reference: `Guid Ref{SourceEntity}Id`
+- Additional cross-module references: `Guid Ref{EntityName}Id` (e.g., `RefCustomerId` on OrderCache)
 - Extend `Entity` only if you need domain events on the cache (change detection)
 - Simple caches implement only `ICacheProjection` with public getters/setters
 
@@ -88,10 +88,10 @@ internal sealed class {SourceEntity}CacheConfiguration : IEntityTypeConfiguratio
         builder.ToTable("{snake_case}_cache", Schemas.Cache);  // cache schema
 
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+        builder.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
 
-        builder.Property(e => e.RefPublicId)
-            .HasColumnName("ref_public_id")
+        builder.Property(e => e.Ref{SourceEntity}Id)
+            .HasColumnName("ref_{source_entity}_id")
             .IsRequired();
 
         // ... other properties with snake_case column names
@@ -99,8 +99,8 @@ internal sealed class {SourceEntity}CacheConfiguration : IEntityTypeConfiguratio
         builder.Property(e => e.LastSyncedAtUtc)
             .HasColumnName("last_synced_at_utc").IsRequired();
 
-        builder.HasIndex(e => e.RefPublicId).IsUnique()
-            .HasDatabaseName("ix_{table}_cache_ref_public_id");
+        builder.HasIndex(e => e.Ref{SourceEntity}Id).IsUnique()
+            .HasDatabaseName("ix_{table}_cache_ref_{source_entity}_id");
     }
 }
 ```
@@ -118,7 +118,7 @@ internal sealed class {SourceEntity}CacheRepository({TargetModule}DbContext dbCo
     public async Task UpsertAsync({SourceEntity}Cache cache, CancellationToken cancellationToken = default)
     {
         var existing = await DbSet
-            .FirstOrDefaultAsync(e => e.RefPublicId == cache.RefPublicId, cancellationToken);
+            .FirstOrDefaultAsync(e => e.Ref{SourceEntity}Id == cache.Ref{SourceEntity}Id, cancellationToken);
 
         if (existing is null)
         {
@@ -152,12 +152,12 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
         CancellationToken cancellationToken = default)
     {
         logger.LogInformation(
-            "Processing {SourceEntity}{Action}: Public{SourceEntity}Id={Id}",
-            integrationEvent.Public{SourceEntity}Id);
+            "Processing {SourceEntity}{Action}: {SourceEntity}Id={Id}",
+            {SourceEntity}Id);
 
         var cache = new {SourceEntity}Cache
         {
-            RefPublicId = integrationEvent.Public{SourceEntity}Id,
+            Ref{SourceEntity}Id = {SourceEntity}Id,
             // ... map fields from event
             LastSyncedAtUtc = DateTime.UtcNow
         };
@@ -187,10 +187,10 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
 
 ## Checklist
 
-- [ ] Cache entity uses `Guid RefPublicId` (short form for primary reference)
-- [ ] `int Id` is `UseIdentityAlwaysColumn` (target module owns this key)
+- [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference
+- [ ] `Guid Id` uses `ValueGeneratedNever()` in EF config
 - [ ] Table in `Schemas.Cache` schema
-- [ ] Upsert matches on `RefPublicId`
-- [ ] Event handler maps `e.Public{Entity}Id` → `cache.RefPublicId`
+- [ ] Upsert matches on `Ref{SourceEntity}Id`
+- [ ] Event handler maps `e.{Entity}Id` → `cache.Ref{SourceEntity}Id`
 - [ ] Writer interface in Domain layer, implementation in Infrastructure
 - [ ] Registered in DbContext, module DI, migration generated

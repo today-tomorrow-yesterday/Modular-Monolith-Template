@@ -26,6 +26,6 @@ internal sealed class CreateCatalogCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return catalogResult.Value.PublicId;
+        return catalogResult.Value.Id;
     }
 }

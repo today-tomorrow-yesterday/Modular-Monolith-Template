@@ -21,14 +21,14 @@ internal sealed class OrderPlacedIntegrationEventHandler(
         using var _ = cacheWriteScope.AllowWrites();
 
         logger.LogInformation(
-            "Processing OrderPlaced: PublicOrderId={PublicOrderId}, PublicCustomerId={PublicCustomerId}",
-            integrationEvent.PublicOrderId,
-            integrationEvent.PublicCustomerId);
+            "Processing OrderPlaced: OrderId={OrderId}, CustomerId={CustomerId}",
+            integrationEvent.OrderId,
+            integrationEvent.CustomerId);
 
         var orderCache = new OrderCache
         {
-            RefPublicId = integrationEvent.PublicOrderId,
-            RefPublicCustomerId = integrationEvent.PublicCustomerId,
+            RefOrderId = integrationEvent.OrderId,
+            RefCustomerId = integrationEvent.CustomerId,
             TotalPrice = integrationEvent.TotalPrice,
             Currency = integrationEvent.Currency,
             Status = integrationEvent.Status,

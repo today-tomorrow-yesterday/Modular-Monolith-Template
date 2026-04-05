@@ -10,8 +10,8 @@ namespace Modules.SampleOrders.IntegrationEvents;
 public sealed record OrderPlacedIntegrationEvent(
     Guid Id,
     DateTime OccurredOnUtc,
-    Guid PublicOrderId,
-    Guid PublicCustomerId,
+    Guid OrderId,
+    Guid CustomerId,
     IReadOnlyCollection<OrderLineDto> Lines,
     decimal TotalPrice,
     string Currency,
@@ -19,7 +19,7 @@ public sealed record OrderPlacedIntegrationEvent(
     DateTime OrderedAtUtc) : IntegrationEvent(Id, OccurredOnUtc);
 
 public sealed record OrderLineDto(
-    Guid PublicProductId,
+    Guid ProductId,
     int Quantity,
     decimal UnitPrice,
     string Currency);

@@ -14,10 +14,10 @@ internal sealed class ProductCacheConfiguration : IEntityTypeConfiguration<Produ
 
         builder.Property(p => p.Id)
             .HasColumnName("id")
-            .UseIdentityAlwaysColumn();
+            .ValueGeneratedNever();
 
-        builder.Property(p => p.RefPublicId)
-            .HasColumnName("ref_public_id")
+        builder.Property(p => p.RefProductId)
+            .HasColumnName("ref_product_id")
             .IsRequired();
 
         builder.Property(p => p.Name)
@@ -42,8 +42,8 @@ internal sealed class ProductCacheConfiguration : IEntityTypeConfiguration<Produ
             .HasColumnName("last_synced_at_utc")
             .IsRequired();
 
-        builder.HasIndex(p => p.RefPublicId)
+        builder.HasIndex(p => p.RefProductId)
             .IsUnique()
-            .HasDatabaseName("ix_products_cache_ref_public_id");
+            .HasDatabaseName("ix_products_cache_ref_product_id");
     }
 }

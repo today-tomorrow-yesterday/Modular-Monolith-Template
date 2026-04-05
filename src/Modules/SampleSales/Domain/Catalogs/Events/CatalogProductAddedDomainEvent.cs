@@ -3,4 +3,4 @@
 namespace Modules.SampleSales.Domain.Catalogs.Events;
 
 public sealed record CatalogProductAddedDomainEvent(
-    Guid PublicProductId) : DomainEvent;
+    Guid ProductId) : DomainEvent;

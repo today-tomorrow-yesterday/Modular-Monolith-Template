@@ -35,12 +35,10 @@ src/
 - Primary constructors for handlers and repositories
 
 ### Identity
-- `int Id` — internal, never exposed outside the module
-- `Guid PublicId` — external-facing, created with `Guid.CreateVersion7()`, unique indexed
-- API responses use `Guid PublicId` — NEVER `int Id`
-- Commands return `Guid` (PublicId), not `int`
-- Integration events use `Guid Public{EntityName}Id` (e.g., `PublicCustomerId`, `PublicProductId`)
-- Cache entities use `Guid RefPublicId` (short form)
+- `Guid Id` — all entities use `Guid.CreateVersion7()` as their primary key
+- Commands return `Guid` (the entity Id)
+- Integration events use `Guid {EntityName}Id` (e.g., `CustomerId`, `ProductId`)
+- Cache entities use `Guid Ref{EntityName}Id` (e.g., `RefProductId`, `RefOrderId`)
 
 ### Entity Patterns
 - Aggregate roots: `sealed class {Entity} : SoftDeletableEntity, IAggregateRoot`
@@ -52,17 +50,17 @@ src/
 ### Error Patterns
 - Error codes: `{Entities}.{ErrorName}` (plural prefix, e.g., `Orders.NotFound`)
 - Static fields for fixed errors: `public static readonly Error NameEmpty = Error.Validation(...)`
-- Static methods for parameterized errors: `public static Error NotFound(int id) => Error.NotFound(...)`
+- Static methods for parameterized errors: `public static Error NotFound(Guid id) => Error.NotFound(...)`
 
 ### Naming
-- Columns: `snake_case` (e.g., `public_id`, `ref_public_id`)
+- Columns: `snake_case` (e.g., `id`, `ref_product_id`)
 - Indexes: `ix_{table}_{column}`
 - Cache tables: `{entity}_cache` in `Schemas.Cache`
 - Endpoints: unique handler method names (e.g., `GetOrderByIdAsync`, not `HandleAsync`)
 
 ### Endpoints
 - Method signature: `MapEndpoint(RouteGroupBuilder group)` — NOT `IEndpointRouteBuilder`
-- Routes are relative to the group (e.g., `"/{orderId:int}"`, NOT `"/api/v1/orders/{orderId}"`)
+- Routes are relative to the group (e.g., `"/{orderId:guid}"`, NOT `"/api/v1/orders/{orderId}"`)
 - **Every endpoint MUST have `.WithName("UniqueOperationId")`** for Swagger
 - **Every endpoint MUST have `.MapToApiVersion(new ApiVersion(1, 0))`**
 - Result matching: `result.Match(ApiResponse.Ok, ApiResponse.Problem)` for queries
@@ -72,8 +70,8 @@ src/
 ### EF Core / Persistence
 - JSONB details use `VersionedJsonConverter<T>` — NEVER `OwnsOne` / `ToJson`
 - Details classes implement `IVersionedDetails` with `SchemaVersion` + `[JsonExtensionData] ExtensionData`
-- HiLo sequences configured automatically in `ModuleDbContext` for all `Entity`-derived types — don't configure per-entity
-- Cache entities (`ICacheProjection` without `Entity` base) use `.UseIdentityAlwaysColumn()`
+- All entities use `Guid Id` with `Guid.CreateVersion7()` — configure with `ValueGeneratedNever()` in EF
+- Cache entities (`ICacheProjection` without `Entity` base) also use `Guid Id` with `ValueGeneratedNever()`
 - `DomainEvents` does NOT need `.Ignore()` — EF skips it automatically
 - `[SensitiveData]` attribute auto-encrypts with AES-256-GCM via EF value converter
 - **ENCRYPTION_KEY env var required** for migrations: `export ENCRYPTION_KEY="MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="`
@@ -140,7 +138,6 @@ dotnet tool install -g CWM.RoslynNavigator
 
 ## Don't
 
-- Don't expose `int Id` in APIs, events, or across module boundaries
 - Don't use `OwnsOne` / `ToJson` for JSONB — use `VersionedJsonConverter<T>`
 - Don't throw exceptions for business rule violations — use `Result.Failure()`
 - Don't reference another module's Domain/Application layer — use integration events

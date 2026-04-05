@@ -48,7 +48,7 @@ public sealed class InsertOutboxMessagesInterceptor : SaveChangesInterceptor
                 var domainEvents = entity.DomainEvents;
                 entity.ClearDomainEvents();
 
-                // Enrich each event with the source entity's ID (assigned by Hi-Lo sequence at Add time)
+                // Enrich each event with the source entity's Guid ID (assigned at construction time)
                 return domainEvents.Select(e => (DomainEvent)e with { EntityId = entity.Id });
             })
             .Select(domainEvent => new OutboxMessage

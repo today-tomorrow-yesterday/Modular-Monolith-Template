@@ -1,6 +1,5 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -20,11 +19,6 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
 
             migrationBuilder.EnsureSchema(
                 name: "cache");
-
-            migrationBuilder.CreateSequence<int>(
-                name: "orders_hilo_seq",
-                schema: "orders",
-                incrementBy: 10);
 
             migrationBuilder.CreateTable(
                 name: "audit_logs",
@@ -55,8 +49,7 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    public_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     first_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     middle_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     last_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -112,9 +105,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    public_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    customer_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     ordered_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     created_by_user_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -167,9 +159,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "cache",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    ref_public_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ref_product_id = table.Column<Guid>(type: "uuid", nullable: false),
                     name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     description = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     price = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
@@ -186,8 +177,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    customer_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     address_line1 = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     address_line2 = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     city = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
@@ -213,8 +204,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    customer_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     value = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     is_primary = table.Column<bool>(type: "boolean", nullable: false)
@@ -236,8 +227,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    order_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_id = table.Column<Guid>(type: "uuid", nullable: false),
                     quantity = table.Column<int>(type: "integer", nullable: false),
                     unit_price_amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     unit_price_currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
@@ -263,8 +254,8 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 schema: "orders",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    order_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_id = table.Column<Guid>(type: "uuid", nullable: false),
                     address_line1 = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     address_line2 = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     city = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -328,13 +319,6 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 column: "is_deleted");
 
             migrationBuilder.CreateIndex(
-                name: "ix_customers_public_id",
-                schema: "orders",
-                table: "customers",
-                column: "public_id",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_inbox_messages_processed_next_retry",
                 schema: "messaging",
                 table: "inbox_messages",
@@ -365,23 +349,16 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
                 column: "customer_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_orders_public_id",
-                schema: "orders",
-                table: "orders",
-                column: "public_id",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_outbox_messages_processed_next_retry",
                 schema: "messaging",
                 table: "outbox_messages",
                 columns: new[] { "processed_on_utc", "next_retry_at_utc" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_products_cache_ref_public_id",
+                name: "ix_products_cache_ref_product_id",
                 schema: "cache",
                 table: "products_cache",
-                column: "ref_public_id",
+                column: "ref_product_id",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -441,10 +418,6 @@ namespace Modules.SampleOrders.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "orders",
-                schema: "orders");
-
-            migrationBuilder.DropSequence(
-                name: "orders_hilo_seq",
                 schema: "orders");
         }
     }

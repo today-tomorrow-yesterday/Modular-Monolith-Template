@@ -10,5 +10,5 @@ namespace Modules.SampleOrders.IntegrationEvents;
 public sealed record OrderStatusChangedIntegrationEvent(
     Guid Id,
     DateTime OccurredOnUtc,
-    Guid PublicOrderId,
+    Guid OrderId,
     string NewStatus) : IntegrationEvent(Id, OccurredOnUtc);

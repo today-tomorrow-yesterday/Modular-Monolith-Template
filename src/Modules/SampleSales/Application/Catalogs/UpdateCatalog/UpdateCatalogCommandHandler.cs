@@ -1,5 +1,6 @@
 using Modules.SampleSales.Domain;
 using Modules.SampleSales.Domain.Catalogs;
+using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Domain.Results;
@@ -15,7 +16,12 @@ internal sealed class UpdateCatalogCommandHandler(
         UpdateCatalogCommand request,
         CancellationToken cancellationToken)
     {
-        var catalog = await catalogRepository.GetByPublicIdAsync(request.PublicCatalogId, cancellationToken);
+        var catalog = await catalogRepository.GetByIdAsync(request.CatalogId, cancellationToken);
+
+        if (catalog is null)
+        {
+            throw new EntityNotFoundException(CatalogErrors.NotFound(request.CatalogId));
+        }
 
         var updateResult = catalog.Update(request.Name, request.Description);
 

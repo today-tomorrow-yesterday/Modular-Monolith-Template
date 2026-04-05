@@ -11,7 +11,7 @@ Creates a complete new module with all layers, wired into the solution and API h
 
 Before starting, confirm with the user:
 - **Module name** (e.g., `Billing`) — PascalCase, singular
-- **Schema name** (e.g., `billing`) — lowercase, used for DB schema and HiLo sequence
+- **Schema name** (e.g., `billing`) — lowercase, used for DB schema and Guid primary key
 - **First aggregate** (e.g., `Invoice`) — the initial entity to scaffold
 
 ## Step 1: Create Project Structure

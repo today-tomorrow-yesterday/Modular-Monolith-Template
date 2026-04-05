@@ -23,21 +23,16 @@ public abstract class ModuleDbContext<TContext>(DbContextOptions<TContext> optio
     {
         modelBuilder.HasDefaultSchema(Schema);
 
-        // Configure Hi-Lo sequence for all Entity-derived types.
-        // This ensures IDs are assigned at DbContext.Add() time (before SaveChanges),
-        // which is critical for the outbox pattern to enrich domain events with entity IDs.
-        var sequenceName = $"{Schema}_hilo_seq";
-        modelBuilder.HasSequence<int>(sequenceName, Schema)
-            .StartsAt(1)
-            .IncrementsBy(10);
-
+        // Configure ValueGeneratedNever for all Entity-derived types.
+        // Guid IDs are assigned at construction time via Guid.CreateVersion7(),
+        // so the database should never generate them.
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (typeof(Entity).IsAssignableFrom(entityType.ClrType))
             {
                 modelBuilder.Entity(entityType.ClrType)
                     .Property(nameof(Entity.Id))
-                    .UseHiLo(sequenceName, Schema);
+                    .ValueGeneratedNever();
             }
         }
 

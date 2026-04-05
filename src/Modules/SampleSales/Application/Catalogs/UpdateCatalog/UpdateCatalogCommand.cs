@@ -1,8 +1,8 @@
-﻿using ModularTemplate.Application.Messaging;
+using ModularTemplate.Application.Messaging;
 
 namespace Modules.SampleSales.Application.Catalogs.UpdateCatalog;
 
 public sealed record UpdateCatalogCommand(
-    Guid PublicCatalogId,
+    Guid CatalogId,
     string Name,
     string? Description) : ICommand;

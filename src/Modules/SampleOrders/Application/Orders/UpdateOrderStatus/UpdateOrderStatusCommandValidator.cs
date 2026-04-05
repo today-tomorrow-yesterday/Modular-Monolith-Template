@@ -6,9 +6,9 @@ internal sealed class UpdateOrderStatusCommandValidator : AbstractValidator<Upda
 {
     public UpdateOrderStatusCommandValidator()
     {
-        RuleFor(x => x.PublicOrderId)
+        RuleFor(x => x.OrderId)
             .NotEmpty()
-            .WithMessage("PublicOrderId is required");
+            .WithMessage("OrderId is required");
 
         RuleFor(x => x.NewStatus)
             .IsInEnum()

@@ -19,7 +19,7 @@ public sealed class CreateProductCommandHandlerTests
     }
 
     [Fact]
-    public async Task Returns_PublicId_on_success()
+    public async Task Returns_Id_on_success()
     {
         // Arrange
         var command = new CreateProductCommand("Widget", "A widget", 29.99m, 10.00m);

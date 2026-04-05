@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(SampleDbContext))]
-    [Migration("20260331043750_InitialCreate")]
+    [Migration("20260405133925_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -25,243 +25,6 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-            modelBuilder.HasSequence<int>("sample_hilo_seq", "sample")
-                .IncrementsBy(10);
-
-            modelBuilder.Entity("Modules.SampleSales.Domain.Catalogs.Catalog", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "sample_hilo_seq", "sample");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
-
-                    b.Property<Guid>("CreatedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
-
-                    b.Property<DateTime?>("DeletedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at_utc");
-
-                    b.Property<Guid?>("DeletedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deleted_by_user_id");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("description");
-
-                    b.Property<bool>("IsDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_deleted");
-
-                    b.Property<DateTime?>("ModifiedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("modified_at_utc");
-
-                    b.Property<Guid?>("ModifiedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("modified_by_user_id");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("name");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("public_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_catalogs");
-
-                    b.HasIndex("IsDeleted")
-                        .HasDatabaseName("ix_catalog_is_deleted");
-
-                    b.HasIndex("PublicId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_catalogs_public_id");
-
-                    b.ToTable("catalogs", "sample");
-                });
-
-            modelBuilder.Entity("Modules.SampleSales.Domain.Catalogs.CatalogProduct", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "sample_hilo_seq", "sample");
-
-                    b.Property<DateTime>("AddedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("added_at_utc");
-
-                    b.Property<int>("CatalogId")
-                        .HasColumnType("integer")
-                        .HasColumnName("catalog_id");
-
-                    b.Property<int>("ProductId")
-                        .HasColumnType("integer")
-                        .HasColumnName("product_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_catalog_products");
-
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_catalog_products_product_id");
-
-                    b.HasIndex("CatalogId", "ProductId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_catalog_products_catalog_id_product_id");
-
-                    b.ToTable("catalog_products", "sample");
-                });
-
-            modelBuilder.Entity("Modules.SampleSales.Domain.OrdersCache.OrderCache", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasColumnName("currency");
-
-                    b.Property<DateTime>("LastSyncedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_synced_at_utc");
-
-                    b.Property<DateTime>("OrderedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ordered_at_utc");
-
-                    b.Property<Guid>("RefPublicCustomerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("ref_public_customer_id");
-
-                    b.Property<Guid>("RefPublicId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("ref_public_id");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("status");
-
-                    b.Property<decimal>("TotalPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)")
-                        .HasColumnName("total_price");
-
-                    b.HasKey("Id")
-                        .HasName("pk_orders_cache");
-
-                    b.HasIndex("RefPublicCustomerId")
-                        .HasDatabaseName("ix_orders_cache_ref_public_customer_id");
-
-                    b.HasIndex("RefPublicId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_orders_cache_ref_public_id");
-
-                    b.ToTable("orders_cache", "cache");
-                });
-
-            modelBuilder.Entity("Modules.SampleSales.Domain.Products.Product", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "sample_hilo_seq", "sample");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
-
-                    b.Property<Guid>("CreatedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
-
-                    b.Property<DateTime?>("DeletedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at_utc");
-
-                    b.Property<Guid?>("DeletedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deleted_by_user_id");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("description");
-
-                    b.Property<string>("InternalCost")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("text")
-                        .HasColumnName("internal_cost");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("is_active");
-
-                    b.Property<bool>("IsDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_deleted");
-
-                    b.Property<DateTime?>("ModifiedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("modified_at_utc");
-
-                    b.Property<Guid?>("ModifiedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("modified_by_user_id");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("name");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("public_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_products");
-
-                    b.HasIndex("IsDeleted")
-                        .HasDatabaseName("ix_product_is_deleted");
-
-                    b.HasIndex("PublicId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_products_public_id");
-
-                    b.ToTable("products", "sample");
-                });
 
             modelBuilder.Entity("ModularTemplate.Infrastructure.Auditing.AuditLog", b =>
                 {
@@ -474,6 +237,212 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_message_consumers", "messaging");
                 });
 
+            modelBuilder.Entity("Modules.SampleSales.Domain.Catalogs.Catalog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalogs");
+
+                    b.HasIndex("IsDeleted")
+                        .HasDatabaseName("ix_catalog_is_deleted");
+
+                    b.ToTable("catalogs", "sample");
+                });
+
+            modelBuilder.Entity("Modules.SampleSales.Domain.Catalogs.CatalogProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AddedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at_utc");
+
+                    b.Property<Guid>("CatalogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("catalog_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_products");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_catalog_products_product_id");
+
+                    b.HasIndex("CatalogId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_catalog_products_catalog_id_product_id");
+
+                    b.ToTable("catalog_products", "sample");
+                });
+
+            modelBuilder.Entity("Modules.SampleSales.Domain.OrdersCache.OrderCache", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime>("LastSyncedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at_utc");
+
+                    b.Property<DateTime>("OrderedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ordered_at_utc");
+
+                    b.Property<Guid>("RefCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ref_customer_id");
+
+                    b.Property<Guid>("RefOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ref_order_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_orders_cache");
+
+                    b.HasIndex("RefCustomerId")
+                        .HasDatabaseName("ix_orders_cache_ref_customer_id");
+
+                    b.HasIndex("RefOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_orders_cache_ref_order_id");
+
+                    b.ToTable("orders_cache", "cache");
+                });
+
+            modelBuilder.Entity("Modules.SampleSales.Domain.Products.Product", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("InternalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("text")
+                        .HasColumnName("internal_cost");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_products");
+
+                    b.HasIndex("IsDeleted")
+                        .HasDatabaseName("ix_product_is_deleted");
+
+                    b.ToTable("products", "sample");
+                });
+
             modelBuilder.Entity("Modules.SampleSales.Domain.Catalogs.CatalogProduct", b =>
                 {
                     b.HasOne("Modules.SampleSales.Domain.Catalogs.Catalog", null)
@@ -485,8 +454,8 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
 
                     b.OwnsOne("ModularTemplate.Domain.ValueObjects.Money", "CustomPrice", b1 =>
                         {
-                            b1.Property<int>("CatalogProductId")
-                                .HasColumnType("integer")
+                            b1.Property<Guid>("CatalogProductId")
+                                .HasColumnType("uuid")
                                 .HasColumnName("id");
 
                             b1.Property<decimal>("Amount")
@@ -516,8 +485,8 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 {
                     b.OwnsOne("ModularTemplate.Domain.ValueObjects.Money", "Price", b1 =>
                         {
-                            b1.Property<int>("ProductId")
-                                .HasColumnType("integer")
+                            b1.Property<Guid>("ProductId")
+                                .HasColumnType("uuid")
                                 .HasColumnName("id");
 
                             b1.Property<decimal>("Amount")

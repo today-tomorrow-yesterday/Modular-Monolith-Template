@@ -17,7 +17,8 @@ internal sealed class GetOrdersQueryHandler(IOrderRepository orderRepository)
             cancellationToken);
 
         var response = orders.Select(o => new OrderResponse(
-            o.PublicId,
+            o.Id,
+            o.CustomerId,
             o.Lines.Select(l => new OrderLineResponse(
                 l.GetType().Name,
                 l.Quantity,

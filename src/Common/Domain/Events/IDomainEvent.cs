@@ -9,9 +9,9 @@ public interface IDomainEvent
 
     /// <summary>
     /// The ID of the source entity that raised this event.
-    /// Set by the outbox interceptor after the entity's ID is assigned.
+    /// Set by the outbox interceptor from the entity's Guid ID.
     /// </summary>
-    int EntityId { get; init; }
+    Guid EntityId { get; init; }
 
     DateTime OccurredOnUtc { get; }
 }

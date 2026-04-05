@@ -1,7 +1,7 @@
-﻿namespace Modules.SampleSales.Application.Products.GetProduct;
+namespace Modules.SampleSales.Application.Products.GetProduct;
 
 public sealed record ProductResponse(
-    Guid PublicId,
+    Guid Id,
     string Name,
     string? Description,
     decimal Price,

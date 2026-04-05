@@ -70,7 +70,7 @@ public async Task<Result<Guid>> Handle(CreateCustomerCommand request, Cancellati
 
     customerRepository.Add(result.Value);
     await unitOfWork.SaveChangesAsync(ct);
-    return result.Value.PublicId;
+    return result.Value.Id;
 }
 ```
 
@@ -84,7 +84,7 @@ public async Task<Result<CustomerResponse>> Handle(GetCustomerQuery request, Can
         return Result.Failure<CustomerResponse>(CustomerErrors.NotFound);
     }
 
-    return new CustomerResponse(customer.PublicId, customer.Name.FirstName, ...);
+    return new CustomerResponse(customer.Id, customer.Name.FirstName, ...);
 }
 ```
 
@@ -115,7 +115,7 @@ Validators run automatically via the MediatR pipeline behavior. Failed validatio
 var result = await sender.Send(command, cancellationToken);
 
 return result.Match(
-    publicId => ApiResponse.Created($"/customers/{publicId}", new CreateCustomerResponse(publicId)),
+    id => ApiResponse.Created($"/customers/{id}", new CreateCustomerResponse(id)),
     ApiResponse.Problem);    // Method group — converts Error → ProblemDetails
 ```
 
@@ -128,7 +128,7 @@ return result.Match(
 **Error → HTTP status mapping:**
 | Error Type | HTTP Status | Example |
 |-----------|-------------|---------|
-| `Error.NotFound` | 404 Not Found | Entity not found by PublicId |
+| `Error.NotFound` | 404 Not Found | Entity not found by Id |
 | `Error.Validation` | 400 Bad Request | Business rule violation |
 | `Error.Conflict` | 409 Conflict | Duplicate entity |
 | `Error.Failure` | 500 Internal Server Error | Unexpected failure |

@@ -1,15 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Modules.SampleOrders.Domain.Customers;
-using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Infrastructure.Persistence;
 using System.Linq.Expressions;
 
 namespace Modules.SampleOrders.Infrastructure.Persistence.Repositories;
 
 internal sealed class CustomerRepository(OrdersDbContext dbContext)
-    : Repository<Customer, int, OrdersDbContext>(dbContext), ICustomerRepository
+    : Repository<Customer, Guid, OrdersDbContext>(dbContext), ICustomerRepository
 {
-    protected override Expression<Func<Customer, int>> IdSelector => entity => entity.Id;
+    protected override Expression<Func<Customer, Guid>> IdSelector => entity => entity.Id;
 
     public override async Task<IReadOnlyCollection<Customer>> GetAllAsync(int? limit = 100, CancellationToken cancellationToken = default)
     {
@@ -21,12 +20,6 @@ internal sealed class CustomerRepository(OrdersDbContext dbContext)
         }
 
         return await query.ToListAsync(cancellationToken);
-    }
-
-    public async Task<Customer> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default)
-    {
-        return await DbSet.FirstOrDefaultAsync(c => c.PublicId == publicId, cancellationToken)
-            ?? throw new EntityNotFoundException(CustomerErrors.NotFound(publicId));
     }
 
     public async Task<Customer?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)

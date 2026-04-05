@@ -1,7 +1,7 @@
-﻿namespace Modules.SampleSales.Application.Catalogs.GetCatalog;
+namespace Modules.SampleSales.Application.Catalogs.GetCatalog;
 
 public sealed record CatalogResponse(
-    Guid PublicId,
+    Guid Id,
     string Name,
     string? Description,
     DateTime CreatedAtUtc,

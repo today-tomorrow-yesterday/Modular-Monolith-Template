@@ -16,10 +16,6 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Id)
             .HasColumnName("id");
 
-        builder.Property(o => o.PublicId)
-            .HasColumnName("public_id")
-            .IsRequired();
-
         builder.Property(o => o.CustomerId)
             .HasColumnName("customer_id")
             .IsRequired();
@@ -48,10 +44,6 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         // Ignore computed TotalPrice property — calculated from Lines
         builder.Ignore(o => o.TotalPrice);
-
-        builder.HasIndex(o => o.PublicId)
-            .IsUnique()
-            .HasDatabaseName("ix_orders_public_id");
 
         builder.HasIndex(o => o.CustomerId)
             .HasDatabaseName("ix_orders_customer_id");

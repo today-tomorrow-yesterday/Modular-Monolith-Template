@@ -24,7 +24,7 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 
     private {Entity}() { }  // EF constructor
 
-    public Guid PublicId { get; private set; }
+    
     // ... properties with { get; private set; }
 
     public IReadOnlyCollection<{Child}> {Children} => _{children}.AsReadOnly();
@@ -39,7 +39,7 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 
         var entity = new {Entity}
         {
-            PublicId = Guid.CreateVersion7(),
+            Id = Guid.CreateVersion7(),
             // ... set properties
         };
         entity.Raise(new {Entity}CreatedDomainEvent());
@@ -68,7 +68,7 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 - Aggregate roots extend `SoftDeletableEntity` (provides audit + soft delete)
 - Private parameterless constructor for EF
 - Factory methods return `Result<{Entity}>` with validation (never `new {Entity}()` from outside)
-- `Guid.CreateVersion7()` for PublicId
+- `Guid.CreateVersion7()` for Id
 - `Raise()` domain events in factory methods and behavioral methods
 - Return `Result`/`Result<T>` from all public methods, not exceptions
 - Always use curly braces on if/else — even single-line returns
@@ -127,8 +127,8 @@ if (result.IsFailure) return result;
 public static class {Entity}Errors
 {
     // Parameterized errors — use static methods
-    public static Error NotFound(Guid publicId) =>
-        Error.NotFound("{Entities}.NotFound", $"The {entity} with PublicId '{publicId}' was not found.");
+    public static Error NotFound(Guid id) =>
+        Error.NotFound("{Entities}.NotFound", $"The {entity} with Id '{id}' was not found.");
 
     // Fixed errors — use static readonly fields
     public static readonly Error NameEmpty =
@@ -148,7 +148,7 @@ Error codes: `{Entities}.{ErrorName}` (plural entity name prefix). Use static me
 public sealed record {Entity}CreatedDomainEvent : DomainEvent;
 
 // With identity (entity may be gone when handler runs)
-public sealed record {Entity}RemovedDomainEvent(Guid PublicId) : DomainEvent;
+public sealed record {Entity}RemovedDomainEvent(Guid Id) : DomainEvent;
 
 // With change data (when handler needs specific context)
 public sealed record {Entity}HomeCenterChangedDomainEvent(int NewHomeCenterNumber) : DomainEvent;
@@ -160,14 +160,14 @@ public sealed record {Entity}HomeCenterChangedDomainEvent(int NewHomeCenterNumbe
 
 ```csharp
 // Full write access (aggregate roots)
-public interface I{Entity}Repository : IRepository<{Entity}, int>
+public interface I{Entity}Repository : IRepository<{Entity}, Guid>
 {
-    Task<{Entity}?> GetByPublicIdAsync(Guid publicId, CancellationToken ct = default);
+    Task<{Entity}?> GetByIdAsync(Guid id, CancellationToken ct = default);
     // ... query methods
 }
 
 // Read-only (cache projections)
-public interface I{Entity}Repository : IReadRepository<{Entity}, int>
+public interface I{Entity}Repository : IReadRepository<{Entity}, Guid>
 {
     // ... query-only methods
 }
@@ -178,12 +178,12 @@ public interface I{Entity}Repository : IReadRepository<{Entity}, int>
 **Commands** modify state, return `Result` or `Result<T>`:
 ```csharp
 public sealed record {Action}Command(/* params */) : ICommand;
-public sealed record {Action}Command(/* params */) : ICommand<Guid>;  // returns PublicId
+public sealed record {Action}Command(/* params */) : ICommand<Guid>;  // returns Id
 ```
 
 **Queries** read state, return `Result<T>`:
 ```csharp
-public sealed record Get{Entity}Query(Guid PublicId) : IQuery<{Response}>;
+public sealed record Get{Entity}Query(Guid Id) : IQuery<{Response}>;
 public sealed record Get{Entities}Query(int HomeCenterNumber) : IQuery<IReadOnlyCollection<{Response}>>;
 ```
 
@@ -204,7 +204,7 @@ internal sealed class {Command}Validator : AbstractValidator<{Command}>
 ## Checklist
 
 - [ ] Aggregate roots: `sealed class`, `SoftDeletableEntity, IAggregateRoot`, private ctor, factory methods returning `Result<T>`
-- [ ] `Guid.CreateVersion7()` for PublicId in factory methods
+- [ ] `Guid.CreateVersion7()` for Id in factory methods
 - [ ] Domain events raised in factory and behavioral methods
 - [ ] Behavioral methods return `Result`/`Result<T>`, not exceptions
 - [ ] Value objects use `record` with `Create()` factory

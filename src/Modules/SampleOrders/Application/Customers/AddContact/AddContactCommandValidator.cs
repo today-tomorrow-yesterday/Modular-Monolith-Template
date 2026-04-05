@@ -6,9 +6,9 @@ internal sealed class AddContactCommandValidator : AbstractValidator<AddContactC
 {
     public AddContactCommandValidator()
     {
-        RuleFor(x => x.PublicCustomerId)
+        RuleFor(x => x.CustomerId)
             .NotEmpty()
-            .WithMessage("PublicCustomerId is required");
+            .WithMessage("CustomerId is required");
 
         RuleFor(x => x.Type)
             .IsInEnum()

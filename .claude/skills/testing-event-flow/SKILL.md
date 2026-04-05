@@ -95,7 +95,7 @@ public async Task {Command}_Produces{Event}_WithCorrectPayload()
     Assert.True(Spy.HasEvent<{IntegrationEvent}>());
     var evt = Spy.GetSingle<{IntegrationEvent}>();
     Assert.Equal("ExpectedValue", evt.SomeProperty);
-    Assert.NotEqual(Guid.Empty, evt.Public{Entity}Id);
+    Assert.NotEqual(Guid.Empty, evt.{Entity}Id);
 }
 ```
 

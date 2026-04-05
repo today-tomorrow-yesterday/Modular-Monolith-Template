@@ -21,13 +21,13 @@ internal sealed class ProductCreatedIntegrationEventHandler(
         using var _ = cacheWriteScope.AllowWrites();
 
         logger.LogInformation(
-            "Processing ProductCreated: PublicProductId={PublicProductId}, Name={Name}",
-            integrationEvent.PublicProductId,
+            "Processing ProductCreated: ProductId={ProductId}, Name={Name}",
+            integrationEvent.ProductId,
             integrationEvent.Name);
 
         var productCache = new ProductCache
         {
-            RefPublicId = integrationEvent.PublicProductId,
+            RefProductId = integrationEvent.ProductId,
             Name = integrationEvent.Name,
             Description = integrationEvent.Description,
             Price = integrationEvent.Price,

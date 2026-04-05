@@ -14,7 +14,7 @@ public sealed class CustomerContact : Entity
 {
     private CustomerContact() { }
 
-    public int CustomerId { get; private set; }
+    public Guid CustomerId { get; private set; }
 
     public ContactType Type { get; private set; }
 
@@ -23,7 +23,7 @@ public sealed class CustomerContact : Entity
 
     public bool IsPrimary { get; private set; }
 
-    internal static CustomerContact Create(int customerId, ContactType type, string value, bool isPrimary)
+    internal static CustomerContact Create(Guid customerId, ContactType type, string value, bool isPrimary)
     {
         return new CustomerContact
         {

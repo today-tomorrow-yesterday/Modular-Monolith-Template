@@ -73,14 +73,14 @@ public sealed class CustomerTests
     }
 
     [Fact]
-    public void Create_generates_PublicId()
+    public void Create_generates_Id()
     {
         // Arrange & Act
         var result = Customer.Create("John", null, "Doe", null);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(Guid.Empty, result.Value.PublicId);
+        Assert.NotEqual(Guid.Empty, result.Value.Id);
     }
 
     [Fact]

@@ -12,9 +12,7 @@ public sealed class Order : SoftDeletableEntity, IAggregateRoot
 
     private Order() { }
 
-    public Guid PublicId { get; private set; }
-
-    public int CustomerId { get; private set; }
+    public Guid CustomerId { get; private set; }
 
     public IReadOnlyCollection<OrderLine> Lines => _lines.AsReadOnly();
 
@@ -28,16 +26,15 @@ public sealed class Order : SoftDeletableEntity, IAggregateRoot
 
     // ─── Factory Methods ───────────────────────────────────────────
 
-    public static Result<Order> Place(int customerId)
+    public static Result<Order> Place(Guid customerId)
     {
-        if (customerId <= 0)
+        if (customerId == Guid.Empty)
         {
             return Result.Failure<Order>(OrderErrors.CustomerRequired);
         }
 
         var order = new Order
         {
-            PublicId = Guid.CreateVersion7(),
             CustomerId = customerId,
             Status = OrderStatus.Pending,
             OrderedAtUtc = DateTime.UtcNow
@@ -97,7 +94,7 @@ public sealed class Order : SoftDeletableEntity, IAggregateRoot
         return Result.Success();
     }
 
-    public Result RemoveLine(int lineId)
+    public Result RemoveLine(Guid lineId)
     {
         if (Status != OrderStatus.Pending)
         {

@@ -20,10 +20,15 @@ internal sealed class PlaceOrderCommandHandler(
         PlaceOrderCommand request,
         CancellationToken cancellationToken)
     {
-        // Resolve customer by PublicId
-        var customer = await customerRepository.GetByPublicIdAsync(
-            request.PublicCustomerId,
+        // Verify customer exists
+        var customer = await customerRepository.GetByIdAsync(
+            request.CustomerId,
             cancellationToken);
+
+        if (customer is null)
+        {
+            return Result.Failure<Guid>(CustomerErrors.NotFound(request.CustomerId));
+        }
 
         // Get product from local cache (synced from Sales module)
         var product = await productCacheRepository.GetByIdAsync(
@@ -71,6 +76,6 @@ internal sealed class PlaceOrderCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return order.PublicId;
+        return order.Id;
     }
 }

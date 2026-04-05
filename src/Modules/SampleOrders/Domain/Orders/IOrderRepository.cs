@@ -1,12 +1,10 @@
-﻿using ModularTemplate.Domain;
+using ModularTemplate.Domain;
 
 namespace Modules.SampleOrders.Domain.Orders;
 
-public interface IOrderRepository : IRepository<Order, int>
+public interface IOrderRepository : IRepository<Order, Guid>
 {
-    Task<Order> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default);
-
     Task<IReadOnlyCollection<Order>> GetByProductIdAsync(int productId, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyCollection<Order>> GetByCustomerIdAsync(int customerId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Order>> GetByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default);
 }

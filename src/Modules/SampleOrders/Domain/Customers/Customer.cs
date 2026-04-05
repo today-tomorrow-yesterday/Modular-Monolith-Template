@@ -13,8 +13,6 @@ public sealed class Customer : SoftDeletableEntity, IAggregateRoot
 
     private Customer() { }
 
-    public Guid PublicId { get; private set; }
-
     public CustomerName Name { get; private set; } = null!;
 
     public CustomerStatus Status { get; private set; }
@@ -46,7 +44,6 @@ public sealed class Customer : SoftDeletableEntity, IAggregateRoot
 
         var customer = new Customer
         {
-            PublicId = Guid.CreateVersion7(),
             Name = CustomerName.Create(firstName, middleName, lastName),
             Status = CustomerStatus.Active,
             DateOfBirth = dateOfBirth

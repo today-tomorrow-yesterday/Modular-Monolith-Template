@@ -41,4 +41,4 @@ internal sealed class CreateCatalogEndpoint : IEndpoint
 
 public sealed record CreateCatalogRequest(string Name, string? Description);
 
-public sealed record CreateCatalogResponse(Guid PublicId);
+public sealed record CreateCatalogResponse(Guid Id);

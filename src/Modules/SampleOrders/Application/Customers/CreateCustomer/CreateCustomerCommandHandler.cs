@@ -31,6 +31,6 @@ internal sealed class CreateCustomerCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return customerResult.Value.PublicId;
+        return customerResult.Value.Id;
     }
 }

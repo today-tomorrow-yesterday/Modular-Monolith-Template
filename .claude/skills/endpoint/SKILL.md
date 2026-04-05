@@ -31,7 +31,7 @@ internal sealed class {EndpointName}Endpoint : IEndpoint
 {
     public void MapEndpoint(RouteGroupBuilder group)
     {
-        group.MapGet("/{publicId:guid}", Get{Entity}ByIdAsync)
+        group.MapGet("/{id:guid}", Get{Entity}ByIdAsync)
             .WithName("Get{Entity}ById")           // REQUIRED for Swagger
             .WithSummary("Get a {entity} by ID")
             .WithDescription("Retrieves a {entity} by its unique identifier.")
@@ -42,11 +42,11 @@ internal sealed class {EndpointName}Endpoint : IEndpoint
     }
 
     private static async Task<IResult> Get{Entity}ByIdAsync(
-        Guid publicId,
+        Guid id,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var query = new {QueryName}(publicId);
+        var query = new {QueryName}(id);
 
         var result = await sender.Send(query, cancellationToken);
 
@@ -83,13 +83,13 @@ internal sealed class Create{Entity}Endpoint : IEndpoint
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match(
-            publicId => ApiResponse.Created($"/{entities}/{publicId}", new Create{Entity}Response(publicId)),
+            id => ApiResponse.Created($"/{entities}/{id}", new Create{Entity}Response(id)),
             ApiResponse.Problem);
     }
 }
 
 public sealed record Create{Entity}Request(string Prop1, string? Prop2);
-public sealed record Create{Entity}Response(Guid PublicId);
+public sealed record Create{Entity}Response(Guid Id);
 ```
 
 ### Command Endpoint (PUT/PATCH — Update)
@@ -99,7 +99,7 @@ internal sealed class Update{Entity}Endpoint : IEndpoint
 {
     public void MapEndpoint(RouteGroupBuilder group)
     {
-        group.MapPut("/{publicId:guid}/{subResource}", Update{Entity}Async)
+        group.MapPut("/{id:guid}/{subResource}", Update{Entity}Async)
             .WithName("Update{Entity}")            // REQUIRED for Swagger
             .WithSummary("Update {entity}")
             .WithDescription("Updates an existing {entity}.")
@@ -111,12 +111,12 @@ internal sealed class Update{Entity}Endpoint : IEndpoint
     }
 
     private static async Task<IResult> Update{Entity}Async(
-        Guid publicId,
+        Guid id,
         Update{Entity}Request request,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var command = new Update{Entity}Command(publicId, request.Prop1);
+        var command = new Update{Entity}Command(id, request.Prop1);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -137,7 +137,7 @@ internal sealed class Add{Child}Endpoint : IEndpoint
 {
     public void MapEndpoint(RouteGroupBuilder group)
     {
-        group.MapPost("/{parentPublicId:guid}/{children}", Add{Child}Async)
+        group.MapPost("/{parentId:guid}/{children}", Add{Child}Async)
             .WithName("Add{Parent}{Child}")        // REQUIRED for Swagger
             .WithSummary("Add a {child} to a {parent}")
             .WithDescription("Adds a {child} to an existing {parent}.")
@@ -149,12 +149,12 @@ internal sealed class Add{Child}Endpoint : IEndpoint
     }
 
     private static async Task<IResult> Add{Child}Async(
-        Guid parentPublicId,
+        Guid parentId,
         Add{Child}Request request,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var command = new Add{Child}Command(parentPublicId, request.Prop1, request.Prop2);
+        var command = new Add{Child}Command(parentId, request.Prop1, request.Prop2);
 
         var result = await sender.Send(command, cancellationToken);
 
@@ -173,7 +173,7 @@ public sealed record Add{Child}Request(string Prop1, string? Prop2);
 
 ```csharp
 public sealed record {Response}(
-    Guid PublicId,              // ALWAYS Guid — NEVER int Id
+    Guid Id,
     // ... fields
     ShippingAddressResponse? ShippingAddress,  // nullable child DTOs
     DateTime CreatedAtUtc,
@@ -192,7 +192,7 @@ public sealed record ShippingAddressResponse(
 ```
 
 **Rules:**
-- Use `Guid PublicId` for entity identity — never `int Id`
+- Use `Guid Id` for entity identity
 - Drop "Ref" prefix from response properties
 - Nested DTOs for complex sub-objects (e.g., `ShippingAddressResponse`, `OrderLineResponse`)
 
@@ -229,7 +229,7 @@ The `CustomOperationIds` in `Api/Shared/OpenApiExtensions.cs` checks `EndpointNa
 - [ ] Handler method name is unique and descriptive (NOT `HandleAsync`)
 - [ ] Method signature: `RouteGroupBuilder group` (NOT `IEndpointRouteBuilder app`)
 - [ ] Route is relative to group (NOT `/api/v1/...`)
-- [ ] Response uses `Guid PublicId` — never `int Id`
+- [ ] Response uses `Guid Id`
 - [ ] `.Produces<>()` and `.ProducesProblem()` for OpenAPI schema
 - [ ] Result matched with `ApiResponse.Ok`, `ApiResponse.Created`, or `ApiResponse.Success()`
 - [ ] Errors matched with `ApiResponse.Problem`

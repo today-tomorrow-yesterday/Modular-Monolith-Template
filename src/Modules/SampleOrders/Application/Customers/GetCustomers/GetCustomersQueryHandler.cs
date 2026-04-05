@@ -17,7 +17,7 @@ internal sealed class GetCustomersQueryHandler(ICustomerRepository customerRepos
             cancellationToken);
 
         var response = customers.Select(c => new CustomerResponse(
-            c.PublicId,
+            c.Id,
             c.Name.FirstName,
             c.Name.MiddleName,
             c.Name.LastName,

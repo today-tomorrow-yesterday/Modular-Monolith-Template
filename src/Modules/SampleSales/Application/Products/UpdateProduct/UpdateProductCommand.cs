@@ -1,9 +1,9 @@
-﻿using ModularTemplate.Application.Messaging;
+using ModularTemplate.Application.Messaging;
 
 namespace Modules.SampleSales.Application.Products.UpdateProduct;
 
 public sealed record UpdateProductCommand(
-    Guid PublicProductId,
+    Guid ProductId,
     string Name,
     string? Description,
     decimal Price,

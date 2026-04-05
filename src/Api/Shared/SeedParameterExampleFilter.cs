@@ -6,7 +6,7 @@ namespace ModularTemplate.Api.Shared;
 
 /// <summary>
 /// Auto-populates Swagger route parameter examples with sample GUIDs.
-/// These are placeholder UUIDv7 values for Swagger UI — actual seeded PublicIds
+/// These are placeholder UUIDv7 values for Swagger UI — actual seeded Ids
 /// are generated at runtime via Guid.CreateVersion7() and will differ.
 /// </summary>
 internal sealed class SeedParameterExampleFilter : IOperationFilter

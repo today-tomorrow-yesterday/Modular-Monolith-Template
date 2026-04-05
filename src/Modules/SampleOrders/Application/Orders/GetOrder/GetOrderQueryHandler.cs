@@ -11,9 +11,14 @@ internal sealed class GetOrderQueryHandler(IOrderRepository orderRepository)
         GetOrderQuery request,
         CancellationToken cancellationToken)
     {
-        Order order = await orderRepository.GetByPublicIdAsync(
-            request.PublicOrderId,
+        Order? order = await orderRepository.GetByIdAsync(
+            request.OrderId,
             cancellationToken);
+
+        if (order is null)
+        {
+            return Result.Failure<OrderResponse>(OrderErrors.NotFound(request.OrderId));
+        }
 
         var lines = order.Lines.Select(l => new OrderLineResponse(
             l.GetType().Name,
@@ -33,7 +38,8 @@ internal sealed class GetOrderQueryHandler(IOrderRepository orderRepository)
             : null;
 
         return new OrderResponse(
-            order.PublicId,
+            order.Id,
+            order.CustomerId,
             lines,
             order.TotalPrice.Amount,
             order.TotalPrice.Currency,

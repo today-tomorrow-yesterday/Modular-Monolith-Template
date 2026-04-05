@@ -35,18 +35,17 @@ Requires database connection. Skip if no integration test infrastructure exists 
 
 Manually verify these — they cause subtle bugs that the compiler won't catch:
 
-- [ ] **No `int Id` in integration events** — grep for `int.*Id,` in IntegrationEvents/ folders
+- [ ] **No `Guid.NewGuid()` in production code** — should be `Guid.CreateVersion7()` everywhere
 - [ ] **No `Guid.NewGuid()`** — should be `Guid.CreateVersion7()` everywhere
 - [ ] **All if statements have curly braces** — no braceless single-line returns
-- [ ] **Cache entities use `RefPublicId`** — not `RefPublic{Entity}Id`
-- [ ] **Upserts match on `RefPublicId`** — not `FindAsync` by int Id
+- [ ] **Cache entities use `Ref{Entity}Id`** — e.g., `RefProductId`, `RefOrderId`
+- [ ] **Upserts match on `Ref{Entity}Id`** — not `FindAsync` by unrelated key
 - [ ] **`[SensitiveData]` on financial/PII fields** — prices, addresses, DOB, phone, email
 - [ ] **Every endpoint has `.WithName()`** — Swagger breaks without it
 
 Quick grep commands:
 ```bash
 # Find int IDs leaking into integration events
-grep -rn "int.*Id," src/Modules/*/IntegrationEvents/ --include="*.cs"
 
 # Find Guid.NewGuid() (should be CreateVersion7)
 grep -rn "Guid.NewGuid" src/Modules/ --include="*.cs" | grep -v test | grep -v Migration
@@ -61,7 +60,7 @@ For any new entities or behavioral methods:
 - [ ] Factory methods raise creation events
 - [ ] State-changing methods raise appropriate domain events
 - [ ] Domain events that cross modules have corresponding integration event handlers
-- [ ] Integration event handlers map `PublicId` (never `Id`)
+- [ ] Integration event handlers map entity Id correctly
 
 ## When to Run
 

@@ -1,6 +1,5 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -20,11 +19,6 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
 
             migrationBuilder.EnsureSchema(
                 name: "cache");
-
-            migrationBuilder.CreateSequence<int>(
-                name: "sample_hilo_seq",
-                schema: "sample",
-                incrementBy: 10);
 
             migrationBuilder.CreateTable(
                 name: "audit_logs",
@@ -55,8 +49,7 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 schema: "sample",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    public_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     description = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     created_by_user_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -109,10 +102,9 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 schema: "cache",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    ref_public_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    ref_public_customer_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ref_order_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ref_customer_id = table.Column<Guid>(type: "uuid", nullable: false),
                     total_price = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
@@ -161,8 +153,7 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 schema: "sample",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    public_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     description = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     internal_cost = table.Column<string>(type: "text", precision: 18, scale: 2, nullable: true),
@@ -187,9 +178,9 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 schema: "sample",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false),
-                    catalog_id = table.Column<int>(type: "integer", nullable: false),
-                    product_id = table.Column<int>(type: "integer", nullable: false),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    catalog_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    product_id = table.Column<Guid>(type: "uuid", nullable: false),
                     custom_price_amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
                     custom_price_currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
                     added_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
@@ -250,29 +241,22 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 column: "is_deleted");
 
             migrationBuilder.CreateIndex(
-                name: "ix_catalogs_public_id",
-                schema: "sample",
-                table: "catalogs",
-                column: "public_id",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "ix_inbox_messages_processed_next_retry",
                 schema: "messaging",
                 table: "inbox_messages",
                 columns: new[] { "processed_on_utc", "next_retry_at_utc" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_orders_cache_ref_public_customer_id",
+                name: "ix_orders_cache_ref_customer_id",
                 schema: "cache",
                 table: "orders_cache",
-                column: "ref_public_customer_id");
+                column: "ref_customer_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_orders_cache_ref_public_id",
+                name: "ix_orders_cache_ref_order_id",
                 schema: "cache",
                 table: "orders_cache",
-                column: "ref_public_id",
+                column: "ref_order_id",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -286,13 +270,6 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
                 schema: "sample",
                 table: "products",
                 column: "is_deleted");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_products_public_id",
-                schema: "sample",
-                table: "products",
-                column: "public_id",
-                unique: true);
         }
 
         /// <inheritdoc />
@@ -332,10 +309,6 @@ namespace Modules.SampleSales.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "catalogs",
-                schema: "sample");
-
-            migrationBuilder.DropSequence(
-                name: "sample_hilo_seq",
                 schema: "sample");
         }
     }

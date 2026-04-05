@@ -3,7 +3,7 @@ using ModularTemplate.Application.Messaging;
 namespace Modules.SampleOrders.Application.Customers.AddAddress;
 
 public sealed record AddAddressCommand(
-    Guid PublicCustomerId,
+    Guid CustomerId,
     string AddressLine1,
     string? AddressLine2,
     string? City,

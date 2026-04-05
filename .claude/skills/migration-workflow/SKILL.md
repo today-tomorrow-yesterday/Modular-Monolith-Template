@@ -62,10 +62,10 @@ ENCRYPTION_KEY="..." dotnet ef migrations remove \
 | Change | Name Pattern | Example |
 |--------|-------------|---------|
 | New table/entity | `Add{Entity}` | `AddRepoHome` |
-| New column | `Add{Column}To{Table}` | `AddPublicIdToOrders` |
+| New column | `Add{Column}To{Table}` | `AddStatusToOrders` |
 | Drop table | `Drop{Entity}` | `DropProductCache` |
 | Column rename | `Rename{Old}To{New}` | `RenameStatusToOrderStatus` |
-| Type change | `Replace{Old}With{New}` | `ReplaceIntRefWithGuidPublicId` |
+| Type change | `Replace{Old}With{New}` | `ReplaceStringStatusWithEnum` |
 | Combined changes | Descriptive summary | `AddOrderLineTPHAndShippingAddress` |
 
 ## Data Loss Warnings

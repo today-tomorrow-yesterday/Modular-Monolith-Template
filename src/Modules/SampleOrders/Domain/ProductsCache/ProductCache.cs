@@ -8,9 +8,9 @@ namespace Modules.SampleOrders.Domain.ProductsCache;
 /// </summary>
 public sealed class ProductCache : ICacheProjection
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
-    public Guid RefPublicId { get; set; }
+    public Guid RefProductId { get; set; }
 
     public string Name { get; set; } = string.Empty;
 

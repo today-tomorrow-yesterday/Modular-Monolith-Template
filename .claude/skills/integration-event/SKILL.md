@@ -9,7 +9,7 @@ Creates a complete integration event pipeline: domain event → handler → inte
 
 ## Rules (Non-Negotiable)
 
-1. **NEVER include `int` entity IDs** — only `Guid Public{EntityName}Id`
+1. **Use `Guid {EntityName}Id`** in integration events — e.g., `CustomerId`, `ProductId`
 2. **Naming:** `[EventDetailType("mt.{sourceModule}.{camelCaseEventName}")]`
 3. **Base:** extends `IntegrationEvent(Id, OccurredOnUtc)`
 4. **Remove/delete events** carry ONLY the Guid identity — lean payload
@@ -30,7 +30,7 @@ namespace Modules.{SourceModule}.IntegrationEvents;
 public sealed record {EventName}IntegrationEvent(
     Guid Id,
     DateTime OccurredOnUtc,
-    Guid Public{EntityName}Id,       // ALWAYS Guid, NEVER int
+    Guid {EntityName}Id,              // e.g., CustomerId, ProductId
     // ... state fields the consumer needs (no Ref prefix)
 ) : IntegrationEvent(Id, OccurredOnUtc);
 ```
@@ -41,7 +41,7 @@ public sealed record {EventName}IntegrationEvent(
 public sealed record {EventName}IntegrationEvent(
     Guid Id,
     DateTime OccurredOnUtc,
-    Guid Public{EntityName}Id) : IntegrationEvent(Id, OccurredOnUtc);
+    Guid {EntityName}Id) : IntegrationEvent(Id, OccurredOnUtc);
 ```
 
 ## Domain Event Handler (Producer)
@@ -66,7 +66,7 @@ internal sealed class {DomainEvent}Handler(
             new {EventName}IntegrationEvent(
                 Guid.CreateVersion7(),
                 dateTimeProvider.UtcNow,
-                entity.PublicId,           // ALWAYS PublicId, NEVER Id
+                entity.Id,
                 // ... map entity properties
             ),
             cancellationToken);
@@ -74,7 +74,7 @@ internal sealed class {DomainEvent}Handler(
 }
 ```
 
-### For Remove events (reads PublicId from domain event):
+### For Remove events (reads Id from domain event):
 ```csharp
 internal sealed class {DomainEvent}Handler(
     IEventBus eventBus,
@@ -88,7 +88,7 @@ internal sealed class {DomainEvent}Handler(
             new {EventName}IntegrationEvent(
                 Guid.CreateVersion7(),
                 dateTimeProvider.UtcNow,
-                domainEvent.PublicId),     // From domain event, not entity
+                domainEvent.Id),
             cancellationToken);
     }
 }
@@ -109,8 +109,8 @@ internal sealed class {EventName}IntegrationEventHandler(
         CancellationToken cancellationToken = default)
     {
         logger.Log{Level}(
-            "Processing {EventName}: Public{Entity}Id={Id}",
-            integrationEvent.Public{EntityName}Id);
+            "Processing {EventName}: {Entity}Id={Id}",
+            integrationEvent.{EntityName}Id);
 
         await sender.Send(
             new {Command}(/* map event properties */),
@@ -134,10 +134,10 @@ internal sealed class {EventName}IntegrationEventHandler(
 
 ## Checklist
 
-- [ ] Event record has `Guid Public{EntityName}Id` — no int IDs
+- [ ] Event record has `Guid {EntityName}Id`
 - [ ] `[EventDetailType("mt.{module}.{camelCase}")]` attribute present
 - [ ] Remove events carry ONLY the Guid
-- [ ] Producer handler maps `entity.PublicId` (not `entity.Id`) for add/revise events
-- [ ] Producer handler reads `domainEvent.PublicId` for remove events
+- [ ] Producer handler maps `entity.Id` for add/revise events
+- [ ] Producer handler reads `domainEvent.Id` for remove events
 - [ ] Consumer handler logs at appropriate level (Info for add, Warning for remove)
 - [ ] No "Ref" prefix on event properties

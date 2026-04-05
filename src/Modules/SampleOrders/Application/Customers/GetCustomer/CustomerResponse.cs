@@ -1,7 +1,7 @@
 namespace Modules.SampleOrders.Application.Customers.GetCustomer;
 
 public sealed record CustomerResponse(
-    Guid PublicId,
+    Guid Id,
     string FirstName,
     string? MiddleName,
     string LastName,

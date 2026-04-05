@@ -22,14 +22,14 @@ public sealed class CatalogTests
     }
 
     [Fact]
-    public void Create_generates_PublicId()
+    public void Create_generates_Id()
     {
         // Arrange & Act
         var result = Catalog.Create("Summer Collection", null);
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(Guid.Empty, result.Value.PublicId);
+        Assert.NotEqual(Guid.Empty, result.Value.Id);
     }
 
     [Fact]
@@ -157,18 +157,18 @@ public sealed class CatalogTests
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
         catalog.ClearDomainEvents();
-        var publicProductId = Guid.CreateVersion7();
+        var productId = Guid.CreateVersion7();
 
         // Act
-        var result = catalog.AddProduct(1, publicProductId);
+        var result = catalog.AddProduct(productId);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Single(catalog.Products);
-        Assert.Equal(1, catalog.Products.First().ProductId);
+        Assert.Equal(productId, catalog.Products.First().ProductId);
         Assert.Contains(
             catalog.DomainEvents,
-            e => e is CatalogProductAddedDomainEvent added && added.PublicProductId == publicProductId);
+            e => e is CatalogProductAddedDomainEvent added && added.ProductId == productId);
     }
 
     [Fact]
@@ -177,10 +177,10 @@ public sealed class CatalogTests
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
         var customPrice = ModularTemplate.Domain.ValueObjects.Money.Create(19.99m, "USD").Value;
-        var publicProductId = Guid.CreateVersion7();
+        var productId = Guid.CreateVersion7();
 
         // Act
-        var result = catalog.AddProduct(1, publicProductId, customPrice);
+        var result = catalog.AddProduct(productId, customPrice);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -194,10 +194,11 @@ public sealed class CatalogTests
     {
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
-        catalog.AddProduct(1, Guid.CreateVersion7());
+        var productId = Guid.CreateVersion7();
+        catalog.AddProduct(productId);
 
         // Act
-        var result = catalog.AddProduct(1, Guid.CreateVersion7());
+        var result = catalog.AddProduct(productId);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -211,9 +212,9 @@ public sealed class CatalogTests
         var catalog = Catalog.Create("Summer", null).Value;
 
         // Act
-        catalog.AddProduct(1, Guid.CreateVersion7());
-        catalog.AddProduct(2, Guid.CreateVersion7());
-        catalog.AddProduct(3, Guid.CreateVersion7());
+        catalog.AddProduct(Guid.CreateVersion7());
+        catalog.AddProduct(Guid.CreateVersion7());
+        catalog.AddProduct(Guid.CreateVersion7());
 
         // Assert
         Assert.Equal(3, catalog.Products.Count);
@@ -226,19 +227,19 @@ public sealed class CatalogTests
     {
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
-        var publicProductId = Guid.CreateVersion7();
-        catalog.AddProduct(1, publicProductId);
+        var productId = Guid.CreateVersion7();
+        catalog.AddProduct(productId);
         catalog.ClearDomainEvents();
 
         // Act
-        var result = catalog.RemoveProduct(1, publicProductId);
+        var result = catalog.RemoveProduct(productId);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Empty(catalog.Products);
         Assert.Contains(
             catalog.DomainEvents,
-            e => e is CatalogProductRemovedDomainEvent removed && removed.PublicProductId == publicProductId);
+            e => e is CatalogProductRemovedDomainEvent removed && removed.ProductId == productId);
     }
 
     [Fact]
@@ -248,7 +249,7 @@ public sealed class CatalogTests
         var catalog = Catalog.Create("Summer", null).Value;
 
         // Act
-        var result = catalog.RemoveProduct(99, Guid.CreateVersion7());
+        var result = catalog.RemoveProduct(Guid.CreateVersion7());
 
         // Assert
         Assert.True(result.IsFailure);
@@ -260,14 +261,16 @@ public sealed class CatalogTests
     {
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
-        catalog.AddProduct(1, Guid.CreateVersion7());
-        catalog.AddProduct(2, Guid.CreateVersion7());
+        var productId1 = Guid.CreateVersion7();
+        var productId2 = Guid.CreateVersion7();
+        catalog.AddProduct(productId1);
+        catalog.AddProduct(productId2);
 
         // Act
-        catalog.RemoveProduct(1, Guid.CreateVersion7());
+        catalog.RemoveProduct(productId1);
 
         // Assert
         Assert.Single(catalog.Products);
-        Assert.Equal(2, catalog.Products.First().ProductId);
+        Assert.Equal(productId2, catalog.Products.First().ProductId);
     }
 }

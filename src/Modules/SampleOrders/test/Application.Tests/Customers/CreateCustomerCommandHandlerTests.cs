@@ -19,7 +19,7 @@ public sealed class CreateCustomerCommandHandlerTests
     }
 
     [Fact]
-    public async Task Returns_PublicId_on_success()
+    public async Task Returns_Id_on_success()
     {
         // Arrange
         var command = new CreateCustomerCommand("John", null, "Doe", "john@example.com");

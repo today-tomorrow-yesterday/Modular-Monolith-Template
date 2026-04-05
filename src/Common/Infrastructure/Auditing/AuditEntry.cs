@@ -34,7 +34,7 @@ internal sealed class AuditEntry(EntityEntry entry)
     {
         return new AuditLog
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             EntityName = EntityName,
             EntityId = EntityId,
             Action = Action,
