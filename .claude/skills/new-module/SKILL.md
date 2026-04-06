@@ -215,22 +215,127 @@ public static class {Module}Module
         IConfiguration configuration,
         IHostEnvironment environment)
     {
+        // Integration event handlers (Presentation assembly) + domain event handlers (Application assembly)
         services.AddIntegrationEventHandlers(Presentation.AssemblyReference.Assembly);
         services.AddDomainEventHandlers(Application.AssemblyReference.Assembly);
 
+        // SQS polling (disabled in development)
+        services.AddSqsPolling<ProcessSqsJob>(environment);
+
+        // Outbox pattern
         services.AddOptions<OutboxOptions>()
             .Bind(configuration.GetSection("Messaging:Outbox"))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.ConfigureOptions<ConfigureProcessOutboxJob<ProcessOutboxJob>>();
 
+        // Inbox pattern
         services.AddOptions<InboxOptions>()
             .Bind(configuration.GetSection("Messaging:Inbox"))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.ConfigureOptions<ConfigureProcessInboxJob<ProcessInboxJob>>();
 
         return services;
     }
 }
+```
+
+You also need these using statements at the top of the module registration file:
+```csharp
+using Modules.{Module}.Infrastructure.EventBus;
+using Modules.{Module}.Infrastructure.Inbox;
+using Modules.{Module}.Infrastructure.Outbox;
+using ProcessInboxJob = Modules.{Module}.Infrastructure.Inbox.ProcessInboxJob;
+using ProcessOutboxJob = Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob;
+```
+
+### Background Job Classes (Required)
+
+Every module needs these three classes for event processing:
+
+**File:** `src/Modules/{Module}/Infrastructure/Outbox/ProcessOutboxJob.cs`
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Modules.{Module}.Domain;
+using Modules.{Module}.Infrastructure.Persistence;
+using ModularTemplate.Application.FeatureManagement;
+using ModularTemplate.Application.Persistence;
+using ModularTemplate.Domain;
+using ModularTemplate.Infrastructure.Outbox.Job;
+using System.Reflection;
+
+namespace Modules.{Module}.Infrastructure.Outbox;
+
+internal sealed class ProcessOutboxJob(
+    IDbConnectionFactory<I{Module}Module> dbConnectionFactory,
+    IServiceScopeFactory serviceScopeFactory,
+    IDateTimeProvider dateTimeProvider,
+    IOptions<OutboxOptions> outboxOptions,
+    IFeatureFlagService featureFlagService,
+    ILogger<ProcessOutboxJob> logger)
+    : ProcessOutboxJobBase<I{Module}Module>(dbConnectionFactory, serviceScopeFactory, dateTimeProvider, outboxOptions, featureFlagService, logger)
+{
+    protected override string ModuleName => "{Module}";
+    protected override string Schema => Schemas.{Module};
+    protected override Assembly HandlersAssembly => Application.AssemblyReference.Assembly;
+}
+```
+
+**File:** `src/Modules/{Module}/Infrastructure/Inbox/ProcessInboxJob.cs`
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Modules.{Module}.Domain;
+using Modules.{Module}.Infrastructure.Persistence;
+using ModularTemplate.Application.FeatureManagement;
+using ModularTemplate.Application.Persistence;
+using ModularTemplate.Domain;
+using ModularTemplate.Infrastructure.Inbox.Job;
+using System.Reflection;
+
+namespace Modules.{Module}.Infrastructure.Inbox;
+
+internal sealed class ProcessInboxJob(
+    IDbConnectionFactory<I{Module}Module> dbConnectionFactory,
+    IServiceScopeFactory serviceScopeFactory,
+    IDateTimeProvider dateTimeProvider,
+    IOptions<InboxOptions> inboxOptions,
+    IFeatureFlagService featureFlagService,
+    ILogger<ProcessInboxJob> logger)
+    : ProcessInboxJobBase<I{Module}Module>(dbConnectionFactory, serviceScopeFactory, dateTimeProvider, inboxOptions, featureFlagService, logger)
+{
+    protected override string ModuleName => "{Module}";
+    protected override string Schema => Schemas.{Module};
+    protected override Assembly HandlersAssembly => Presentation.AssemblyReference.Assembly;
+}
+```
+
+**File:** `src/Modules/{Module}/Infrastructure/EventBus/ProcessSqsJob.cs`
+```csharp
+using Amazon.SQS;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using ModularTemplate.Application.EventBus;
+using ModularTemplate.Application.FeatureManagement;
+using ModularTemplate.Infrastructure.EventBus.Aws;
+
+namespace Modules.{Module}.Infrastructure.EventBus;
+
+internal sealed class ProcessSqsJob(
+    IAmazonSQS sqsClient,
+    IEventDispatcher eventDispatcher,
+    IOptions<SqsConsumerOptions> options,
+    IFeatureFlagService featureFlagService,
+    ILogger<ProcessSqsJob> logger)
+    : SqsPollingJobBase(sqsClient, eventDispatcher, options, featureFlagService, logger)
+{
+    protected override string ModuleName => "{Module}";
+}
+```
 ```
 
 ### Test Projects
@@ -343,6 +448,28 @@ Add project reference:
 <ProjectReference Include="..\..\Modules\{Module}\Infrastructure\Modules.{Module}.Infrastructure.csproj" />
 ```
 
+## Step 3.5: Configuration
+
+### appsettings.json — Add module to Modules list
+
+In `src/Api/Host/appsettings.json`, add the module name to the `Modules` array:
+```json
+"Modules": ["samplesales", "sampleorders", "{module_lowercase}"]
+```
+
+This drives module-level health checks and schema discovery.
+
+### Module-specific config (optional)
+
+Create `src/Api/Host/modules.{module_lowercase}.json` for module-specific settings (feature flags, etc.):
+```json
+{
+  "{Module}": {
+    "Features": {}
+  }
+}
+```
+
 ## Step 4: Generate Initial Migration
 
 ```bash
@@ -380,7 +507,10 @@ After the module is scaffolded, use these skills to add features:
 - [ ] `{Module}DbContext` extends `ModuleDbContext<T>` and implements `IUnitOfWork<I{Module}Module>`
 - [ ] `Schemas` class with module schema constant
 - [ ] `{Module}Module` static class with `Add{Module}Module` extension method
+- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` classes created
+- [ ] `AddSqsPolling`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
+- [ ] Module name added to `appsettings.json` `Modules` array
 - [ ] All projects added to solution
 - [ ] Module registered in combined Host (Program.cs, ModuleExtensions.cs, .csproj)
 - [ ] Initial migration generated

@@ -1,5 +1,6 @@
 using Modules.SampleOrders.Domain;
 using Modules.SampleOrders.Domain.Orders;
+using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Domain.Results;
@@ -19,7 +20,7 @@ internal sealed class UpdateOrderStatusCommandHandler(
 
         if (order is null)
         {
-            return Result.Failure(OrderErrors.NotFound(request.OrderId));
+            throw new EntityNotFoundException(OrderErrors.NotFound(request.OrderId));
         }
 
         var updateResult = order.UpdateStatus(request.NewStatus);

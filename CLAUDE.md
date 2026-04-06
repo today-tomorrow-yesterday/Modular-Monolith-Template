@@ -46,6 +46,7 @@ src/
 - Factory methods return `Result<{Entity}>` with validation — never public constructors
 - Behavioral methods return `Result` / `Result<T>` — never throw exceptions
 - Domain events raised via `Raise(new {Event}())` in factory and behavioral methods
+- Repositories throw `EntityNotFoundException(error)` when `GetByIdAsync` finds null. The `ExceptionHandlingPipelineBehavior` catches it and converts to `Result.Failure`. Handlers do not need null checks after repository calls.
 
 ### Error Patterns
 - Error codes: `{Entities}.{ErrorName}` (plural prefix, e.g., `Orders.NotFound`)
@@ -68,7 +69,8 @@ src/
 - Result matching: `result.Match(id => ApiResponse.Created(...), ApiResponse.Problem)` for create commands
 
 ### EF Core / Persistence
-- JSONB details use `VersionedJsonConverter<T>` — NEVER `OwnsOne` / `ToJson`
+- JSONB details use `VersionedJsonConverter<T>` — NEVER `OwnsOne` / `ToJson` for JSONB
+- Value objects stored as flat columns (e.g., `Money`) use `OwnsOne` — this is correct and expected
 - Details classes implement `IVersionedDetails` with `SchemaVersion` + `[JsonExtensionData] ExtensionData`
 - All entities use `Guid Id` with `Guid.CreateVersion7()` — configure with `ValueGeneratedNever()` in EF
 - Cache entities (`ICacheProjection` without `Entity` base) also use `Guid Id` with `ValueGeneratedNever()`
@@ -104,6 +106,8 @@ Use these skills by name when performing the corresponding task:
 | Check conventions | `conventions` |
 | Understand module structure | `module-architecture` |
 
+**After completing any implementation, always invoke the `verification` skill before committing.** This runs build, tests, and convention checks.
+
 ## MCP Tools (Roslyn Navigator)
 
 This template includes a `.mcp.json` that registers the `CWM.RoslynNavigator` MCP server for semantic code analysis. Install once:
@@ -138,9 +142,13 @@ dotnet tool install -g CWM.RoslynNavigator
 
 ## Don't
 
-- Don't use `OwnsOne` / `ToJson` for JSONB — use `VersionedJsonConverter<T>`
+- Don't use `OwnsOne` / `ToJson` for JSONB columns — use `VersionedJsonConverter<T>`. (`OwnsOne` IS correct for value objects stored as flat columns like `Money`)
 - Don't throw exceptions for business rule violations — use `Result.Failure()`
 - Don't reference another module's Domain/Application layer — use integration events
 - Don't skip `.WithName()` on endpoints
 - Don't run destructive git commands without user confirmation
 - Don't omit curly braces on if/else statements
+- Don't use `IAggregateRoot` on cache entities — use `ICacheProjection`
+- Don't put cache writer interfaces in Presentation — they belong in Domain
+- Don't use `Guid.NewGuid()` — use `Guid.CreateVersion7()` everywhere
+- Don't omit `.Include()` for navigation properties in repository queries — child collections will be empty

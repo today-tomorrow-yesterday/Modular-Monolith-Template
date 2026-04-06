@@ -1,5 +1,4 @@
 using Modules.SampleSales.Domain.Products;
-using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Domain.Results;
 
@@ -18,7 +17,7 @@ internal sealed class GetProductQueryHandler(IProductRepository productRepositor
 
         if (product is null)
         {
-            throw new EntityNotFoundException(ProductErrors.NotFound(request.ProductId));
+            return Result.Failure<ProductResponse>(ProductErrors.NotFound(request.ProductId));
         }
 
         return new ProductResponse(

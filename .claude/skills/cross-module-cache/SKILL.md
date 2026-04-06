@@ -111,7 +111,7 @@ internal sealed class {SourceEntity}CacheConfiguration : IEntityTypeConfiguratio
 
 ```csharp
 internal sealed class {SourceEntity}CacheRepository({TargetModule}DbContext dbContext)
-    : CacheReadRepository<{SourceEntity}Cache, {TargetModule}DbContext>(dbContext),
+    : CacheReadRepository<{SourceEntity}Cache, Guid, {TargetModule}DbContext>(dbContext),
       I{SourceEntity}CacheRepository,
       I{SourceEntity}CacheWriter
 {

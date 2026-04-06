@@ -14,8 +14,8 @@ This project uses a layered error handling approach: domain errors → Result ty
 ```csharp
 public static class OrderErrors
 {
-    public static readonly Error NotFound =
-        Error.NotFound("Orders.NotFound", "Order not found.");
+    public static Error NotFound(Guid id) =>
+        Error.NotFound("Orders.NotFound", $"Order with Id '{id}' not found.");
 
     public static readonly Error CustomerRequired =
         Error.Validation("Orders.CustomerRequired", "A customer is required to place an order.");

@@ -10,6 +10,7 @@ internal sealed class OrdersEndpoints : ResourceEndpoints
         new V1.GetAllOrdersEndpoint(),
         new V1.GetOrderByIdEndpoint(),
         new V1.PlaceOrderEndpoint(),
-        new V1.UpdateOrderStatusEndpoint()
+        new V1.UpdateOrderStatusEndpoint(),
+        new V1.DeleteOrderEndpoint()
     ];
 }

@@ -1,6 +1,7 @@
 using Modules.SampleOrders.Domain.Customers;
 using Modules.SampleOrders.Domain.Orders;
 using Modules.SampleOrders.Domain.Orders.Events;
+using Modules.SampleOrders.Domain.ProductsCache;
 using Modules.SampleOrders.IntegrationEvents;
 using ModularTemplate.Application.EventBus;
 using ModularTemplate.Application.Messaging;
@@ -11,6 +12,7 @@ namespace Modules.SampleOrders.Application.Orders.PlaceOrder;
 internal sealed class OrderPlacedDomainEventHandler(
     IOrderRepository orderRepository,
     ICustomerRepository customerRepository,
+    IProductCacheRepository productCacheRepository,
     IEventBus eventBus,
     IDateTimeProvider dateTimeProvider) : DomainEventHandler<OrderPlacedDomainEvent>
 {
@@ -22,17 +24,39 @@ internal sealed class OrderPlacedDomainEventHandler(
             domainEvent.EntityId,
             cancellationToken);
 
-        if (order is null) { return; }
+        if (order is null)
+        {
+            return;
+        }
 
         var customer = await customerRepository.GetByIdAsync(
             order.CustomerId,
             cancellationToken);
 
-        var lines = order.Lines.Select(l => new OrderLineDto(
-            Guid.Empty, // ProductId lookup would require cache query — simplified for template
-            l.Quantity,
-            l.UnitPrice.Amount,
-            l.UnitPrice.Currency)).ToList();
+        var lines = new List<OrderLineDto>();
+
+        foreach (var line in order.Lines)
+        {
+            var productId = Guid.Empty;
+
+            if (line is ProductLine productLine && productLine.ProductCacheId.HasValue)
+            {
+                var cache = await productCacheRepository.GetByIdAsync(
+                    productLine.ProductCacheId.Value,
+                    cancellationToken);
+
+                if (cache is not null)
+                {
+                    productId = cache.RefProductId;
+                }
+            }
+
+            lines.Add(new OrderLineDto(
+                productId,
+                line.Quantity,
+                line.UnitPrice.Amount,
+                line.UnitPrice.Currency));
+        }
 
         await eventBus.PublishAsync(
             new OrderPlacedIntegrationEvent(

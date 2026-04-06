@@ -1,5 +1,4 @@
 using Modules.SampleSales.Domain.Catalogs;
-using ModularTemplate.Application.Exceptions;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Domain.Results;
 
@@ -18,7 +17,7 @@ internal sealed class GetCatalogQueryHandler(ICatalogRepository catalogRepositor
 
         if (catalog is null)
         {
-            throw new EntityNotFoundException(CatalogErrors.NotFound(request.CatalogId));
+            return Result.Failure<CatalogResponse>(CatalogErrors.NotFound(request.CatalogId));
         }
 
         return new CatalogResponse(

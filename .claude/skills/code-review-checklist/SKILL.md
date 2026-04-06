@@ -67,11 +67,11 @@ Project-specific review items beyond general code quality. These are the mistake
 
 These are real bugs we've caught in this codebase:
 
-1. 
-2. 
+1. **Missing curly braces on if/else** — even single-line returns need braces, no exceptions
+2. **Handlers not sealed or not internal** — all command/query handlers must be `internal sealed`
 3. **Missing `.WithName()` on endpoints** — causes Swagger to group unrelated endpoints
 4. **`IAggregateRoot` on CDC cache entities** — they don't own the data, should be `ICacheProjection`
-5. 
+5. **Using `Guid.NewGuid()` instead of `Guid.CreateVersion7()`** — all GUIDs must be v7 for time-sortability
 6. **`private set` on `LastSyncedAtUtc`** for `ICacheProjection` — interface requires public setter
 7. **Cache writer interfaces in Presentation** — should live in Domain layer
 8. **`Guid.NewGuid()` in event handlers** — use `Guid.CreateVersion7()` instead

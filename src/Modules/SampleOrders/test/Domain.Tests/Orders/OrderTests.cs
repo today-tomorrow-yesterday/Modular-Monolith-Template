@@ -1,5 +1,6 @@
 using Modules.SampleOrders.Domain.Orders;
 using Modules.SampleOrders.Domain.Orders.Events;
+using Modules.SampleOrders.Domain.ValueObjects;
 using ModularTemplate.Domain.ValueObjects;
 using Xunit;
 
@@ -209,5 +210,84 @@ public sealed class OrderTests
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(OrderErrors.InvalidStatusTransition, result.Error);
+    }
+
+    // ─── SetShippingAddress ──────────────────────────────────────
+
+    [Fact]
+    public void SetShippingAddress_on_order_creates_address()
+    {
+        // Arrange
+        var order = Order.Place(ValidCustomerId).Value;
+        order.ClearDomainEvents();
+        var address = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
+
+        // Act
+        var result = order.SetShippingAddress(address);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(order.ShippingAddress);
+        Assert.Equal("123 Main St", order.ShippingAddress.Address.AddressLine1);
+        Assert.Equal("Springfield", order.ShippingAddress.Address.City);
+    }
+
+    [Fact]
+    public void SetShippingAddress_on_order_with_existing_address_updates_it()
+    {
+        // Arrange
+        var order = Order.Place(ValidCustomerId).Value;
+        var firstAddress = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
+        order.SetShippingAddress(firstAddress);
+        order.ClearDomainEvents();
+        var secondAddress = Address.Create("456 Oak Ave", "Apt 2", "Chicago", "IL", "60601");
+
+        // Act
+        var result = order.SetShippingAddress(secondAddress);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(order.ShippingAddress);
+        Assert.Equal("456 Oak Ave", order.ShippingAddress.Address.AddressLine1);
+        Assert.Equal("Chicago", order.ShippingAddress.Address.City);
+    }
+
+    [Fact]
+    public void SetShippingAddress_raises_ShippingAddressCreatedDomainEvent()
+    {
+        // Arrange
+        var order = Order.Place(ValidCustomerId).Value;
+        order.ClearDomainEvents();
+        var address = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
+
+        // Act
+        order.SetShippingAddress(address);
+
+        // Assert
+        Assert.Contains(
+            order.DomainEvents,
+            e => e is ShippingAddressCreatedDomainEvent);
+    }
+
+    [Fact]
+    public void SetShippingAddress_raises_ShippingAddressChangedDomainEvent()
+    {
+        // Arrange
+        var order = Order.Place(ValidCustomerId).Value;
+        var firstAddress = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
+        order.SetShippingAddress(firstAddress);
+        order.ClearDomainEvents();
+        var secondAddress = Address.Create("456 Oak Ave", null, "Chicago", "IL", "60601");
+
+        // Act
+        order.SetShippingAddress(secondAddress);
+
+        // Assert
+        Assert.Contains(
+            order.DomainEvents,
+            e => e is ShippingAddressChangedDomainEvent);
+        Assert.DoesNotContain(
+            order.DomainEvents,
+            e => e is ShippingAddressCreatedDomainEvent);
     }
 }

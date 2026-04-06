@@ -49,6 +49,8 @@ public sealed record {EventName}IntegrationEvent(
 **File:** `src/Modules/{SourceModule}/Application/{Feature}/EventHandlers/{DomainEvent}Handler.cs`
 
 ### For Add/Revise events (loads entity from DB):
+
+> **Note:** `domainEvent.EntityId` is set automatically by the `Raise()` infrastructure — it equals the raising entity's `Id`. Never set it manually in the domain event record constructor.
 ```csharp
 internal sealed class {DomainEvent}Handler(
     I{Entity}Repository repository,
