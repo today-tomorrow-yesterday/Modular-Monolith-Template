@@ -21,14 +21,14 @@ Run the unified API that includes all modules:
 dotnet run --project src/Api/Host
 ```
 
-**URL:** `http://localhost:5000`
+**URL:** `http://localhost:5065`
 
 **When to use:**
 - General feature development
 - Testing cross-module functionality
 - Exploring the full API
 
-**Swagger UI:** `http://localhost:5000/swagger` (shows all modules in dropdown)
+**Swagger UI:** `http://localhost:5065/swagger` (shows all modules in dropdown)
 
 ### Option 2: Run Specific Module Host
 
@@ -45,7 +45,7 @@ dotnet run --project src/Api/Host.SampleSales
 | Module | Command | URL |
 |--------|---------|-----|
 | SampleOrders | `dotnet run --project src/Api/Host.SampleOrders` | `http://localhost:5001` |
-| SampleSales | `dotnet run --project src/Api/Host.SampleSales` | `http://localhost:5002` |
+| SampleSales | `dotnet run --project src/Api/Host.SampleSales` | `http://localhost:5006` |
 
 **When to use:**
 - Focused development on single module
@@ -280,7 +280,7 @@ dotnet watch test --project src/Modules/SampleOrders/test/Domain.Tests/
 ### Port Already in Use
 
 ```
-System.IO.IOException: Failed to bind to address http://localhost:5000
+System.IO.IOException: Failed to bind to address http://localhost:5065
 ```
 
 **Solution:** Kill the process using the port or use a different port:

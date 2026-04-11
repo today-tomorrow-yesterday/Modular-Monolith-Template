@@ -80,8 +80,21 @@ public abstract class {Module}EndpointTestBase(
     protected readonly HttpClient Client = fixture.CreateClient();
     protected static int TestHomeCenterNumber => {Module}EndpointTestFixture.TestHomeCenterNumber;
 
-    public async Task InitializeAsync() => await Fixture.ResetDatabaseAsync();
-    public Task DisposeAsync() { Client.Dispose(); return Task.CompletedTask; }
+    // InitializeAsync does NOT reset the database — reference data is seeded once
+    // at collection startup in SeedReferenceDataAsync. Resetting here would wipe
+    // shared reference data and affect all tests in the collection.
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        await CleanupTestDataAsync();
+        Client.Dispose();
+    }
+
+    // Override to delete only the data this test created.
+    // Use raw SQL or DbContext to target specific rows by ID.
+    // Do NOT truncate entire tables — that wipes shared reference data.
+    protected virtual Task CleanupTestDataAsync() => Task.CompletedTask;
 }
 ```
 
@@ -126,7 +139,7 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
     [Fact]
     public async Task Should_ReturnNotFound_When{Entity}DoesNotExist()
     {
-        var response = await Client.GetAsync($"/api/v1/{route}/{Guid.NewGuid()}");
+        var response = await Client.GetAsync($"/api/v1/{route}/{Guid.CreateVersion7()}");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }
@@ -138,26 +151,64 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
 - **HttpAssert helpers** — use `HttpAssert.IsOkAsync(response)`, `HttpAssert.IsCreatedAsync(response)` for cleaner assertions with response body in failure messages
 - **Cache seeding** — use `ICacheWriteScope.AllowWrites()` in a `using` block to bypass cache write guards
 - **Progressive arrangement** — for complex tests, use helper methods that build up state incrementally (e.g., create customer → place order → add lines)
-- **Respawner resets** — `ResetDatabaseAsync()` runs before each test via `IAsyncLifetime.InitializeAsync()`
+- **No per-test reset** — endpoint test bases do NOT call `ResetDatabaseAsync()` in `InitializeAsync()`. Respawn-truncating all schemas before every test destroys shared reference data and is destructive to any dev database the tests run against.
+- **Targeted cleanup in `DisposeAsync`** — override `CleanupTestDataAsync()` to delete only what the test created. Track created entity IDs in a list and delete by ID. DB cascades handle children.
+- **`ResetDatabaseAsync()` is reserved** for event producer/consumer tests that require full isolation (they don't share reference data with endpoint tests).
 - **Collection fixtures** — share the WebApplicationFactory across tests in the same collection (single app startup)
 
 ## Reference Data Seeding
 
-For modules that need baseline data after each Respawn reset:
+Reference data is seeded **once at collection startup** via `SeedReferenceDataAsync` on the fixture base, which is called from `IntegrationTestFixture.InitializeAsync`. Use fixed deterministic GUIDs and idempotent checks so seeding is safe against dev databases that already have data.
 
 ```csharp
-protected override async Task SeedReferenceDataAsync()
+protected override async Task SeedReferenceDataAsync(IServiceScope scope)
 {
-    using var scope = Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<{Module}DbContext>();
     var cacheScope = scope.ServiceProvider.GetRequiredService<ICacheWriteScope>();
 
     using (cacheScope.AllowWrites())
     {
-        // Seed cache entities needed by all tests
-        db.Set<LocationCache>().Add(
-            LocationCache.CreateHomeCenter(TestHomeCenterNumber, "Test HC", "TN", "37801", true));
-        await db.SaveChangesAsync();
+        // Use fixed GUIDs — idempotent check prevents duplicates on re-run
+        if (!await db.Set<LocationCache>().AnyAsync(x => x.Id == TestHomeCenterId))
+        {
+            db.Set<LocationCache>().Add(
+                LocationCache.CreateHomeCenter(TestHomeCenterNumber, "Test HC", "TN", "37801", true));
+            await db.SaveChangesAsync();
+        }
+    }
+}
+```
+
+**Pattern for tracking and cleaning up test-created data:**
+
+```csharp
+public class Create{Entity}Tests({Module}EndpointTestFixture fixture)
+    : {Module}EndpointTestBase(fixture)
+{
+    private readonly List<Guid> _created{Entity}Ids = [];
+
+    protected override async Task CleanupTestDataAsync()
+    {
+        if (_created{Entity}Ids.Count == 0) return;
+
+        await using var connection = new NpgsqlConnection(Fixture.ResolvedConnectionString);
+        await connection.OpenAsync();
+        // DELETE cascades to children
+        await connection.ExecuteAsync(
+            $"DELETE FROM {schema}.{entities} WHERE id = ANY(@ids)",
+            new { ids = _created{Entity}Ids.ToArray() });
+    }
+
+    [Fact]
+    public async Task Should_Create{Entity}()
+    {
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/{route}", request);
+        var id = await HttpAssert.IsCreatedAsync<Guid>(response);
+        _created{Entity}Ids.Add(id); // Track for cleanup
+
+        // Assert
+        ...
     }
 }
 ```
@@ -166,7 +217,10 @@ protected override async Task SeedReferenceDataAsync()
 
 - [ ] Fixture inherits from `IntegrationTestFixture<Program>` (not WebApplicationFactory directly)
 - [ ] `GetSchemasToInclude()` returns correct schemas for Respawner
-- [ ] Test base implements `IAsyncLifetime` with `ResetDatabaseAsync()` in `InitializeAsync()`
+- [ ] Test base `InitializeAsync()` returns `Task.CompletedTask` — does NOT call `ResetDatabaseAsync()`
+- [ ] Test base `DisposeAsync()` calls `CleanupTestDataAsync()` before disposing the client
+- [ ] Test cases override `CleanupTestDataAsync()` to delete only their created entities by ID
+- [ ] Reference data uses fixed deterministic GUIDs with `AnyAsync` idempotency checks
 - [ ] Collection definition matches `[Collection("...")]` attribute on test base
 - [ ] Arrange via commands, not direct DB inserts
 - [ ] Response asserts use `ApiEnvelope<T>` deserialization

@@ -52,7 +52,7 @@ Enables independent scaling, targeted deployments, and gradual microservice extr
 **Configure** `appsettings.json` with your `ConnectionStrings:Database` and `ConnectionStrings:Cache`.
 
 ```bash
-dotnet run --project src/Api/Host   # API at https://localhost:5001
+dotnet run --project src/Api/Host   # API at http://localhost:5065
 dotnet test                                         # Run all tests
 ```
 
