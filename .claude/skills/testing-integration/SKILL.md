@@ -148,6 +148,7 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
 ## Key Patterns
 
 - **Arrange via commands** — never insert directly into DB, always go through the command pipeline
+- **Faker for test values** — use `Bogus.Faker` to generate realistic test data values (names, emails, numbers). `BaseIntegrationTest` exposes `protected static readonly Faker Faker = new()`. Use it for command inputs, not for DB seeding.
 - **HttpAssert helpers** — use `HttpAssert.IsOkAsync(response)`, `HttpAssert.IsCreatedAsync(response)` for cleaner assertions with response body in failure messages
 - **Cache seeding** — use `ICacheWriteScope.AllowWrites()` in a `using` block to bypass cache write guards
 - **Progressive arrangement** — for complex tests, use helper methods that build up state incrementally (e.g., create customer → place order → add lines)

@@ -22,7 +22,7 @@ namespace ModularTemplate.IntegrationTests;
 // Module fixtures override virtual methods to:
 // - Register fake services (ConfigureTestServices)
 // - Specify which schemas to clean (GetSchemasToInclude)
-// - Seed reference data after each reset (SeedReferenceDataAsync)
+// - Seed reference data at startup and after each Respawn reset (SeedReferenceDataAsync)
 //
 // Tests never see connection strings, env vars, or DI configuration.
 public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryPoint>, IAsyncLifetime
@@ -73,6 +73,11 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
             Services.GetRequiredService<IConfiguration>());
 
         await InitializeRespawnerAsync();
+
+        // Seed reference data once at collection startup so endpoint tests that do
+        // NOT call ResetDatabaseAsync() still have their baseline data available.
+        using var scope = Services.CreateScope();
+        await SeedReferenceDataAsync(scope);
     }
 
     public new async Task DisposeAsync()
@@ -116,7 +121,8 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
     protected virtual string[] GetSchemasToInclude()
         => ["public"];
 
-    // Override to seed reference data after each Respawn reset
+    // Override to seed reference data at startup and after each Respawn reset.
+    // Implementations must be idempotent — use AnyAsync checks with fixed GUIDs.
     protected virtual Task SeedReferenceDataAsync(IServiceScope scope)
         => Task.CompletedTask;
 
