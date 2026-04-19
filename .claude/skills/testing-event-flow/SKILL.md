@@ -36,7 +36,7 @@ public class EventProducerTestFixture : {Module}TestFixtureBase
     {
         var schedulerFactory = Services.GetRequiredService<ISchedulerFactory>();
         var scheduler = await schedulerFactory.GetScheduler();
-        var jobKey = new JobKey("Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob");
+        var jobKey = new JobKey("Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob"); // {Module} must match the class's namespace exactly
         await scheduler.TriggerJob(jobKey);
 
         await using var conn = new NpgsqlConnection(ResolvedConnectionString);

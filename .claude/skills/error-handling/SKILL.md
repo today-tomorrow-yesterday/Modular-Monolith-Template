@@ -36,7 +36,7 @@ public static class OrderErrors
 
 **Conventions:**
 - Error codes: `{Entities}.{ErrorName}` (plural entity prefix)
-- Use `static readonly` fields, not methods — errors don't need dynamic parameters
+- Use `static readonly` fields for fixed errors, `static` methods for parameterized errors (e.g., `NotFound(Guid id)`)
 - Define errors next to the entity that owns the business rule
 
 ## Layer 2: Result Type

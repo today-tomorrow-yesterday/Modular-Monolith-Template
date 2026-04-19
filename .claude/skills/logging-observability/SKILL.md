@@ -107,9 +107,6 @@ logger.LogError(exception,
 ```csharp
 // CORRECT
 logger.LogInformation("Customer {CustomerId} updated", customer.Id);
-
-// Example
-logger.LogInformation("Customer {CustomerId} updated", customer.Id);
 ```
 
 ## Injecting ILogger
