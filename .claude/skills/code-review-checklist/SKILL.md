@@ -86,7 +86,7 @@ Real bugs caught in this codebase — check for these on every review:
 2. **Handlers not sealed or not internal** — all command/query handlers must be `internal sealed`
 3. **Missing `.WithName()` on endpoints** — causes Swagger to group unrelated endpoints
 4. **`IAggregateRoot` on cache entities** — they don't own the data, should be `ICacheProjection`
-5. **Using `Guid.NewGuid()` instead of `Guid.CreateVersion7()`** — all GUIDs must be v7 for time-sortability
+5. **`Guid.NewGuid()` is banned** — every GUID in production code (entity IDs, event IDs, everything) must use `Guid.CreateVersion7()`. This is an architectural rule, not a preference. v4 GUIDs destroy database index locality at scale. Fail the review if any `Guid.NewGuid()` appears outside tests or migrations.
 6. **`private set` on `LastSyncedAtUtc`** for `ICacheProjection` — interface requires public setter
 7. **Cache writer interfaces in Presentation** — should live in Domain layer
 8. **Cache handler missing `cacheWriteScope.AllowWrites()`** — writes are blocked without it

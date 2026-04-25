@@ -136,6 +136,7 @@ internal sealed class ProcessInboxJob(
         logger)
 {
     protected override string ModuleName => "{Module}";
+    // NO Schema property — Schema is on ProcessOutboxJob only, not ProcessInboxJob
     protected override Assembly HandlersAssembly => Presentation.AssemblyReference.Assembly;
 }
 ```
@@ -175,6 +176,9 @@ internal sealed class ProcessSqsJob(
 **In** `src/Modules/{Module}/Infrastructure/{Module}Module.cs`:
 
 ```csharp
+// SQS polling — use the convenience extension (wraps options binding + Quartz registration)
+services.AddSqsPolling<ProcessSqsJob>(environment);
+
 // Outbox
 services.AddOptions<OutboxOptions>()
     .Bind(configuration.GetSection("Messaging:Outbox"))
@@ -188,14 +192,9 @@ services.AddOptions<InboxOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 services.ConfigureOptions<ConfigureProcessInboxJob<ProcessInboxJob>>();
-
-// SQS polling
-services.AddOptions<SqsConsumerOptions>()
-    .Bind(configuration.GetSection("Messaging:SqsConsumer"))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-services.ConfigureOptions<ConfigureProcessSqsJob<ProcessSqsJob>>();
 ```
+
+> **Note:** `AddSqsPolling<TJob>(environment)` is a common infrastructure extension that handles `SqsConsumerOptions` binding and `ConfigureProcessSqsJob<TJob>` registration in one call. Use it instead of the three manual lines. Check `src/Common/Infrastructure/EventBus/` for the definition if you need to verify what it does.
 
 ---
 

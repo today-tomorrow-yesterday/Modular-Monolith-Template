@@ -222,6 +222,7 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
 
 ## Checklist
 
+- [ ] **All fields from the spec's "What to cache" list are present** on the cache entity, mapped in EF config, and populated in the event handler — check each one explicitly
 - [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference (no "Ref" prefix on event properties, only on cache properties)
 - [ ] `Guid Id` with `ValueGeneratedNever()` in EF config
 - [ ] Table in `Schemas.Cache` schema, named `{source_entity}_cache`

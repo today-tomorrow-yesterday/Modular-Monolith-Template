@@ -324,7 +324,7 @@ internal sealed class ProcessInboxJob(
         inboxOptions, featureFlagService, logger)
 {
     protected override string ModuleName => "{Module}";
-    protected override string Schema => Schemas.{Module};
+    // NOTE: NO Schema property here — Schema is on ProcessOutboxJob only
     protected override Assembly HandlersAssembly => Presentation.AssemblyReference.Assembly;
 }
 ```
@@ -354,7 +354,7 @@ internal sealed class ProcessSqsJob(
 }
 ```
 
-### Test Projects
+### Test Projects (Unit)
 
 **File:** `src/Modules/{Module}/test/Domain.Tests/Modules.{Module}.Domain.Tests.csproj`
 ```xml
@@ -401,6 +401,36 @@ internal sealed class ProcessSqsJob(
 </Project>
 ```
 
+**File:** `src/Modules/{Module}/test/Integration/Modules.{Module}.Integration.Tests.csproj`
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Bogus" Version="35.6.1" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <PackageReference Include="Respawn" Version="6.2.1" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.3.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Domain\Modules.{Module}.Domain.csproj" />
+    <ProjectReference Include="..\..\Application\Modules.{Module}.Application.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\Modules.{Module}.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\..\Api\Host\ModularTemplate.Api.csproj" />
+  </ItemGroup>
+</Project>
+```
+
 ---
 
 ## Step 2: Add to Solution
@@ -413,6 +443,7 @@ dotnet sln add src/Modules/{Module}/Infrastructure/Modules.{Module}.Infrastructu
 dotnet sln add src/Modules/{Module}/Presentation/Modules.{Module}.Presentation.csproj
 dotnet sln add src/Modules/{Module}/test/Domain.Tests/Modules.{Module}.Domain.Tests.csproj
 dotnet sln add src/Modules/{Module}/test/Application.Tests/Modules.{Module}.Application.Tests.csproj
+dotnet sln add src/Modules/{Module}/test/Integration/Modules.{Module}.Integration.Tests.csproj
 ```
 
 ---
@@ -507,11 +538,14 @@ dotnet ef migrations add InitialCreate \
 
 ## Step 5: Build and Verify
 
+Run the full verification pipeline (see `verification` skill):
+
 ```bash
 dotnet build
-dotnet test src/Modules/{Module}/test/Domain.Tests/
-dotnet test src/Modules/{Module}/test/Application.Tests/
+dotnet test --filter "FullyQualifiedName~{Module}.Domain.Tests|FullyQualifiedName~{Module}.Application.Tests" --no-build -v q
 ```
+
+Then run convention checks — no `Guid.NewGuid()`, no `DateTime.UtcNow` in handlers, `[DisallowConcurrentExecution]` on all three jobs, `[SensitiveData]` on PII/financial fields.
 
 ---
 
@@ -521,15 +555,19 @@ After the module is scaffolded, use these skills to add features:
 - `domain-modeling` — add the first aggregate root entity
 - `endpoint` — add CRUD endpoints
 - `integration-event` — add cross-module events
+- `cross-module-cache` — add cache projections from other modules
 - `ef-core-patterns` — configure EF for the entity
 - `soft-delete` — add soft delete to the aggregate
+- `logging-observability` — add structured logging to handlers
+- `scaffold-integration-test` — add HTTP endpoint integration tests
+- `scaffold-event-flow-test` — add event producer and consumer tests
 
 ---
 
 ## Checklist
 
 - [ ] All 5 projects created (Domain, Application, IntegrationEvents, Infrastructure, Presentation)
-- [ ] 2 test projects created (Domain.Tests, Application.Tests)
+- [ ] 3 test projects created (Domain.Tests, Application.Tests, Integration)
 - [ ] `I{Module}Module` marker interface in Domain
 - [ ] `AssemblyReference` in Application and Presentation
 - [ ] `{Module}DbContext` extends `ModuleDbContext<T>` and implements `IUnitOfWork<I{Module}Module>`

@@ -27,6 +27,8 @@ This template enforces strict naming and identity conventions across all module 
 
 All entities use `Guid Id` with `Guid.CreateVersion7()` as their primary key. There is no separate internal vs external identity.
 
+> **`Guid.NewGuid()` is BANNED in this codebase.** Every Guid created in production code — entity IDs, event IDs, correlation IDs — must use `Guid.CreateVersion7()`. This is not a preference; it is an architectural rule. Version 7 GUIDs are time-sortable and enable efficient database indexing. `Guid.NewGuid()` (v4) is random and destroys index locality at scale. The verification pipeline checks for this and will fail if any `Guid.NewGuid()` is found outside of tests or migrations.
+
 ### Integration Events
 - Identity property: `Guid {EntityName}Id` (e.g., `CustomerId`, `OrderId`, `ProductId`)
 - Add `[EventDetailType("mt.{module}.{camelCaseEventName}")]` attribute

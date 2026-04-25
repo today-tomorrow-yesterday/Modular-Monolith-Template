@@ -110,12 +110,14 @@ public sealed record Create{Entity}Response(Guid Id);
 
 ### Command Endpoint (PUT/PATCH — Update)
 
+> **Always use the HTTP method the spec says.** If the spec says `PUT`, use `MapPut`. If it says `PATCH`, use `MapPatch`. Do not substitute one for the other based on your own judgment about REST semantics.
+
 ```csharp
 internal sealed class Update{Entity}Endpoint : IEndpoint
 {
     public void MapEndpoint(RouteGroupBuilder group)
     {
-        group.MapPut("/{id:guid}", Update{Entity}Async)
+        group.MapPut("/{id:guid}", Update{Entity}Async)  // use MapPatch if spec says PATCH
             .WithName("Update{Entity}")            // REQUIRED for Swagger
             .WithSummary("Update {entity}")
             .WithDescription("Updates an existing {entity}.")

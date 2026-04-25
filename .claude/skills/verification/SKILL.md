@@ -65,7 +65,7 @@ Manually verify these — they cause subtle bugs the compiler won't catch:
 Quick grep commands:
 
 ```bash
-# Find Guid.NewGuid() (should be CreateVersion7)
+# Find Guid.NewGuid() (must be Guid.CreateVersion7())
 grep -rn "Guid.NewGuid" src/Modules/ --include="*.cs" | grep -v test | grep -v Migration
 
 # Find braceless if statements
@@ -76,6 +76,13 @@ grep -rn "Ignore.*DomainEvents" src/Modules/ --include="*.cs"
 
 # Find DateTime.UtcNow in handlers (should be dateTimeProvider.UtcNow)
 grep -rn "DateTime.UtcNow" src/Modules/ --include="*.cs" | grep -v test
+
+# Find Quartz job classes missing [DisallowConcurrentExecution]
+grep -rn "class Process.*Job" src/Modules/ --include="*.cs" -l | xargs grep -rL "DisallowConcurrentExecution"
+
+# Find PII/address/financial fields missing [SensitiveData]
+grep -rn "public.*string.*\(Name\|Address\|Phone\|Email\|Ssn\|TaxId\)" src/Modules/*/Domain --include="*.cs" | grep -v "\[SensitiveData\]" | grep -v test
+grep -rn "public.*decimal.*\(Amount\|Price\|Cost\|Value\|Fee\)" src/Modules/*/Domain --include="*.cs" | grep -v "\[SensitiveData\]" | grep -v test
 ```
 
 ---
@@ -105,9 +112,12 @@ For any new entities or behavioral methods:
 - [ ] Domain tests pass
 - [ ] Application tests pass
 - [ ] Integration tests pass (if available)
-- [ ] No `Guid.NewGuid()` in production code
+- [ ] No `Guid.NewGuid()` in production code — must be `Guid.CreateVersion7()`
 - [ ] No `.Ignore(DomainEvents)` in EF configurations
 - [ ] No `DateTime.UtcNow` in handlers
 - [ ] No braceless if statements
 - [ ] Every endpoint has `.WithName()`
+- [ ] All three Quartz jobs have `[DisallowConcurrentExecution]`
+- [ ] ProcessInboxJob has NO `Schema` property — only ProcessOutboxJob has Schema
+- [ ] `[SensitiveData]` on all PII fields (names, addresses, phone, email) and financial fields (amounts, prices, costs)
 - [ ] Domain events properly wired in factory and behavioral methods

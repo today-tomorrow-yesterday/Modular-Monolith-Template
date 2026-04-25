@@ -73,7 +73,9 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 }
 ```
 
-### EF Configuration — Global Query Filter
+### EF Configuration — Soft Delete Properties
+
+Call `ConfigureSoftDeleteProperties()` after `ConfigureAuditProperties()`. This single call handles column mapping for `is_deleted`, `deleted_at_utc`, `deleted_by_user_id`, the `HasQueryFilter`, and the `is_deleted` index.
 
 ```csharp
 internal sealed class {Entity}Configuration : IEntityTypeConfiguration<{Entity}>
@@ -83,14 +85,15 @@ internal sealed class {Entity}Configuration : IEntityTypeConfiguration<{Entity}>
         builder.ToTable("{table}", Schemas.{Module});
 
         builder.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
-        builder.Property(e => e.IsDeleted).HasColumnName("is_deleted").IsRequired();
-        builder.Property(e => e.DeletedAtUtc).HasColumnName("deleted_at_utc");
+        // ... other property mappings ...
 
-        // Automatically excludes soft-deleted rows from all queries
-        builder.HasQueryFilter(e => !e.IsDeleted);
+        builder.ConfigureAuditProperties();
+        builder.ConfigureSoftDeleteProperties(); // handles is_deleted, deleted_at_utc, query filter, and index
     }
 }
 ```
+
+> **Do NOT** manually add `builder.Property(e => e.IsDeleted)`, `builder.Property(e => e.DeletedAtUtc)`, or `builder.HasQueryFilter(e => !e.IsDeleted)` — `ConfigureSoftDeleteProperties()` does all of this. Adding them manually creates duplicate mappings that cause EF errors.
 
 ### Delete Command Handler
 
@@ -135,7 +138,6 @@ var entity = await _dbContext.Set<{Entity}>()
 - [ ] Entity extends `SoftDeletableEntity, IAggregateRoot`
 - [ ] `Delete()` calls `MarkDeleted()` — does NOT set `IsDeleted` directly
 - [ ] `Restore()` calls `MarkRestored()` — does NOT clear `IsDeleted` directly
-- [ ] EF config has `HasQueryFilter(e => !e.IsDeleted)`
-- [ ] `is_deleted` and `deleted_at_utc` columns mapped in EF config
+- [ ] EF config calls `builder.ConfigureSoftDeleteProperties()` — do NOT add manual `HasQueryFilter` or property mappings
 - [ ] Domain events raised in both `Delete()` and `Restore()`
 - [ ] `IgnoreQueryFilters()` used ONLY for explicit restore/admin scenarios

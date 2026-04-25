@@ -97,6 +97,38 @@ logger.LogInformation(
     domainEvent.EntityId);
 ```
 
+### Domain Event Handlers
+
+Domain event handlers that publish integration events **must** log the event being processed and which integration event is being published.
+
+```csharp
+internal sealed class {Entity}StatusChangedDomainEventHandler(
+    I{Entity}Repository repository,
+    IEventBus eventBus,
+    IDateTimeProvider dateTimeProvider,
+    ILogger<{Entity}StatusChangedDomainEventHandler> logger)
+    : DomainEventHandler<{Entity}StatusChangedDomainEvent>
+{
+    public override async Task Handle(
+        {Entity}StatusChangedDomainEvent domainEvent,
+        CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Processing {EventType}: {Entity}Id={EntityId}, NewStatus={NewStatus}",
+            nameof({Entity}StatusChangedDomainEvent),
+            domainEvent.EntityId,
+            domainEvent.NewStatus);
+
+        // ... load entity, publish integration event ...
+
+        logger.LogInformation(
+            "Published {IntegrationEvent}: {Entity}Id={EntityId}",
+            nameof({Entity}DispatchedIntegrationEvent),
+            domainEvent.EntityId);
+    }
+}
+```
+
 ### Command Handlers
 
 Generally don't log — let the integration event handler or endpoint log instead. Exception: long-running operations or operations with notable side effects.
