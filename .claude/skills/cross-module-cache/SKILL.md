@@ -32,7 +32,7 @@ Use this pattern when:
 
 - Cache entity cross-module reference: `Guid Ref{SourceEntity}Id` — e.g., `RefProductId`, `RefOrderId`
 - Additional cross-module references on the same cache: `Guid Ref{OtherEntity}Id` — e.g., `RefCustomerId` on OrderCache
-- Extend `Entity` only if the cache needs to emit domain events on changes (change detection). Most caches are simple `ICacheProjection` only.
+- **Every cache entity extends `Entity, ICacheProjection`** — all entities in this codebase extend the base `Entity` class. `Entity` provides the auto-assigned `Guid Id` property initializer. `ICacheProjection` adds `LastSyncedAtUtc`.
 - `LastSyncedAtUtc` MUST have a **public setter** — the `ICacheProjection` interface requires it
 - Writer interface lives in **Domain** layer. Implementation lives in **Infrastructure**.
 - Integration event handler injects `ICacheWriteScope` + `I{SourceEntity}CacheWriter` directly — NOT `ISender`
@@ -47,24 +47,8 @@ Use this pattern when:
 
 **File:** `src/Modules/{TargetModule}/Domain/{Feature}Cache/{SourceEntity}Cache.cs`
 
-**Simple read-only cache (most common):**
-```csharp
-using ModularTemplate.Domain.Caching;
+Every cache entity extends `Entity, ICacheProjection`. `Entity` provides the auto-assigned `Guid Id` — do NOT declare a separate `Id` property. `ICacheProjection` adds `LastSyncedAtUtc` with a public setter.
 
-namespace Modules.{TargetModule}.Domain.{Feature}Cache;
-
-public sealed class {SourceEntity}Cache : ICacheProjection
-{
-    public Guid Id { get; set; }
-    public Guid Ref{SourceEntity}Id { get; set; }    // source entity's Id — upsert key
-    public string Field1 { get; set; } = string.Empty;
-    public decimal Field2 { get; set; }
-    // Mark financial/PII fields with [SensitiveData]
-    public DateTime LastSyncedAtUtc { get; set; }    // public setter required by ICacheProjection
-}
-```
-
-**With domain event support (extends Entity — only when the cache needs to detect changes):**
 ```csharp
 using ModularTemplate.Domain.Caching;
 using ModularTemplate.Domain.Entities;
@@ -73,13 +57,25 @@ namespace Modules.{TargetModule}.Domain.{Feature}Cache;
 
 public sealed class {SourceEntity}Cache : Entity, ICacheProjection
 {
+    public Guid Ref{SourceEntity}Id { get; set; }    // source entity's Id — upsert key
+    public string Field1 { get; set; } = string.Empty;
+    public decimal Field2 { get; set; }
+    // Mark financial/PII fields with [SensitiveData]
+    public DateTime LastSyncedAtUtc { get; set; }    // public setter required by ICacheProjection
+}
+```
+
+**If the cache also needs to raise domain events on change detection:**
+```csharp
+public sealed class {SourceEntity}Cache : Entity, ICacheProjection
+{
     public Guid Ref{SourceEntity}Id { get; set; }
     public string Field1 { get; set; } = string.Empty;
     public DateTime LastSyncedAtUtc { get; set; }
 
     public void ApplyChangesFrom({SourceEntity}Cache incoming)
     {
-        var significantChange = Field1 != incoming.Field1; // compare key fields
+        var significantChange = Field1 != incoming.Field1;
         Field1 = incoming.Field1;
         LastSyncedAtUtc = incoming.LastSyncedAtUtc;
 
@@ -224,7 +220,8 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
 
 - [ ] **All fields from the spec's "What to cache" list are present** on the cache entity, mapped in EF config, and populated in the event handler — check each one explicitly
 - [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference (no "Ref" prefix on event properties, only on cache properties)
-- [ ] `Guid Id` with `ValueGeneratedNever()` in EF config
+- [ ] Cache entity extends `Entity, ICacheProjection` — do NOT declare a separate `Id` property (`Entity` provides it with auto-assign)
+- [ ] `ValueGeneratedNever()` on `Id` in EF config — Entity base assigns Id in C#, not the database
 - [ ] Table in `Schemas.Cache` schema, named `{source_entity}_cache`
 - [ ] `LastSyncedAtUtc` has **public setter** — interface requires it
 - [ ] Upsert matches on `Ref{SourceEntity}Id`, not on `Id`

@@ -324,7 +324,7 @@ internal sealed class ProcessInboxJob(
         inboxOptions, featureFlagService, logger)
 {
     protected override string ModuleName => "{Module}";
-    // NOTE: NO Schema property here — Schema is on ProcessOutboxJob only
+    protected override string Schema => Schemas.{Module};
     protected override Assembly HandlersAssembly => Presentation.AssemblyReference.Assembly;
 }
 ```
@@ -426,10 +426,128 @@ internal sealed class ProcessSqsJob(
     <ProjectReference Include="..\..\Domain\Modules.{Module}.Domain.csproj" />
     <ProjectReference Include="..\..\Application\Modules.{Module}.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Modules.{Module}.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\..\..\..\Api\Host\ModularTemplate.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\..\Api\Host.{Module}\ModularTemplate.Api.{Module}.csproj" />
   </ItemGroup>
 </Project>
 ```
+
+### Dedicated API Host (Required)
+
+Each module has its own runnable API host under `src/Api/Host.{Module}/`. This is the executable that runs in production as a separate Fargate task. See `src/Api/Host.SampleOrders/` as the complete reference.
+
+**File:** `src/Api/Host.{Module}/ModularTemplate.Api.{Module}.csproj`
+```xml
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>ModularTemplate.Api.{Module}</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\ModularTemplate.Api.Shared.csproj" />
+    <ProjectReference Include="..\..\Common\Infrastructure\ModularTemplate.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\{Module}\Infrastructure\Modules.{Module}.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\{Module}\Presentation\Modules.{Module}.Presentation.csproj" />
+  </ItemGroup>
+</Project>
+```
+
+**File:** `src/Api/Host.{Module}/Program.cs`
+```csharp
+using Asp.Versioning;
+using Modules.{Module}.Infrastructure;
+using Modules.{Module}.Infrastructure.Persistence;
+using Modules.{Module}.Presentation.Endpoints;
+using ModularTemplate.Api.Shared;
+using ModularTemplate.Application;
+using ModularTemplate.Infrastructure;
+using {Module}Application = Modules.{Module}.Application.AssemblyReference;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var databaseConnectionString = builder.Configuration.GetConnectionString("Database")
+    ?? throw new InvalidOperationException("Database connection string is required");
+
+var cacheConnectionString = builder.Configuration.GetConnectionString("Cache")
+    ?? "localhost:6379";
+
+var moduleEndpoints = new {Module}ModuleEndpoints();
+
+builder.AddModuleHostDefaults("{Module}", databaseConnectionString, cacheConnectionString, moduleEndpoints);
+builder.Services.AddCommonApplication([{Module}Application.Assembly]);
+builder.Services.AddCommonInfrastructure(builder.Configuration, builder.Environment, databaseConnectionString, cacheConnectionString);
+builder.Services.Add{Module}Module(builder.Configuration, builder.Environment, databaseConnectionString);
+
+var app = builder.Build();
+
+app.ApplyMigrations<{Module}DbContext>(builder.Environment, databaseConnectionString);
+await app.SeedDataAsync(builder.Configuration);
+
+var apiVersionSet = app.NewApiVersionSet()
+    .HasApiVersion(new ApiVersion(1, 0))
+    .HasApiVersion(new ApiVersion(2, 0))
+    .ReportApiVersions()
+    .Build();
+
+app.UseModuleHostDefaults(moduleEndpoints);
+moduleEndpoints.MapEndpoints(app, apiVersionSet);
+
+app.Run();
+
+public partial class Program;
+```
+
+**File:** `src/Api/Host.{Module}/Properties/launchSettings.json`
+```json
+{
+  "$schema": "http://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "http://localhost:500X",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    },
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "https://localhost:510X;http://localhost:500X",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ENCRYPTION_KEY": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
+      }
+    }
+  }
+}
+```
+> Pick a port not already used by SampleOrders (5001/5101) or SampleSales (5006/5106).
+
+**File:** `src/Api/Host.{Module}/appsettings.json` — copy from `Host.SampleOrders/appsettings.json`, replace all `sampleorders`/`SampleOrders` with your module name.
+
+**File:** `src/Api/Host.{Module}/appsettings.Development.json`
+```json
+{
+  "ConnectionStrings": {
+    "Database": "Host=localhost;Database={module_lowercase}_dev;Username=postgres;Password=postgres",
+    "Cache": "localhost:6379"
+  },
+  "Encryption": { "Key": "SGVsbG9Xb3JsZEhlbGxvV29ybGRIZWxsb1dvcmxkMjE=" },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Debug",
+      "Microsoft": "Information",
+      "Microsoft.EntityFrameworkCore": "Information",
+      "Microsoft.EntityFrameworkCore.Database.Command": "Information"
+    }
+  }
+}
+```
+
+Create `appsettings.dev.json`, `appsettings.itg.json`, `appsettings.qua.json` following the same pattern as `Host.SampleOrders` — replace database name and SQS/EventBus placeholder values.
+
+**File:** `src/Api/Host.{Module}/Dockerfile` — copy from `Host.SampleOrders/Dockerfile`, replace all `SampleOrders` with `{Module}`.
 
 ---
 
@@ -444,53 +562,18 @@ dotnet sln add src/Modules/{Module}/Presentation/Modules.{Module}.Presentation.c
 dotnet sln add src/Modules/{Module}/test/Domain.Tests/Modules.{Module}.Domain.Tests.csproj
 dotnet sln add src/Modules/{Module}/test/Application.Tests/Modules.{Module}.Application.Tests.csproj
 dotnet sln add src/Modules/{Module}/test/Integration/Modules.{Module}.Integration.Tests.csproj
+dotnet sln add src/Api/Host.{Module}/ModularTemplate.Api.{Module}.csproj
 ```
 
 ---
 
-## Step 3: Wire Into API Host
+## Step 3: Wire Into the Shared Host (optional)
+
+The dedicated `Host.{Module}` project is the primary executable. The shared `src/Api/Host/` wires all modules together for local development with everything running at once. Add the module there too if you want it included in the all-modules run:
 
 ### `src/Api/Host/Program.cs`
 
-Add using statements:
-```csharp
-using Modules.{Module}.Infrastructure;
-using Modules.{Module}.Infrastructure.Persistence;
-using {Module}Application = Modules.{Module}.Application.AssemblyReference;
-```
-
-Add to `AddCommonApplication` array:
-```csharp
-{Module}Application.Assembly,
-```
-
-Add module registration:
-```csharp
-.Add{Module}Module(builder.Configuration, builder.Environment,
-    DatabaseMigrationExtensions.GetModuleConnectionString(builder.Configuration, "{Module}", databaseConnectionString))
-```
-
-Add to `ApplyMigrations`:
-```csharp
-("{Module}", typeof({Module}DbContext)),
-```
-
-Add to `AddModuleConfiguration` array:
-```csharp
-"{Module}",
-```
-
-### `src/Api/Host/Extensions/ModuleExtensions.cs`
-
-Add using:
-```csharp
-using Modules.{Module}.Presentation.Endpoints;
-```
-
-Add to `GetModuleEndpoints()` array:
-```csharp
-new {Module}ModuleEndpoints(),
-```
+Add using statements and register the module following the same pattern as the existing modules (SampleOrders, SampleSales). See the existing Host/Program.cs for exact placement.
 
 ### `src/Api/Host/ModularTemplate.Api.csproj`
 
@@ -501,35 +584,18 @@ Add project reference:
 
 ---
 
-## Step 3.5: Configuration
-
-### `src/Api/Host/appsettings.json` — Add module to Modules list
-
-```json
-"Modules": ["samplesales", "sampleorders", "{module_lowercase}"]
-```
-
-### Module-specific config (optional)
-
-Create `src/Api/Host/modules.{module_lowercase}.json`:
-```json
-{
-  "{Module}": {
-    "Features": {}
-  }
-}
-```
-
 ---
 
 ## Step 4: Generate Initial Migration
+
+Use the dedicated host as the startup project — it has the correct connection string for the module's database.
 
 ```bash
 export ENCRYPTION_KEY="MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
 
 dotnet ef migrations add InitialCreate \
   --project src/Modules/{Module}/Infrastructure \
-  --startup-project src/Api/Host \
+  --startup-project src/Api/Host.{Module} \
   --context {Module}DbContext \
   --output-dir Persistence/Migrations
 ```
@@ -566,18 +632,18 @@ After the module is scaffolded, use these skills to add features:
 
 ## Checklist
 
-- [ ] All 5 projects created (Domain, Application, IntegrationEvents, Infrastructure, Presentation)
+- [ ] All 5 module projects created (Domain, Application, IntegrationEvents, Infrastructure, Presentation)
 - [ ] 3 test projects created (Domain.Tests, Application.Tests, Integration)
+- [ ] **Dedicated host project created** at `src/Api/Host.{Module}/` with Program.cs, Dockerfile, launchSettings.json, appsettings.json, appsettings.Development.json, appsettings.dev.json, appsettings.itg.json, appsettings.qua.json
 - [ ] `I{Module}Module` marker interface in Domain
 - [ ] `AssemblyReference` in Application and Presentation
 - [ ] `{Module}DbContext` extends `ModuleDbContext<T>` and implements `IUnitOfWork<I{Module}Module>`
 - [ ] `Schemas` class with module schema constant
 - [ ] `{Module}Module` static class with `Add{Module}Module` extension method
-- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` created with `[DisallowConcurrentExecution]`
+- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` created — `[DisallowConcurrentExecution]` inherited from base classes
+- [ ] Both `ProcessOutboxJob` and `ProcessInboxJob` implement `Schema` — required by both abstract base classes
 - [ ] `AddSqsPolling`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
-- [ ] Module name added to `appsettings.json` `Modules` array
-- [ ] All projects added to solution
-- [ ] Module registered in Host (Program.cs, ModuleExtensions.cs, .csproj)
-- [ ] Initial migration generated
+- [ ] All projects (including host) added to solution via `dotnet sln add`
+- [ ] Migration generated using `--startup-project src/Api/Host.{Module}`
 - [ ] Build succeeds, tests pass

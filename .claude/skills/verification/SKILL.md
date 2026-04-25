@@ -76,6 +76,10 @@ grep -rn "Ignore.*DomainEvents" src/Modules/ --include="*.cs"
 
 # Find DateTime.UtcNow in handlers (should be dateTimeProvider.UtcNow)
 grep -rn "DateTime.UtcNow" src/Modules/ --include="*.cs" | grep -v test
+# NOTE: DateTime.UtcNow is NEVER acceptable in handlers or domain entity methods.
+# When a domain method accepts an optional DateTime? for event timestamps, the HANDLER
+# must resolve it before calling: command.OccurredAtUtc ?? _dateTimeProvider.UtcNow
+# Domain methods must not contain DateTime.UtcNow as a fallback default.
 
 # Find Quartz job classes missing [DisallowConcurrentExecution]
 grep -rn "class Process.*Job" src/Modules/ --include="*.cs" -l | xargs grep -rL "DisallowConcurrentExecution"
@@ -108,16 +112,17 @@ For any new entities or behavioral methods:
 
 ## Checklist
 
+- [ ] Dedicated host project exists at `src/Api/Host.{Module}/` with Program.cs, Dockerfile, launchSettings.json, and appsettings per environment
 - [ ] `dotnet build` — zero errors
 - [ ] Domain tests pass
 - [ ] Application tests pass
 - [ ] Integration tests pass (if available)
 - [ ] No `Guid.NewGuid()` in production code — must be `Guid.CreateVersion7()`
 - [ ] No `.Ignore(DomainEvents)` in EF configurations
-- [ ] No `DateTime.UtcNow` in handlers
+- [ ] No `DateTime.UtcNow` in handlers or domain entity methods — handlers always pass a resolved datetime via `_dateTimeProvider.UtcNow`, never null or a domain fallback
 - [ ] No braceless if statements
 - [ ] Every endpoint has `.WithName()`
-- [ ] All three Quartz jobs have `[DisallowConcurrentExecution]`
-- [ ] ProcessInboxJob has NO `Schema` property — only ProcessOutboxJob has Schema
+- [ ] All three Quartz jobs have `[DisallowConcurrentExecution]` (on base classes — inherited by derived jobs)
+- [ ] Both `ProcessOutboxJob` and `ProcessInboxJob` implement `Schema` — it is declared abstract in both base classes
 - [ ] `[SensitiveData]` on all PII fields (names, addresses, phone, email) and financial fields (amounts, prices, costs)
 - [ ] Domain events properly wired in factory and behavioral methods

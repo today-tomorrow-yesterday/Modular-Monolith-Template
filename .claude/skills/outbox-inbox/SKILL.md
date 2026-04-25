@@ -136,7 +136,7 @@ internal sealed class ProcessInboxJob(
         logger)
 {
     protected override string ModuleName => "{Module}";
-    // NO Schema property — Schema is on ProcessOutboxJob only, not ProcessInboxJob
+    protected override string Schema => Schemas.{Module};
     protected override Assembly HandlersAssembly => Presentation.AssemblyReference.Assembly;
 }
 ```
@@ -226,7 +226,7 @@ services.ConfigureOptions<ConfigureProcessInboxJob<ProcessInboxJob>>();
 
 - `[DisallowConcurrentExecution]` on all three job classes — prevents overlapping Quartz runs
 - `ModuleName` must match the module name string exactly — used in log messages and metrics
-- `Schema` in `ProcessOutboxJob` is the module's domain schema (e.g., `Schemas.Orders`) — used to scope outbox queries
+- `Schema` in both `ProcessOutboxJob` and `ProcessInboxJob` is the module's domain schema (e.g., `Schemas.Orders`) — declared abstract in both base classes, must be implemented in both
 - `HandlersAssembly` in `ProcessOutboxJob` points to `Application.AssemblyReference.Assembly` — where domain event handlers live
 - `HandlersAssembly` in `ProcessInboxJob` points to `Presentation.AssemblyReference.Assembly` — where integration event handlers live
 - Idempotency is automatic — handled by `IdempotentDomainEventHandlerBase` and `IdempotentIntegrationEventHandlerBase`
@@ -241,7 +241,7 @@ services.ConfigureOptions<ConfigureProcessInboxJob<ProcessInboxJob>>();
 - [ ] `ProcessSqsJob` extends `SqsPollingJobBase`
 - [ ] All three jobs have `[DisallowConcurrentExecution]` and are `internal sealed`
 - [ ] `ModuleName` property set to module name string
-- [ ] `Schema` set to the module's primary schema constant (ProcessOutboxJob only)
+- [ ] `Schema` set to the module's primary schema constant — required in BOTH `ProcessOutboxJob` and `ProcessInboxJob`
 - [ ] `HandlersAssembly` set to `Application.AssemblyReference.Assembly` (outbox) and `Presentation.AssemblyReference.Assembly` (inbox)
 - [ ] All three jobs registered via `ConfigureOptions<Configure*Job<TJob>>()`
 - [ ] Options bound from `Messaging:Outbox`, `Messaging:Inbox`, `Messaging:SqsConsumer` config sections

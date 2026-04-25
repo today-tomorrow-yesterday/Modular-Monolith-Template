@@ -100,15 +100,24 @@ registry.Register(new {Entity}DetailsV2Upgrader());
 
 ## Sensitive Data Encryption
 
-Fields marked with `[SensitiveData]` are automatically encrypted at rest using AES-256-GCM via EF value converters.
+Fields marked with `[SensitiveData]` are automatically encrypted at rest using AES-256-GCM. `ModuleDbContext.OnModelCreating` applies `EncryptionValueConverter` to every `[SensitiveData]` property automatically — **do NOT add `.HasConversion()` in EF configurations for these fields**.
 
 ```csharp
-// Domain entity
+// Domain entity — mark fields here, EF picks it up automatically
 [SensitiveData] public string? TaxId { get; private set; }
 [SensitiveData] public decimal? TotalAmount { get; private set; }
 
-// For JSONB fields, use JsonEncryptionValueConverter in the EF config
+// EF config — just set length/required, no HasConversion needed
+builder.Property(e => e.TaxId).HasMaxLength(20);
 ```
+
+**❌ WRONG — do not do this:**
+```csharp
+// SensitiveDataConverter is applied automatically — adding it here applies it TWICE
+builder.Property(e => e.Address).HasConversion(new SensitiveDataConverter()).HasMaxLength(300);
+```
+
+**Exception:** JSONB-typed fields that need versioned deserialization use `HasConversion(new VersionedJsonConverter<T>())` in EF config — that is a different converter for a different purpose.
 
 **Requires:** `ENCRYPTION_KEY` environment variable (base64-encoded 32-byte key) at runtime and during migrations.
 
