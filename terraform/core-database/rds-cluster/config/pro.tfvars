@@ -1,0 +1,12 @@
+project_name               = "modular-template"
+environment                = "pro"
+aws_region                 = "us-east-1"
+vpc_name                   = "modular-template-pro"
+database_name              = "app"
+engine_version             = "16.6"
+instance_class             = "db.r7g.large"
+reader_count               = 1
+reader_autoscaling_enabled = true
+reader_max_capacity        = 3
+backup_retention_days      = 30
+deletion_protection        = true

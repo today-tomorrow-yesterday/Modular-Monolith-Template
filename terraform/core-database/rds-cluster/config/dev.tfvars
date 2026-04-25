@@ -1,0 +1,11 @@
+project_name               = "modular-template"
+environment                = "dev"
+aws_region                 = "us-east-1"
+vpc_name                   = "modular-template-dev"
+database_name              = "app"
+engine_version             = "16.6"
+instance_class             = "db.t3.medium"
+reader_count               = 0
+reader_autoscaling_enabled = false
+backup_retention_days      = 1
+deletion_protection        = false

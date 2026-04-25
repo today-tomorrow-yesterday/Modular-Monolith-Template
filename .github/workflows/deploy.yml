@@ -1,0 +1,265 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options: [dev, itg, qua, pro]
+      image_sha:
+        description: "Git SHA for the container image tag (leave blank to use :latest)"
+        required: false
+        type: string
+
+env:
+  TF_VERSION: "1.9.0"
+  DOTNET_VERSION: "10.0.x"
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE || 'terraform-state-lock' }}
+  ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
+
+# ============================================================
+# Determine deployment context (environment + image SHA)
+# ============================================================
+jobs:
+  setup:
+    name: Resolve deployment context
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.ctx.outputs.environment }}
+      image_sha:   ${{ steps.ctx.outputs.image_sha }}
+    steps:
+      - name: Determine context
+        id: ctx
+        run: |
+          echo "environment=${{ inputs.environment }}" >> $GITHUB_OUTPUT
+          SHA="${{ inputs.image_sha }}"
+          echo "image_sha=${SHA:-latest}" >> $GITHUB_OUTPUT
+
+  # ============================================================
+  # 1. Core infrastructure (ECS cluster, ECR repos, log groups)
+  # ============================================================
+  deploy-core:
+    name: Deploy core [${{ needs.setup.outputs.environment }}]
+    needs: setup
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        working-directory: terraform/core
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=core/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/core
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+
+  # ============================================================
+  # 2. Aurora PostgreSQL cluster
+  # ============================================================
+  deploy-database:
+    name: Deploy database [${{ needs.setup.outputs.environment }}]
+    needs: [setup, deploy-core]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        working-directory: terraform/core-database/rds-cluster
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=core-database/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/core-database/rds-cluster
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+
+  # ============================================================
+  # 3. EF Core migrations
+  # ============================================================
+  run-migrations:
+    name: Run EF migrations [${{ needs.setup.outputs.environment }}]
+    needs: [setup, deploy-database]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install EF tools
+        run: dotnet tool install --global dotnet-ef || dotnet tool update --global dotnet-ef
+
+      - name: Restore
+        run: dotnet restore ModularTemplate.Api.sln
+
+      - name: Build solution (required for --no-build migrations)
+        run: dotnet build ModularTemplate.Api.sln --configuration Release --no-restore
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        working-directory: terraform/core-migration/migration-run
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=core-migration/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply (runs dotnet ef via local-exec)
+        working-directory: terraform/core-migration/migration-run
+        run: |
+          terraform apply \
+            -var-file="config/${{ env.ENV }}.tfvars" \
+            -var="encryption_key=${{ secrets.ENCRYPTION_KEY }}" \
+            -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
+            -auto-approve
+
+  # ============================================================
+  # 4a. Sample Orders service
+  # ============================================================
+  deploy-sample-orders:
+    name: Deploy sample-orders [${{ needs.setup.outputs.environment }}]
+    needs: [setup, run-migrations]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Resolve image URI
+        id: image
+        run: |
+          echo "uri=${{ env.ECR_REGISTRY }}/modular-api-sampleorders:${{ needs.setup.outputs.image_sha }}" >> $GITHUB_OUTPUT
+
+      - name: Init
+        working-directory: terraform/sample-orders
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=sample-orders/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/sample-orders
+        run: |
+          terraform apply \
+            -var-file="config/${{ env.ENV }}.tfvars" \
+            -var="container_image=${{ steps.image.outputs.uri }}" \
+            -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
+            -auto-approve
+
+  # ============================================================
+  # 4b. Sample Sales service (parallel with 4a)
+  # ============================================================
+  deploy-sample-sales:
+    name: Deploy sample-sales [${{ needs.setup.outputs.environment }}]
+    needs: [setup, run-migrations]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Resolve image URI
+        id: image
+        run: |
+          echo "uri=${{ env.ECR_REGISTRY }}/modular-api-samplesales:${{ needs.setup.outputs.image_sha }}" >> $GITHUB_OUTPUT
+
+      - name: Init
+        working-directory: terraform/sample-sales
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=sample-sales/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/sample-sales
+        run: |
+          terraform apply \
+            -var-file="config/${{ env.ENV }}.tfvars" \
+            -var="container_image=${{ steps.image.outputs.uri }}" \
+            -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
+            -auto-approve
