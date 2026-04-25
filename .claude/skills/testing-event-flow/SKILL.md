@@ -5,7 +5,26 @@ description: Use when adding event producer or event consumer integration tests 
 
 # Scaffold Event Flow Tests
 
-Two patterns: **Producer tests** verify a command raises the correct integration event. **Consumer tests** verify an integration event from another module updates the local cache/state correctly.
+## Concept
+
+Event flow tests verify that the full pipeline works end-to-end: command → domain event → outbox → handler → integration event → cache update. Two patterns cover the two directions:
+
+- **Producer tests** — verify a command raises the correct integration event with the correct payload. Uses `SpyEventBus` to capture events without dispatching them. Requires flushing the outbox (triggering the Quartz job) between the command and the assertion.
+- **Consumer tests** — verify that an integration event from another module correctly updates the local cache or triggers a command. Uses a real in-memory event bus so handlers fire synchronously. Requires resetting both the source module's database and the consumer module's database to guarantee isolation.
+
+## Sample Module Reference
+
+> SampleOrders has complete producer and consumer test examples. Read these before writing your own.
+
+| Pattern | File |
+|---------|------|
+| Event producer fixture | `src/Modules/SampleOrders/test/Integration/EventProducerTests/Abstractions/EventProducerTestFixture.cs` |
+| SpyEventBus | `src/Modules/SampleOrders/test/Integration/EventProducerTests/Abstractions/SpyEventBus.cs` |
+| Producer test example | `src/Modules/SampleOrders/test/Integration/EventProducerTests/OrderPlacedEventTests.cs` |
+| Event consumer fixture | `src/Modules/SampleOrders/test/Integration/EventConsumerTests/Abstractions/EventConsumerTestFixture.cs` |
+| Consumer test example | `src/Modules/SampleOrders/test/Integration/EventConsumerTests/SampleSales/ProductCreatedEventFlowTests.cs` |
+
+---
 
 ## Event Producer Tests
 
@@ -36,7 +55,8 @@ public class EventProducerTestFixture : {Module}TestFixtureBase
     {
         var schedulerFactory = Services.GetRequiredService<ISchedulerFactory>();
         var scheduler = await schedulerFactory.GetScheduler();
-        var jobKey = new JobKey("Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob"); // {Module} must match the class's namespace exactly
+        // Job key format: "{Namespace}.{ClassName}" — must match the class's full namespace exactly
+        var jobKey = new JobKey("Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob");
         await scheduler.TriggerJob(jobKey);
 
         await using var conn = new NpgsqlConnection(ResolvedConnectionString);
@@ -88,18 +108,20 @@ public async Task {Command}_Produces{Event}_WithCorrectPayload()
     var result = await sender.Send(command);
     Assert.True(result.IsSuccess);
 
-    // Act — flush outbox
+    // Act — flush outbox (fires domain event handlers → publishes integration event)
     await Fixture.FlushOutboxAsync();
 
     // Assert — SpyEventBus captured the event
-    Assert.True(Spy.HasEvent<{IntegrationEvent}>());
-    var evt = Spy.GetSingle<{IntegrationEvent}>();
+    Assert.True(Fixture.Spy.HasEvent<{IntegrationEvent}>());
+    var evt = Fixture.Spy.GetSingle<{IntegrationEvent}>();
     Assert.Equal("ExpectedValue", evt.SomeProperty);
     Assert.NotEqual(Guid.Empty, evt.{Entity}Id);
 }
 ```
 
-**For update tests:** Create → flush → `Spy.Clear()` → update → flush → assert only update event.
+**For update tests:** Create → flush → `Fixture.Spy.Clear()` → update → flush → assert only the update event.
+
+---
 
 ## Event Consumer Tests
 
@@ -150,12 +172,15 @@ public static class {SourceModule}EventHelpers
         var command = new {SourceCommand}(...);
         var result = await sender.Send(command);
         if (result.IsFailure)
+        {
             throw new InvalidOperationException($"Create failed: {result.Error}");
+        }
     }
 
     public static async Task PublishEventsFromOutboxAsync(EventConsumerTestFixture fixture)
     {
-        // Trigger source module's outbox job + poll until empty
+        // Trigger source module's outbox job and poll until empty
+        // (same pattern as FlushOutboxAsync in producer tests)
     }
 }
 ```
@@ -171,33 +196,39 @@ public async Task {SourceEvent}_Updates{Cache}()
     await {SourceModule}EventHelpers.PublishEventsFromOutboxAsync(Fixture);
 
     // Act — update in source module, flush events
-    await {SourceModule}EventHelpers.Update{Entity}Async(Fixture, ...changed fields...);
+    await {SourceModule}EventHelpers.Update{Entity}Async(Fixture, /* changed fields */);
     await {SourceModule}EventHelpers.PublishEventsFromOutboxAsync(Fixture);
 
     // Assert — consumer's cache reflects the update
     using var scope = Fixture.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<{ConsumerModule}DbContext>();
     var cached = await db.Set<{Cache}>()
-        .FirstOrDefaultAsync(c => c.SomeField == "expected");
+        .FirstOrDefaultAsync(c => c.Ref{SourceEntity}Id == expectedId);
     Assert.NotNull(cached);
     Assert.Equal("UpdatedValue", cached.UpdatedField);
 }
 ```
 
+---
+
 ## Key Rules
 
-- **Producer tests** use `SpyEventBus` — captures events without dispatch
+- **Producer tests** use `SpyEventBus` — captures events without dispatching them to handlers
 - **Consumer tests** use the real `InMemoryEventBus` — events dispatch synchronously through handlers
-- **Outbox flush** triggers the Quartz job then polls `messaging.outbox_messages` (max 5 seconds)
-- **Cross-module consumer tests** need separate Respawner for the source module's database
-- **Spy.Clear()** between create and update to isolate update events
-- **LogWarning for removals** — assert log level if testing removal flows
+- **Outbox flush** triggers the Quartz job then polls `messaging.outbox_messages` until empty (max 5 seconds)
+- **Cross-module consumer tests** need a separate `Respawner` for the source module's database — reset both DBs
+- **`Spy.Clear()`** between create and update phases to isolate update events from create events
+- The producer fixture's `GetSchemasToInclude()` MUST include `"messaging"` — otherwise the outbox table is not reset between tests
+
+---
 
 ## Checklist
 
-- [ ] Producer fixture replaces IEventBus with SpyEventBus singleton
-- [ ] Producer fixture includes "messaging" in GetSchemasToInclude
+- [ ] Producer fixture replaces `IEventBus` with `SpyEventBus` singleton
+- [ ] Producer fixture includes `"messaging"` in `GetSchemasToInclude()`
+- [ ] `ResetDatabaseAsync()` calls `Spy.Clear()` (producer fixture)
+- [ ] `FlushOutboxAsync()` polls with timeout — does NOT just `Task.Delay`
 - [ ] Consumer fixture resets BOTH consumer and source module databases
-- [ ] Event helpers throw on command failure (not just return)
-- [ ] Outbox flush polls with timeout, doesn't just Task.Delay
-- [ ] Spy.Clear() between setup and test action for update tests
+- [ ] Event helpers throw on command failure (not silently return)
+- [ ] `Spy.Clear()` between setup and test action for update tests
+- [ ] Consumer asserts check `Ref{SourceEntity}Id` on cache entity (not `Id`)

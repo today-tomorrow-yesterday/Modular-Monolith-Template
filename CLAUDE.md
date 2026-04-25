@@ -95,6 +95,9 @@ Use these skills by name when performing the corresponding task:
 | Add a domain entity | `domain-modeling` |
 | Add an integration event | `integration-event` |
 | Add a cross-module cache | `cross-module-cache` |
+| Implement soft delete | `soft-delete` |
+| Add outbox/inbox jobs | `outbox-inbox` |
+| Write Dapper queries | `dapper-queries` |
 | Write EF configuration | `ef-core-patterns` |
 | Generate/apply migrations | `migration-workflow` |
 | Add error handling | `error-handling` |

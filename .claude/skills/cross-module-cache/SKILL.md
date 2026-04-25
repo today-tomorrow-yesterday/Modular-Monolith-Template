@@ -3,13 +3,45 @@ name: scaffold-cross-module-cache
 description: Use when adding a new cache projection that receives data from another module via integration events - creates cache entity, EF config, writer interface, repository, and event handler
 ---
 
-# Scaffold Cross-Module Cache Projection
+# Cross-Module Cache Projection
 
-Creates a cache entity that stores a read-only copy of another module's data, maintained via integration events. Cache projections are read replicas used for local queries and FK references.
+## Concept
 
-## What You Create
+When module A needs data from module B, it never calls module B directly. Instead, module B publishes an ECST integration event carrying the full entity state, and module A stores a local read copy in a cache table. This cache table (`ICacheProjection`) is updated by an integration event handler every time the source module publishes a change. All queries in module A read from this local copy — no cross-module HTTP calls, no foreign keys across module boundaries.
 
-For caching `{SourceEntity}` from `{SourceModule}` module into `{TargetModule}` (e.g., caching `Product` from `SampleSales` into `SampleOrders`, or `Order` from `SampleOrders` into `SampleSales`):
+Use this pattern when:
+- You need to filter, sort, or join against another module's data in a query
+- You need a local FK reference to an entity owned by another module
+
+## Sample Module Reference
+
+> These files exist in the template's sample modules. Read them as complete working examples. When you build your own domain and delete the sample modules, use the templates below instead.
+
+| What | File |
+|------|------|
+| `ProductCache` entity (simple `ICacheProjection`) | `src/Modules/SampleOrders/Domain/ProductsCache/ProductCache.cs` |
+| `IProductCacheWriter` interface | `src/Modules/SampleOrders/Domain/ProductsCache/IProductCacheWriter.cs` |
+| `ProductCacheConfiguration` (EF) | `src/Modules/SampleOrders/Infrastructure/Persistence/Configurations/ProductCacheConfiguration.cs` |
+| `ProductCacheRepository` (upsert) | `src/Modules/SampleOrders/Infrastructure/Persistence/Repositories/ProductCacheRepository.cs` |
+| `ProductCreatedIntegrationEventHandler` | `src/Modules/SampleOrders/Presentation/IntegrationEvents/ProductCreatedIntegrationEventHandler.cs` |
+| `OrderCache` entity (SampleSales caches SampleOrders) | `src/Modules/SampleSales/Domain/OrdersCache/OrderCache.cs` |
+
+---
+
+## Rules
+
+- Cache entity cross-module reference: `Guid Ref{SourceEntity}Id` — e.g., `RefProductId`, `RefOrderId`
+- Additional cross-module references on the same cache: `Guid Ref{OtherEntity}Id` — e.g., `RefCustomerId` on OrderCache
+- Extend `Entity` only if the cache needs to emit domain events on changes (change detection). Most caches are simple `ICacheProjection` only.
+- `LastSyncedAtUtc` MUST have a **public setter** — the `ICacheProjection` interface requires it
+- Writer interface lives in **Domain** layer. Implementation lives in **Infrastructure**.
+- Integration event handler injects `ICacheWriteScope` + `I{SourceEntity}CacheWriter` directly — NOT `ISender`
+- Always call `cacheWriteScope.AllowWrites()` before writing — cache writes are blocked by default
+- Use `dateTimeProvider.UtcNow` for `LastSyncedAtUtc`, never `DateTime.UtcNow`
+
+---
+
+## Templates
 
 ### 1. Cache Entity
 
@@ -24,14 +56,15 @@ namespace Modules.{TargetModule}.Domain.{Feature}Cache;
 public sealed class {SourceEntity}Cache : ICacheProjection
 {
     public Guid Id { get; set; }
-    public Guid RefProductId { get; set; }           // Source entity's Id — upsert key
-    // ... cached fields with { get; set; }
+    public Guid Ref{SourceEntity}Id { get; set; }    // source entity's Id — upsert key
+    public string Field1 { get; set; } = string.Empty;
+    public decimal Field2 { get; set; }
     // Mark financial/PII fields with [SensitiveData]
-    public DateTime LastSyncedAtUtc { get; set; }
+    public DateTime LastSyncedAtUtc { get; set; }    // public setter required by ICacheProjection
 }
 ```
 
-**With domain event support (extends Entity — use when the cache needs to detect changes):**
+**With domain event support (extends Entity — only when the cache needs to detect changes):**
 ```csharp
 using ModularTemplate.Domain.Caching;
 using ModularTemplate.Domain.Entities;
@@ -40,14 +73,14 @@ namespace Modules.{TargetModule}.Domain.{Feature}Cache;
 
 public sealed class {SourceEntity}Cache : Entity, ICacheProjection
 {
-    public Guid RefProductId { get; set; }
-    // ... cached fields
+    public Guid Ref{SourceEntity}Id { get; set; }
+    public string Field1 { get; set; } = string.Empty;
     public DateTime LastSyncedAtUtc { get; set; }
 
     public void ApplyChangesFrom({SourceEntity}Cache incoming)
     {
-        var significantChange = /* compare key fields */;
-        // Apply all fields...
+        var significantChange = Field1 != incoming.Field1; // compare key fields
+        Field1 = incoming.Field1;
         LastSyncedAtUtc = incoming.LastSyncedAtUtc;
 
         if (significantChange)
@@ -58,11 +91,7 @@ public sealed class {SourceEntity}Cache : Entity, ICacheProjection
 }
 ```
 
-**Key rules:**
-- Cross-module reference: `Guid Ref{SourceEntity}Id`
-- Additional cross-module references: `Guid Ref{EntityName}Id` (e.g., `RefCustomerId` on OrderCache)
-- Extend `Entity` only if you need domain events on the cache (change detection)
-- Simple caches implement only `ICacheProjection` with public getters/setters
+---
 
 ### 2. Writer Interface
 
@@ -76,6 +105,8 @@ public interface I{SourceEntity}CacheWriter
 }
 ```
 
+---
+
 ### 3. EF Configuration
 
 **File:** `src/Modules/{TargetModule}/Infrastructure/Persistence/Configurations/{SourceEntity}CacheConfiguration.cs`
@@ -85,7 +116,7 @@ internal sealed class {SourceEntity}CacheConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<{SourceEntity}Cache> builder)
     {
-        builder.ToTable("{snake_case}_cache", Schemas.Cache);  // cache schema
+        builder.ToTable("{source_entity}_cache", Schemas.Cache);
 
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
@@ -94,16 +125,19 @@ internal sealed class {SourceEntity}CacheConfiguration : IEntityTypeConfiguratio
             .HasColumnName("ref_{source_entity}_id")
             .IsRequired();
 
-        // ... other properties with snake_case column names
+        builder.Property(e => e.Field1).HasColumnName("field1").IsRequired();
+        builder.Property(e => e.Field2).HasColumnName("field2").IsRequired();
 
         builder.Property(e => e.LastSyncedAtUtc)
             .HasColumnName("last_synced_at_utc").IsRequired();
 
         builder.HasIndex(e => e.Ref{SourceEntity}Id).IsUnique()
-            .HasDatabaseName("ix_{table}_cache_ref_{source_entity}_id");
+            .HasDatabaseName("ix_{source_entity}_cache_ref_{source_entity}_id");
     }
 }
 ```
+
+---
 
 ### 4. Repository Implementation
 
@@ -126,8 +160,8 @@ internal sealed class {SourceEntity}CacheRepository({TargetModule}DbContext dbCo
         }
         else
         {
-            existing.{Field1} = cache.{Field1};
-            existing.{Field2} = cache.{Field2};
+            existing.Field1 = cache.Field1;
+            existing.Field2 = cache.Field2;
             // ... update all cached fields
             existing.LastSyncedAtUtc = cache.LastSyncedAtUtc;
         }
@@ -137,13 +171,17 @@ internal sealed class {SourceEntity}CacheRepository({TargetModule}DbContext dbCo
 }
 ```
 
+---
+
 ### 5. Integration Event Handler
 
 **File:** `src/Modules/{TargetModule}/Presentation/IntegrationEvents/{SourceModule}/{SourceEntity}{Action}IntegrationEventHandler.cs`
 
 ```csharp
 internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
+    ICacheWriteScope cacheWriteScope,
     I{SourceEntity}CacheWriter cacheWriter,
+    IDateTimeProvider dateTimeProvider,
     ILogger<{SourceEntity}{Action}IntegrationEventHandler> logger)
     : IntegrationEventHandler<{SourceEntity}{Action}IntegrationEvent>
 {
@@ -151,21 +189,26 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
         {SourceEntity}{Action}IntegrationEvent integrationEvent,
         CancellationToken cancellationToken = default)
     {
+        using var _ = cacheWriteScope.AllowWrites();  // required — cache writes blocked by default
+
         logger.LogInformation(
             "Processing {SourceEntity}{Action}: {SourceEntity}Id={Id}",
-            {SourceEntity}Id);
+            integrationEvent.{SourceEntity}Id);
 
         var cache = new {SourceEntity}Cache
         {
-            Ref{SourceEntity}Id = {SourceEntity}Id,
-            // ... map fields from event
-            LastSyncedAtUtc = DateTime.UtcNow
+            Ref{SourceEntity}Id = integrationEvent.{SourceEntity}Id,
+            Field1 = integrationEvent.Field1,         // map event fields → cache fields
+            Field2 = integrationEvent.Field2,
+            LastSyncedAtUtc = dateTimeProvider.UtcNow // always use dateTimeProvider, not DateTime.UtcNow
         };
 
         await cacheWriter.UpsertAsync(cache, cancellationToken);
     }
 }
 ```
+
+---
 
 ### 6. Wire Up
 
@@ -175,22 +218,17 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
 - Register `I{SourceEntity}CacheRepository` → `{SourceEntity}CacheRepository` for reads
 - Generate migration
 
-## Real Examples
-
-**ProductCache** in SampleOrders (caches Product from SampleSales):
-- `src/Modules/SampleOrders/Domain/ProductsCache/ProductCache.cs`
-- `src/Modules/SampleOrders/Domain/ProductsCache/IProductCacheWriter.cs`
-
-**OrderCache** in SampleSales (caches Order from SampleOrders):
-- `src/Modules/SampleSales/Domain/OrdersCache/OrderCache.cs`
-- `src/Modules/SampleSales/Domain/OrdersCache/IOrderCacheWriter.cs`
+---
 
 ## Checklist
 
-- [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference
-- [ ] `Guid Id` uses `ValueGeneratedNever()` in EF config
-- [ ] Table in `Schemas.Cache` schema
-- [ ] Upsert matches on `Ref{SourceEntity}Id`
-- [ ] Event handler maps `e.{Entity}Id` → `cache.Ref{SourceEntity}Id`
+- [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference (no "Ref" prefix on event properties, only on cache properties)
+- [ ] `Guid Id` with `ValueGeneratedNever()` in EF config
+- [ ] Table in `Schemas.Cache` schema, named `{source_entity}_cache`
+- [ ] `LastSyncedAtUtc` has **public setter** — interface requires it
+- [ ] Upsert matches on `Ref{SourceEntity}Id`, not on `Id`
+- [ ] Integration event handler injects `ICacheWriteScope` + `I{SourceEntity}CacheWriter` + `IDateTimeProvider`
+- [ ] Handler calls `cacheWriteScope.AllowWrites()` before writing
+- [ ] Handler uses `dateTimeProvider.UtcNow` for `LastSyncedAtUtc`
 - [ ] Writer interface in Domain layer, implementation in Infrastructure
 - [ ] Registered in DbContext, module DI, migration generated

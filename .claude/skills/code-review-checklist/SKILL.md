@@ -5,7 +5,23 @@ description: Use when reviewing code changes or PRs in this modular monolith - p
 
 # Modular Monolith Code Review Checklist
 
-Project-specific review items beyond general code quality. These are the mistakes we've actually made and fixed — check for them on every review.
+## Concept
+
+This checklist covers mistakes specific to this template's architecture — things the compiler won't catch. General code quality (logic, readability, performance) is out of scope here. Use this alongside a standard code review; this checklist focuses on the patterns that are easy to get wrong in a modular monolith with CQRS, integration events, and cache projections.
+
+## Sample Module Reference
+
+> The sample modules are the canonical reference for what correct code looks like. Use them as ground truth when reviewing.
+
+| Pattern | Where to Look |
+|---------|---------------|
+| Correct integration event shape | `src/Modules/SampleSales/IntegrationEvents/ProductCreatedIntegrationEvent.cs` |
+| Correct ECST cache handler | `src/Modules/SampleOrders/Presentation/IntegrationEvents/ProductCreatedIntegrationEventHandler.cs` |
+| Correct aggregate root pattern | `src/Modules/SampleOrders/Domain/Orders/Order.cs` |
+| Correct EF configuration | `src/Modules/SampleOrders/Infrastructure/Persistence/Configurations/` |
+| Correct endpoint pattern | `src/Modules/SampleOrders/Presentation/Endpoints/` |
+
+---
 
 ## Critical: Cross-Module Boundary Violations
 
@@ -13,38 +29,37 @@ Project-specific review items beyond general code quality. These are the mistake
 - [ ] **API response DTOs use `Guid Id`**
 - [ ] **No direct domain/application references between modules** — only IntegrationEvents project references
 - [ ] **Integration events don't use "Ref" prefix** — that's internal domain naming
-- [ ] **Remove events carry ONLY the Guid** — lean payload, no StockNumber/HomeCenterNumber
+- [ ] **Remove events carry ONLY the Guid** — no extra fields beyond the identity
 
 ## Naming Conventions
 
-- [ ] **Integration event identity:** `Guid {EntityName}Id` (e.g., `CustomerId`, `OrderId`, `ProductId`)
+- [ ] **Integration event identity:** `Guid {EntityName}Id` (e.g., `AccountId`, `OrderId`, `InvoiceId`)
 - [ ] **Cache entity cross-ref:** `Guid Ref{EntityName}Id` (e.g., `RefProductId`, `RefOrderId`)
-- [ ] **Domain "Ref" prefix:** Only on properties referencing external system data (`RefHomeCenterNumber`, `RefStockNumber`)
 - [ ] **Event detail type:** `[EventDetailType("mt.{module}.{camelCaseEventName}")]`
-- [ ] **EF columns:** snake_case (`ref_home_center_number`, `ref_order_id`)
+- [ ] **EF columns:** snake_case (e.g., `ref_order_id`, `ref_customer_id`)
 - [ ] **EF index names:** `ix_{table}_{column}` pattern
 - [ ] **Error codes:** `{Entities}.{ErrorName}` (plural prefix)
 
 ## Entity Classification
 
-- [ ] **Aggregate roots** use `Entity, IAggregateRoot` — module owns the data
-- [ ] **CDC cache entities** use `Entity, ICacheProjection` — external data with domain events
+- [ ] **Aggregate roots** use `SoftDeletableEntity, IAggregateRoot` — module owns the data
 - [ ] **Simple cache** implements only `ICacheProjection` — no domain events needed
-- [ ] **Cache entities in consumer modules** use `Entity, ICacheProjection` if they need change detection events
+- [ ] **Cache with change detection** uses `Entity, ICacheProjection` — for caches that emit domain events
+- [ ] **No `IAggregateRoot` on cache entities** — caches don't own the data
 
 ## Swagger / API
 
 - [ ] **Every endpoint has `.WithName("UniqueOperationId")`** — Swagger breaks without it
 - [ ] **Endpoints use `.WithTags()`** for grouping
 - [ ] **Response wrapped in `ApiEnvelope<T>`**
-- [ ] **Errors return ProblemDetails** via `.ToProblem()`
+- [ ] **Errors return ProblemDetails** via `ApiResponse.Problem`
 
 ## EF Core
 
 - [ ] **JSONB uses `VersionedJsonConverter<T>`** — not `OwnsOne`/`ToJson`
 - [ ] **Details classes implement `IVersionedDetails`** with `SchemaVersion` + `ExtensionData`
 - [ ] **`[SensitiveData]` on financial and PII fields** — prices, addresses, SSN, DOB, serial numbers
-- [ ] **`DomainEvents` ignored** in EF config for Entity-derived classes
+- [ ] **No `.Ignore(DomainEvents)`** — EF skips `DomainEvents` automatically; adding Ignore causes errors
 - [ ] **Correct PK strategy** — `Guid Id` with `ValueGeneratedNever()` for all entities
 
 ## Domain
@@ -59,20 +74,21 @@ Project-specific review items beyond general code quality. These are the mistake
 
 - [ ] **Integration tests arrange via commands** — not direct DB inserts
 - [ ] **Cache seeding uses `ICacheWriteScope.AllowWrites()`** in using block
-- [ ] **Respawner includes correct schemas** — don't forget "messaging" for event tests
+- [ ] **Respawner includes correct schemas** — don't forget `"messaging"` for event tests
 - [ ] **Event producer tests use SpyEventBus** + `Spy.Clear()` between phases
 - [ ] **Event consumer tests reset both source and consumer databases**
 
 ## Common Mistakes We've Fixed
 
-These are real bugs we've caught in this codebase:
+Real bugs caught in this codebase — check for these on every review:
 
 1. **Missing curly braces on if/else** — even single-line returns need braces, no exceptions
 2. **Handlers not sealed or not internal** — all command/query handlers must be `internal sealed`
 3. **Missing `.WithName()` on endpoints** — causes Swagger to group unrelated endpoints
-4. **`IAggregateRoot` on CDC cache entities** — they don't own the data, should be `ICacheProjection`
+4. **`IAggregateRoot` on cache entities** — they don't own the data, should be `ICacheProjection`
 5. **Using `Guid.NewGuid()` instead of `Guid.CreateVersion7()`** — all GUIDs must be v7 for time-sortability
 6. **`private set` on `LastSyncedAtUtc`** for `ICacheProjection` — interface requires public setter
 7. **Cache writer interfaces in Presentation** — should live in Domain layer
-8. **`Guid.NewGuid()` in event handlers** — use `Guid.CreateVersion7()` instead
-9. **Braceless if statements** — always use curly braces, even for single-line returns
+8. **Cache handler missing `cacheWriteScope.AllowWrites()`** — writes are blocked without it
+9. **`DateTime.UtcNow` in handlers** — use `dateTimeProvider.UtcNow` instead
+10. **`.Ignore(DomainEvents)` in EF config** — EF skips it automatically; explicit Ignore breaks things

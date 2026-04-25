@@ -5,14 +5,34 @@ description: Use when creating a new module from scratch - scaffolds directory s
 
 # Scaffold New Module
 
-Creates a complete new module with all layers, wired into the solution and API host.
+## Concept
+
+A new module in this template requires five C# projects (Domain, Application, Infrastructure, IntegrationEvents, Presentation), three background job classes (ProcessOutboxJob, ProcessInboxJob, ProcessSqsJob), a DbContext, and registration in the API host. The structure is rigid by design — every module follows the same layout so you always know where to find things. The sample modules are the canonical reference: delete them when you're ready to build your real domain, but read them first.
+
+## Sample Module Reference
+
+> SampleOrders is the complete reference implementation. Copy its structure, replacing `SampleOrders`/`Orders` with your module name.
+
+| What | File |
+|------|------|
+| Full module (SampleOrders) | `src/Modules/SampleOrders/` |
+| Domain project structure | `src/Modules/SampleOrders/Domain/` |
+| Application project structure | `src/Modules/SampleOrders/Application/` |
+| Module registration | `src/Modules/SampleOrders/Infrastructure/SampleOrdersModule.cs` |
+| DbContext | `src/Modules/SampleOrders/Infrastructure/Persistence/OrdersDbContext.cs` |
+| Host registration | `src/Api/Host/Program.cs` |
+| Module endpoints wiring | `src/Api/Host/Extensions/ModuleExtensions.cs` |
+
+---
 
 ## Inputs
 
-Before starting, confirm with the user:
+Before starting, confirm:
 - **Module name** (e.g., `Billing`) — PascalCase, singular
-- **Schema name** (e.g., `billing`) — lowercase, used for DB schema and Guid primary key
+- **Schema name** (e.g., `billing`) — lowercase, used for DB schema
 - **First aggregate** (e.g., `Invoice`) — the initial entity to scaffold
+
+---
 
 ## Step 1: Create Project Structure
 
@@ -33,10 +53,6 @@ Create these directories and `.csproj` files under `src/Modules/{Module}/`:
 ```csharp
 namespace Modules.{Module}.Domain;
 
-/// <summary>
-/// Marker interface for {Module} module.
-/// Used for module-specific dependency injection registrations.
-/// </summary>
 public interface I{Module}Module;
 ```
 
@@ -114,7 +130,7 @@ public sealed class {Module}ModuleEndpoints : IModuleEndpoints
 {
     public void MapEndpoints(WebApplication app, ApiVersionSet apiVersionSet)
     {
-        // Endpoint groups registered here — see SampleOrders for pattern
+        // Register endpoint groups here — see SampleOrders for pattern
     }
 }
 ```
@@ -170,6 +186,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Modules.{Module}.Domain;
+using Modules.{Module}.Infrastructure.EventBus;
+using Modules.{Module}.Infrastructure.Inbox;
+using Modules.{Module}.Infrastructure.Outbox;
 using Modules.{Module}.Infrastructure.Persistence;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Infrastructure;
@@ -205,7 +224,8 @@ public static class {Module}Module
         // Register repositories here:
         // services.AddScoped<I{Entity}Repository, {Entity}Repository>();
 
-        services.AddScoped<IUnitOfWork<I{Module}Module>>(sp => sp.GetRequiredService<{Module}DbContext>());
+        services.AddScoped<IUnitOfWork<I{Module}Module>>(
+            sp => sp.GetRequiredService<{Module}DbContext>());
 
         return services;
     }
@@ -215,21 +235,17 @@ public static class {Module}Module
         IConfiguration configuration,
         IHostEnvironment environment)
     {
-        // Integration event handlers (Presentation assembly) + domain event handlers (Application assembly)
         services.AddIntegrationEventHandlers(Presentation.AssemblyReference.Assembly);
         services.AddDomainEventHandlers(Application.AssemblyReference.Assembly);
 
-        // SQS polling (disabled in development)
         services.AddSqsPolling<ProcessSqsJob>(environment);
 
-        // Outbox pattern
         services.AddOptions<OutboxOptions>()
             .Bind(configuration.GetSection("Messaging:Outbox"))
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.ConfigureOptions<ConfigureProcessOutboxJob<ProcessOutboxJob>>();
 
-        // Inbox pattern
         services.AddOptions<InboxOptions>()
             .Bind(configuration.GetSection("Messaging:Inbox"))
             .ValidateDataAnnotations()
@@ -241,21 +257,13 @@ public static class {Module}Module
 }
 ```
 
-You also need these using statements at the top of the module registration file:
-```csharp
-using Modules.{Module}.Infrastructure.EventBus;
-using Modules.{Module}.Infrastructure.Inbox;
-using Modules.{Module}.Infrastructure.Outbox;
-using ProcessInboxJob = Modules.{Module}.Infrastructure.Inbox.ProcessInboxJob;
-using ProcessOutboxJob = Modules.{Module}.Infrastructure.Outbox.ProcessOutboxJob;
-```
-
 ### Background Job Classes (Required)
 
-Every module needs these three classes for event processing:
+Every module needs these three classes. See the `outbox-inbox` skill for full details.
 
 **File:** `src/Modules/{Module}/Infrastructure/Outbox/ProcessOutboxJob.cs`
 ```csharp
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -265,10 +273,11 @@ using ModularTemplate.Application.FeatureManagement;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Domain;
 using ModularTemplate.Infrastructure.Outbox.Job;
-using System.Reflection;
+using Quartz;
 
 namespace Modules.{Module}.Infrastructure.Outbox;
 
+[DisallowConcurrentExecution]
 internal sealed class ProcessOutboxJob(
     IDbConnectionFactory<I{Module}Module> dbConnectionFactory,
     IServiceScopeFactory serviceScopeFactory,
@@ -276,7 +285,9 @@ internal sealed class ProcessOutboxJob(
     IOptions<OutboxOptions> outboxOptions,
     IFeatureFlagService featureFlagService,
     ILogger<ProcessOutboxJob> logger)
-    : ProcessOutboxJobBase<I{Module}Module>(dbConnectionFactory, serviceScopeFactory, dateTimeProvider, outboxOptions, featureFlagService, logger)
+    : ProcessOutboxJobBase<I{Module}Module>(
+        dbConnectionFactory, serviceScopeFactory, dateTimeProvider,
+        outboxOptions, featureFlagService, logger)
 {
     protected override string ModuleName => "{Module}";
     protected override string Schema => Schemas.{Module};
@@ -286,6 +297,7 @@ internal sealed class ProcessOutboxJob(
 
 **File:** `src/Modules/{Module}/Infrastructure/Inbox/ProcessInboxJob.cs`
 ```csharp
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -295,10 +307,11 @@ using ModularTemplate.Application.FeatureManagement;
 using ModularTemplate.Application.Persistence;
 using ModularTemplate.Domain;
 using ModularTemplate.Infrastructure.Inbox.Job;
-using System.Reflection;
+using Quartz;
 
 namespace Modules.{Module}.Infrastructure.Inbox;
 
+[DisallowConcurrentExecution]
 internal sealed class ProcessInboxJob(
     IDbConnectionFactory<I{Module}Module> dbConnectionFactory,
     IServiceScopeFactory serviceScopeFactory,
@@ -306,7 +319,9 @@ internal sealed class ProcessInboxJob(
     IOptions<InboxOptions> inboxOptions,
     IFeatureFlagService featureFlagService,
     ILogger<ProcessInboxJob> logger)
-    : ProcessInboxJobBase<I{Module}Module>(dbConnectionFactory, serviceScopeFactory, dateTimeProvider, inboxOptions, featureFlagService, logger)
+    : ProcessInboxJobBase<I{Module}Module>(
+        dbConnectionFactory, serviceScopeFactory, dateTimeProvider,
+        inboxOptions, featureFlagService, logger)
 {
     protected override string ModuleName => "{Module}";
     protected override string Schema => Schemas.{Module};
@@ -322,9 +337,11 @@ using Microsoft.Extensions.Options;
 using ModularTemplate.Application.EventBus;
 using ModularTemplate.Application.FeatureManagement;
 using ModularTemplate.Infrastructure.EventBus.Aws;
+using Quartz;
 
 namespace Modules.{Module}.Infrastructure.EventBus;
 
+[DisallowConcurrentExecution]
 internal sealed class ProcessSqsJob(
     IAmazonSQS sqsClient,
     IEventDispatcher eventDispatcher,
@@ -335,7 +352,6 @@ internal sealed class ProcessSqsJob(
 {
     protected override string ModuleName => "{Module}";
 }
-```
 ```
 
 ### Test Projects
@@ -385,6 +401,8 @@ internal sealed class ProcessSqsJob(
 </Project>
 ```
 
+---
+
 ## Step 2: Add to Solution
 
 ```bash
@@ -397,9 +415,11 @@ dotnet sln add src/Modules/{Module}/test/Domain.Tests/Modules.{Module}.Domain.Te
 dotnet sln add src/Modules/{Module}/test/Application.Tests/Modules.{Module}.Application.Tests.csproj
 ```
 
+---
+
 ## Step 3: Wire Into API Host
 
-### Combined Host (`src/Api/Host/Program.cs`)
+### `src/Api/Host/Program.cs`
 
 Add using statements:
 ```csharp
@@ -429,7 +449,7 @@ Add to `AddModuleConfiguration` array:
 "{Module}",
 ```
 
-### Combined Host ModuleExtensions (`src/Api/Host/Extensions/ModuleExtensions.cs`)
+### `src/Api/Host/Extensions/ModuleExtensions.cs`
 
 Add using:
 ```csharp
@@ -441,27 +461,26 @@ Add to `GetModuleEndpoints()` array:
 new {Module}ModuleEndpoints(),
 ```
 
-### Combined Host .csproj (`src/Api/Host/ModularTemplate.Api.csproj`)
+### `src/Api/Host/ModularTemplate.Api.csproj`
 
 Add project reference:
 ```xml
 <ProjectReference Include="..\..\Modules\{Module}\Infrastructure\Modules.{Module}.Infrastructure.csproj" />
 ```
 
+---
+
 ## Step 3.5: Configuration
 
-### appsettings.json — Add module to Modules list
+### `src/Api/Host/appsettings.json` — Add module to Modules list
 
-In `src/Api/Host/appsettings.json`, add the module name to the `Modules` array:
 ```json
 "Modules": ["samplesales", "sampleorders", "{module_lowercase}"]
 ```
 
-This drives module-level health checks and schema discovery.
-
 ### Module-specific config (optional)
 
-Create `src/Api/Host/modules.{module_lowercase}.json` for module-specific settings (feature flags, etc.):
+Create `src/Api/Host/modules.{module_lowercase}.json`:
 ```json
 {
   "{Module}": {
@@ -469,6 +488,8 @@ Create `src/Api/Host/modules.{module_lowercase}.json` for module-specific settin
   }
 }
 ```
+
+---
 
 ## Step 4: Generate Initial Migration
 
@@ -482,6 +503,8 @@ dotnet ef migrations add InitialCreate \
   --output-dir Persistence/Migrations
 ```
 
+---
+
 ## Step 5: Build and Verify
 
 ```bash
@@ -490,6 +513,8 @@ dotnet test src/Modules/{Module}/test/Domain.Tests/
 dotnet test src/Modules/{Module}/test/Application.Tests/
 ```
 
+---
+
 ## Next Steps
 
 After the module is scaffolded, use these skills to add features:
@@ -497,6 +522,9 @@ After the module is scaffolded, use these skills to add features:
 - `endpoint` — add CRUD endpoints
 - `integration-event` — add cross-module events
 - `ef-core-patterns` — configure EF for the entity
+- `soft-delete` — add soft delete to the aggregate
+
+---
 
 ## Checklist
 
@@ -507,11 +535,11 @@ After the module is scaffolded, use these skills to add features:
 - [ ] `{Module}DbContext` extends `ModuleDbContext<T>` and implements `IUnitOfWork<I{Module}Module>`
 - [ ] `Schemas` class with module schema constant
 - [ ] `{Module}Module` static class with `Add{Module}Module` extension method
-- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` classes created
+- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` created with `[DisallowConcurrentExecution]`
 - [ ] `AddSqsPolling`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
 - [ ] Module name added to `appsettings.json` `Modules` array
 - [ ] All projects added to solution
-- [ ] Module registered in combined Host (Program.cs, ModuleExtensions.cs, .csproj)
+- [ ] Module registered in Host (Program.cs, ModuleExtensions.cs, .csproj)
 - [ ] Initial migration generated
 - [ ] Build succeeds, tests pass

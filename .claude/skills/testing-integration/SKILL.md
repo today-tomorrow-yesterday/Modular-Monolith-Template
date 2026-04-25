@@ -5,7 +5,23 @@ description: Use when adding integration tests for endpoints or commands - creat
 
 # Scaffold Integration Test
 
-Creates integration tests using the project's established patterns: WebApplicationFactory, Respawner for DB reset, xUnit collection fixtures, and progressive test arrangement.
+## Concept
+
+Integration tests in this template use `WebApplicationFactory<Program>` to spin up the full application, `Respawner` to reset database state between test runs, and xUnit collection fixtures to share the expensive app startup across tests. The key design decision: endpoint tests do NOT reset the database before each test — they only clean up data they created, using targeted deletes by ID. This avoids destroying shared reference data. Only event producer/consumer tests use full database resets because they need complete isolation.
+
+## Sample Module Reference
+
+> SampleOrders has a complete integration test setup. Read these before writing your own module's tests.
+
+| What | File |
+|------|------|
+| Fixture base | `src/Modules/SampleOrders/test/Integration/Shared/SampleOrdersTestFixtureBase.cs` |
+| Endpoint fixture | `src/Modules/SampleOrders/test/Integration/EndpointTests/Abstractions/SampleOrdersEndpointTestFixture.cs` |
+| Endpoint test base | `src/Modules/SampleOrders/test/Integration/EndpointTests/Abstractions/SampleOrdersEndpointTestBase.cs` |
+| Collection definition | `src/Modules/SampleOrders/test/Integration/EndpointTests/Abstractions/IntegrationTestCollection.cs` |
+| Endpoint test example | `src/Modules/SampleOrders/test/Integration/EndpointTests/Orders/GetOrderTests.cs` |
+
+---
 
 ## Test Project Structure
 
@@ -15,9 +31,8 @@ Each module has up to 3 test projects under `src/Modules/{Module}/test/`:
 test/
   Application.Tests/           # Unit tests (NSubstitute mocks, no DB)
   Integration/
-    Shared/                    # Shared fixture base, fakes
+    Shared/                    # Shared fixture base
       {Module}TestFixtureBase.cs
-      Fake{Adapter}.cs
     EndpointTests/             # HTTP endpoint tests
       Abstractions/
         {Module}EndpointTestFixture.cs
@@ -39,6 +54,8 @@ test/
         {Event}EventHelpers.cs
 ```
 
+---
+
 ## Shared Fixture Base
 
 **File:** `test/Integration/Shared/{Module}TestFixtureBase.cs`
@@ -46,18 +63,18 @@ test/
 ```csharp
 public class {Module}TestFixtureBase : IntegrationTestFixture<Program>
 {
-    public const int TestHomeCenterNumber = 100;
-
     protected override string ResolveConnectionString(IConfiguration configuration)
         => configuration["Modules:{Module}:ConnectionStrings:Database"]
            ?? throw new InvalidOperationException("Missing {Module} connection string");
 
     protected override string[] GetSchemasToInclude()
-        => ["{module_schema}"];  // e.g., "customers", "sales", "packages", "cache"
+        => ["{module_schema}"];  // e.g., "orders", "billing", "cache"
 
-    // Override SeedReferenceDataAsync() if module needs post-reset seeding
+    // Override SeedReferenceDataAsync() if module needs reference data seeded at startup
 }
 ```
+
+---
 
 ## Endpoint Test Fixture
 
@@ -66,7 +83,9 @@ public class {Module}TestFixtureBase : IntegrationTestFixture<Program>
 public class {Module}EndpointTestFixture : {Module}TestFixtureBase;
 ```
 
-Add helper methods for seeding test data (cache entries, reference data).
+Add helper methods here for seeding cross-module cache entries that tests depend on.
+
+---
 
 ## Endpoint Test Base
 
@@ -78,11 +97,10 @@ public abstract class {Module}EndpointTestBase(
 {
     protected readonly {Module}EndpointTestFixture Fixture = fixture;
     protected readonly HttpClient Client = fixture.CreateClient();
-    protected static int TestHomeCenterNumber => {Module}EndpointTestFixture.TestHomeCenterNumber;
 
     // InitializeAsync does NOT reset the database — reference data is seeded once
-    // at collection startup in SeedReferenceDataAsync. Resetting here would wipe
-    // shared reference data and affect all tests in the collection.
+    // at collection startup. Resetting here would destroy shared reference data
+    // and affect all tests in the collection.
     public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync()
@@ -93,10 +111,12 @@ public abstract class {Module}EndpointTestBase(
 
     // Override to delete only the data this test created.
     // Use raw SQL or DbContext to target specific rows by ID.
-    // Do NOT truncate entire tables — that wipes shared reference data.
+    // Do NOT truncate entire tables — that destroys shared reference data.
     protected virtual Task CleanupTestDataAsync() => Task.CompletedTask;
 }
 ```
+
+---
 
 ## Collection Definition
 
@@ -107,6 +127,8 @@ public sealed class {Module}EndpointTestCollection
     : ICollectionFixture<{Module}EndpointTestFixture>;
 ```
 
+---
+
 ## Endpoint Test Pattern
 
 ```csharp
@@ -116,13 +138,12 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
     [Fact]
     public async Task Should_Return{Entity}_When{Entity}Exists()
     {
-        // Arrange — create entity via command (not direct DB insert)
+        // Arrange — create entity via command (never direct DB insert)
         using var scope = Fixture.Services.CreateScope();
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var result = await sender.Send(new Create{Entity}Command(...));
         Assert.True(result.IsSuccess);
 
-        
         var db = scope.ServiceProvider.GetRequiredService<{Module}DbContext>();
         var entity = await db.Set<{Entity}>().FirstAsync(...);
 
@@ -145,21 +166,23 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
 }
 ```
 
+---
+
 ## Key Patterns
 
 - **Arrange via commands** — never insert directly into DB, always go through the command pipeline
-- **Faker for test values** — use `Bogus.Faker` to generate realistic test data values (names, emails, numbers). `BaseIntegrationTest` exposes `protected static readonly Faker Faker = new()`. Use it for command inputs, not for DB seeding.
+- **Faker for test values** — use `Bogus.Faker` to generate realistic test data values. `BaseIntegrationTest` exposes `protected static readonly Faker Faker = new()`. Use it for command inputs.
 - **HttpAssert helpers** — use `HttpAssert.IsOkAsync(response)`, `HttpAssert.IsCreatedAsync(response)` for cleaner assertions with response body in failure messages
 - **Cache seeding** — use `ICacheWriteScope.AllowWrites()` in a `using` block to bypass cache write guards
-- **Progressive arrangement** — for complex tests, use helper methods that build up state incrementally (e.g., create customer → place order → add lines)
-- **No per-test reset** — endpoint test bases do NOT call `ResetDatabaseAsync()` in `InitializeAsync()`. Respawn-truncating all schemas before every test destroys shared reference data and is destructive to any dev database the tests run against.
-- **Targeted cleanup in `DisposeAsync`** — override `CleanupTestDataAsync()` to delete only what the test created. Track created entity IDs in a list and delete by ID. DB cascades handle children.
-- **`ResetDatabaseAsync()` is reserved** for event producer/consumer tests that require full isolation (they don't share reference data with endpoint tests).
-- **Collection fixtures** — share the WebApplicationFactory across tests in the same collection (single app startup)
+- **No per-test reset** — endpoint test bases do NOT call `ResetDatabaseAsync()` in `InitializeAsync()`
+- **Targeted cleanup in `DisposeAsync`** — override `CleanupTestDataAsync()` to delete only what the test created, tracked by ID
+- **`ResetDatabaseAsync()` is reserved** for event producer/consumer tests that require full isolation
+
+---
 
 ## Reference Data Seeding
 
-Reference data is seeded **once at collection startup** via `SeedReferenceDataAsync` on the fixture base, which is called from `IntegrationTestFixture.InitializeAsync`. Use fixed deterministic GUIDs and idempotent checks so seeding is safe against dev databases that already have data.
+Reference data is seeded **once at collection startup** via `SeedReferenceDataAsync` on the fixture base. Use fixed deterministic GUIDs and idempotent checks so seeding is safe on dev databases that already have data.
 
 ```csharp
 protected override async Task SeedReferenceDataAsync(IServiceScope scope)
@@ -169,18 +192,25 @@ protected override async Task SeedReferenceDataAsync(IServiceScope scope)
 
     using (cacheScope.AllowWrites())
     {
-        // Use fixed GUIDs — idempotent check prevents duplicates on re-run
-        if (!await db.Set<LocationCache>().AnyAsync(x => x.Id == TestHomeCenterId))
+        var fixedId = new Guid("00000000-0000-0000-0000-000000000001"); // deterministic test ID
+        if (!await db.Set<{ReferenceEntity}Cache>().AnyAsync(x => x.Id == fixedId))
         {
-            db.Set<LocationCache>().Add(
-                LocationCache.CreateHomeCenter(TestHomeCenterNumber, "Test HC", "TN", "37801", true));
+            db.Set<{ReferenceEntity}Cache>().Add(new {ReferenceEntity}Cache
+            {
+                Id = fixedId,
+                Ref{ReferenceEntity}Id = new Guid("00000000-0000-0000-0000-000000000001"),
+                // ... seed fields
+                LastSyncedAtUtc = DateTime.UtcNow
+            });
             await db.SaveChangesAsync();
         }
     }
 }
 ```
 
-**Pattern for tracking and cleaning up test-created data:**
+---
+
+## Tracking and Cleaning Up Test Data
 
 ```csharp
 public class Create{Entity}Tests({Module}EndpointTestFixture fixture)
@@ -209,14 +239,16 @@ public class Create{Entity}Tests({Module}EndpointTestFixture fixture)
         _created{Entity}Ids.Add(id); // Track for cleanup
 
         // Assert
-        ...
+        Assert.NotEqual(Guid.Empty, id);
     }
 }
 ```
 
+---
+
 ## Checklist
 
-- [ ] Fixture inherits from `IntegrationTestFixture<Program>` (not WebApplicationFactory directly)
+- [ ] Fixture inherits from `IntegrationTestFixture<Program>` (not `WebApplicationFactory` directly)
 - [ ] `GetSchemasToInclude()` returns correct schemas for Respawner
 - [ ] Test base `InitializeAsync()` returns `Task.CompletedTask` — does NOT call `ResetDatabaseAsync()`
 - [ ] Test base `DisposeAsync()` calls `CleanupTestDataAsync()` before disposing the client

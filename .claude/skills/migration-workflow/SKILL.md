@@ -5,6 +5,24 @@ description: Use when generating, applying, or troubleshooting EF Core migration
 
 # Migration Workflow
 
+## Concept
+
+Each module has its own `DbContext` and its own EF Core migration history, isolated in `src/Modules/{Module}/Infrastructure/Persistence/Migrations/`. This means you generate and apply migrations per-module, not solution-wide. The `ENCRYPTION_KEY` environment variable is always required because the DbContext references `[SensitiveData]` value converters — without it, `dotnet ef` cannot build the model at all. Review generated migrations before applying: EF will scaffold drop/type-change operations that could cause data loss.
+
+## Sample Module Reference
+
+> These files show migration commands and existing migrations per sample module. Replace `SampleOrders`/`SampleSales` context names with your module's DbContext name.
+
+| What | Location |
+|------|----------|
+| Migration commands for SampleOrders | `src/Modules/SampleOrders/Infrastructure/Persistence/README.md` |
+| Existing SampleOrders migrations | `src/Modules/SampleOrders/Infrastructure/Persistence/Migrations/` |
+| SampleOrders DbContext name | `OrdersDbContext` |
+| SampleSales DbContext name | `SampleDbContext` |
+| Schemas constant | `src/Modules/SampleOrders/Infrastructure/Persistence/Schemas.cs` |
+
+---
+
 ## Prerequisites
 
 **ENCRYPTION_KEY environment variable is REQUIRED.** The project uses AES-256-GCM encryption for `[SensitiveData]` fields. Without this key, the DbContext cannot build the model and migrations will fail.
@@ -15,6 +33,8 @@ export ENCRYPTION_KEY="MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
 ```
 
 The value is a base64-encoded 32-byte key. The same test key is in `launchSettings.json` for development.
+
+---
 
 ## Generate Migration
 
@@ -27,17 +47,15 @@ dotnet ef migrations add {MigrationName} \
   --output-dir Persistence/Migrations
 ```
 
-### Module-Specific Commands
+**Sample module context names:**
 
-**SampleOrders:**
-```bash
---context OrdersDbContext
-```
+| Module | DbContext |
+|--------|-----------|
+| SampleOrders | `OrdersDbContext` |
+| SampleSales | `SampleDbContext` |
+| Your new module | `{Module}DbContext` |
 
-**SampleSales:**
-```bash
---context SampleDbContext
-```
+---
 
 ## Apply Migration
 
@@ -48,6 +66,8 @@ ENCRYPTION_KEY="..." dotnet ef database update \
   --context {Module}DbContext
 ```
 
+---
+
 ## Remove Last Migration
 
 ```bash
@@ -57,16 +77,20 @@ ENCRYPTION_KEY="..." dotnet ef migrations remove \
   --context {Module}DbContext
 ```
 
+---
+
 ## Migration Naming Conventions
 
 | Change | Name Pattern | Example |
 |--------|-------------|---------|
-| New table/entity | `Add{Entity}` | `AddRepoHome` |
+| New table/entity | `Add{Entity}` | `AddProduct` |
 | New column | `Add{Column}To{Table}` | `AddStatusToOrders` |
 | Drop table | `Drop{Entity}` | `DropProductCache` |
 | Column rename | `Rename{Old}To{New}` | `RenameStatusToOrderStatus` |
 | Type change | `Replace{Old}With{New}` | `ReplaceStringStatusWithEnum` |
-| Combined changes | Descriptive summary | `AddOrderLineTPHAndShippingAddress` |
+| Combined changes | Descriptive summary | `AddOrderLineAndShippingAddress` |
+
+---
 
 ## Data Loss Warnings
 
@@ -80,23 +104,27 @@ EF will flag `An operation was scaffolded that may result in the loss of data` w
 - Column type changes are expected
 - Default values make sense for new NOT NULL columns
 
+---
+
 ## Multi-Module Changes
 
-When a refactoring spans multiple modules (e.g., changing an integration event contract), you may need migrations in multiple modules:
+When a refactoring spans multiple modules (e.g., changing an integration event schema), generate migrations for all affected modules:
 
 ```bash
 # 1. Generate for the producer module
 ENCRYPTION_KEY="..." dotnet ef migrations add {Name} \
-  --project src/Modules/SampleOrders/Infrastructure \
+  --project src/Modules/{ModuleA}/Infrastructure \
   --startup-project src/Api/Host \
-  --context OrdersDbContext --output-dir Persistence/Migrations
+  --context {ModuleA}DbContext --output-dir Persistence/Migrations
 
 # 2. Generate for the consumer module
 ENCRYPTION_KEY="..." dotnet ef migrations add {Name} \
-  --project src/Modules/SampleSales/Infrastructure \
+  --project src/Modules/{ModuleB}/Infrastructure \
   --startup-project src/Api/Host \
-  --context SampleDbContext --output-dir Persistence/Migrations
+  --context {ModuleB}DbContext --output-dir Persistence/Migrations
 ```
+
+---
 
 ## Troubleshooting
 
@@ -104,10 +132,12 @@ ENCRYPTION_KEY="..." dotnet ef migrations add {Name} \
 → `ENCRYPTION_KEY` environment variable not set.
 
 **"The model has changed since the last migration"**
-→ You have code changes that haven't been captured in a migration. Run `migrations add`.
+→ You have code changes not captured in a migration. Run `migrations add`.
 
 **Migration generates unexpected changes**
 → Someone may have modified model code without generating a migration. Check `git diff` on the DbContext and entity configurations.
+
+---
 
 ## Checklist
 

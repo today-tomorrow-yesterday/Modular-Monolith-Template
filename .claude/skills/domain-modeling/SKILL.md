@@ -5,17 +5,39 @@ description: Use when creating domain entities, value objects, aggregate roots, 
 
 # Domain Modeling Patterns
 
+## Concept
+
+Entities in this template follow DDD aggregate patterns. Each aggregate root owns its data, controls mutations through factory and behavioral methods, raises domain events for side effects, and returns `Result`/`Result<T>` instead of throwing exceptions. Child entities are owned by the aggregate and never accessed directly from outside. Value objects are immutable records with factory methods.
+
+## Sample Module Reference
+
+> These files are complete working examples of every domain modeling pattern.
+
+| Pattern | File |
+|---------|------|
+| Aggregate root (with children) | `src/Modules/SampleOrders/Domain/Orders/Order.cs` |
+| Aggregate root (simpler) | `src/Modules/SampleSales/Domain/Products/Product.cs` |
+| Child entity | `src/Modules/SampleOrders/Domain/Orders/OrderLine.cs` |
+| Value object | `src/Modules/SampleOrders/Domain/Customers/CustomerName.cs` |
+| Domain errors | `src/Modules/SampleOrders/Domain/Orders/OrderErrors.cs` |
+| Domain events | `src/Modules/SampleOrders/Domain/Orders/Events/` |
+| Repository interface | `src/Modules/SampleOrders/Domain/Orders/IOrderRepository.cs` |
+
+---
+
 ## Entity Classification
 
 | Type | Inherits | Implements | When |
 |------|----------|------------|------|
-| Aggregate Root | `SoftDeletableEntity` | `IAggregateRoot` | Module owns this data (Customer, Order, Product, Catalog) |
+| Aggregate Root | `SoftDeletableEntity` | `IAggregateRoot` | Module owns this data |
 | CDC Cache with Events | `Entity` | `ICacheProjection` | External data with change detection |
-| Simple Cache | — | `ICacheProjection` | External data, no events (ProductCache, OrderCache) |
-| Child Entity | `Entity` | — | Owned by an aggregate (CustomerContact, CustomerAddress, OrderLine, ShippingAddress) |
-| Value Object | — | — | Immutable, equality by value (CustomerName, Address, Email) |
+| Simple Cache | — | `ICacheProjection` | External data, no events |
+| Child Entity | `Entity` | — | Owned by an aggregate |
+| Value Object | — | — | Immutable, equality by value |
 
-## Aggregate Root Pattern
+---
+
+## Aggregate Root Template
 
 ```csharp
 public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
@@ -24,38 +46,46 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 
     private {Entity}() { }  // EF constructor
 
-    
-    // ... properties with { get; private set; }
+    public {Property} {Property} { get; private set; }
+    // ... other properties with { get; private set; }
 
     public IReadOnlyCollection<{Child}> {Children} => _{children}.AsReadOnly();
 
     // ─── Factory Methods ───
-    public static Result<{Entity}> Create(/* params */)
+    public static Result<{Entity}> Create(string name /* params */)
     {
-        if (/* validation failure */)
+        if (string.IsNullOrWhiteSpace(name))
         {
-            return Result.Failure<{Entity}>({Entity}Errors.SomeError);
+            return Result.Failure<{Entity}>({Entity}Errors.NameEmpty);
         }
 
         var entity = new {Entity}
         {
             Id = Guid.CreateVersion7(),
-            // ... set properties
+            {Property} = name,
         };
         entity.Raise(new {Entity}CreatedDomainEvent());
         return entity;
     }
 
     // ─── Behavioral Methods ───
-    public Result DoSomething(/* params */)
+    public Result Update(string name /* params */)
     {
-        if (/* business rule violation */)
+        if (string.IsNullOrWhiteSpace(name))
         {
-            return Result.Failure({Entity}Errors.SomeError);
+            return Result.Failure({Entity}Errors.NameEmpty);
         }
 
-        // ... apply changes
-        Raise(new {Entity}SomethingHappenedDomainEvent());
+        {Property} = name;
+        Raise(new {Entity}UpdatedDomainEvent());
+        return Result.Success();
+    }
+
+    public Result Add{Child}(/* params */)
+    {
+        // business rule checks...
+        var child = new {Child} { Id = Guid.CreateVersion7(), {EntityId} = Id /* ... */ };
+        _{children}.Add(child);
         return Result.Success();
     }
 }
@@ -65,7 +95,6 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 
 **Rules:**
 - `sealed class` — no inheritance beyond the base chain
-- Aggregate roots extend `SoftDeletableEntity` (provides audit + soft delete)
 - Private parameterless constructor for EF
 - Factory methods return `Result<{Entity}>` with validation (never `new {Entity}()` from outside)
 - `Guid.CreateVersion7()` for Id
@@ -74,27 +103,24 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 - Always use curly braces on if/else — even single-line returns
 - Collections exposed as `IReadOnlyCollection<T>` via `.AsReadOnly()`
 
-## Value Object Pattern
+---
+
+## Value Object Template
 
 ```csharp
-public sealed record CustomerName
+public sealed record {ValueObject}
 {
-    private CustomerName() { }
+    private {ValueObject}() { }
 
-    public string FirstName { get; private init; } = string.Empty;
-    public string? MiddleName { get; private init; }
-    public string LastName { get; private init; } = string.Empty;
-    public string? NameExtension { get; private init; }
+    public string Field1 { get; private init; } = string.Empty;
+    public string? Field2 { get; private init; }
 
-    public static CustomerName Create(
-        string firstName, string? middleName, string? lastName, string? nameExtension = null)
+    public static {ValueObject} Create(string field1, string? field2 = null)
     {
-        return new CustomerName
+        return new {ValueObject}
         {
-            FirstName = firstName,
-            MiddleName = middleName,
-            LastName = lastName ?? string.Empty,
-            NameExtension = nameExtension
+            Field1 = field1,
+            Field2 = field2
         };
     }
 }
@@ -105,6 +131,8 @@ public sealed record CustomerName
 - Private constructor + static `Create()` factory
 - `private init` setters (immutable after creation)
 
+---
+
 ## Result Pattern
 
 ```csharp
@@ -113,24 +141,29 @@ return Result.Success();
 return Result.Success(data);
 
 // Failure
-return Result.Failure(SomeErrors.NotFound);
-return Result.Failure<Guid>(SomeErrors.ValidationFailed);
+return Result.Failure({Entity}Errors.NotFound);
+return Result.Failure<Guid>({Entity}Errors.NameEmpty);
 
-// In handlers
+// In handlers — check and propagate
 var result = entity.DoSomething();
-if (result.IsFailure) return result;
+if (result.IsFailure)
+{
+    return result;
+}
 ```
 
-## Domain Errors
+---
+
+## Domain Errors Template
 
 ```csharp
 public static class {Entity}Errors
 {
-    // Parameterized errors — use static methods
+    // Parameterized errors — static methods
     public static Error NotFound(Guid id) =>
         Error.NotFound("{Entities}.NotFound", $"The {entity} with Id '{id}' was not found.");
 
-    // Fixed errors — use static readonly fields
+    // Fixed errors — static readonly fields
     public static readonly Error NameEmpty =
         Error.Validation("{Entities}.NameEmpty", "The {entity} name cannot be empty.");
 
@@ -139,53 +172,62 @@ public static class {Entity}Errors
 }
 ```
 
-Error codes: `{Entities}.{ErrorName}` (plural entity name prefix). Use static methods for errors with parameters, static readonly fields for fixed errors.
+Error codes: `{Entities}.{ErrorName}` (plural entity name prefix). Static methods for errors with parameters, static readonly fields for fixed errors.
 
-## Domain Events
+---
+
+## Domain Events Templates
 
 ```csharp
-// Parameterless (handler loads entity from DB)
+// Parameterless — handler loads entity from DB
 public sealed record {Entity}CreatedDomainEvent : DomainEvent;
 
-// With identity (entity may be gone when handler runs)
-public sealed record {Entity}RemovedDomainEvent(Guid Id) : DomainEvent;
+// With identity — entity may be gone when handler runs (e.g., for removal)
+public sealed record {Entity}RemovedDomainEvent(Guid EntityId) : DomainEvent;
 
-// With change data (when handler needs specific context)
-public sealed record {Entity}HomeCenterChangedDomainEvent(int NewHomeCenterNumber) : DomainEvent;
+// With change data — when handler needs specific context without loading entity
+public sealed record {Entity}StatusChangedDomainEvent(string NewStatus) : DomainEvent;
 ```
 
-**EntityId** is set automatically by the `Raise()` method infrastructure — don't set it in the record constructor.
+`EntityId` is set automatically by the `Raise()` infrastructure — don't set it manually in the record constructor.
 
-## Repository Interface
+---
+
+## Repository Interface Template
 
 ```csharp
 // Full write access (aggregate roots)
 public interface I{Entity}Repository : IRepository<{Entity}, Guid>
 {
     Task<{Entity}?> GetByIdAsync(Guid id, CancellationToken ct = default);
-    // ... query methods
+    // ... additional query methods
 }
 
 // Read-only (cache projections)
-public interface I{Entity}Repository : IReadRepository<{Entity}, Guid>
+public interface I{Entity}CacheRepository : IReadRepository<{Entity}Cache, Guid>
 {
     // ... query-only methods
 }
 ```
 
+---
+
 ## Command/Query Separation
 
-**Commands** modify state, return `Result` or `Result<T>`:
+**Commands** modify state, return `Result` or `Result<Guid>`:
 ```csharp
-public sealed record {Action}Command(/* params */) : ICommand;
-public sealed record {Action}Command(/* params */) : ICommand<Guid>;  // returns Id
+public sealed record Create{Entity}Command(string Name /* params */) : ICommand;
+public sealed record Create{Entity}Command(string Name /* params */) : ICommand<Guid>;  // returns Id on create
+public sealed record Update{Entity}Command(Guid Id, string Name /* params */) : ICommand;
 ```
 
 **Queries** read state, return `Result<T>`:
 ```csharp
-public sealed record Get{Entity}Query(Guid Id) : IQuery<{Response}>;
-public sealed record Get{Entities}Query(int HomeCenterNumber) : IQuery<IReadOnlyCollection<{Response}>>;
+public sealed record Get{Entity}Query(Guid Id) : IQuery<{Entity}Response>;
+public sealed record Get{Entities}Query(/* filter params */) : IQuery<IReadOnlyCollection<{Entity}Response>>;
 ```
+
+---
 
 ## Validators (FluentValidation)
 
@@ -194,12 +236,18 @@ internal sealed class {Command}Validator : AbstractValidator<{Command}>
 {
     public {Command}Validator()
     {
-        RuleFor(x => x.HomeCenterNumber)
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .MaximumLength(200);
+
+        RuleFor(x => x.Amount)
             .GreaterThan(0)
-            .WithMessage("HomeCenterNumber is required");
+            .When(x => x.Amount.HasValue);
     }
 }
 ```
+
+---
 
 ## Checklist
 
@@ -207,6 +255,7 @@ internal sealed class {Command}Validator : AbstractValidator<{Command}>
 - [ ] `Guid.CreateVersion7()` for Id in factory methods
 - [ ] Domain events raised in factory and behavioral methods
 - [ ] Behavioral methods return `Result`/`Result<T>`, not exceptions
-- [ ] Value objects use `record` with `Create()` factory
-- [ ] Collections exposed via `IReadOnlyCollection<T>`
+- [ ] Value objects use `record` with `Create()` factory and `private init` setters
+- [ ] Collections exposed via `IReadOnlyCollection<T>` using `.AsReadOnly()`
 - [ ] Error codes follow `{Entities}.{ErrorName}` pattern
+- [ ] Curly braces on all if/else statements
