@@ -565,9 +565,11 @@ dotnet sln add src/Modules/{Module}/test/Integration/Modules.{Module}.Integratio
 dotnet sln add src/Api/Host.{Module}/ModularTemplate.Api.{Module}.csproj
 ```
 
+> **Verify the solution-folder grouping in `ModularTemplate.Api.sln`.** Open the .sln in Visual Studio (or grep) and confirm the new module's projects appear directly under a single `{Module}` solution folder, with the test projects under a single `test` sub-folder — matching how `SampleOrders` and `SampleSales` are structured. If you see intermediate solution folders named `Application`, `Domain`, `Infrastructure`, `IntegrationEvents`, or `Presentation` wrapping individual projects, those are extra grouping nodes that need to be removed (the .sln has separate `Project("{2150E333-...}") = "Application", "Application", ...` declarations and `NestedProjects` entries that route the .csproj through them — both must go). This typically happens when projects are added via Visual Studio's "Add → New Solution Folder" UI instead of `dotnet sln add`.
+
 ---
 
-## Step 3: Update CI Pipeline
+## Step 3: Update CI Build Pipeline
 
 Every module has its own Dockerfile and must be added to the CI build matrix so it gets built and pushed to ECR on merge to main.
 
@@ -581,11 +583,185 @@ strategy:
     module: [SampleOrders, SampleSales, {Module}]  # add {Module} here
 ```
 
-This is the only required CI change — the matrix value must match the directory name under `src/Api/Host.{Module}/` exactly (PascalCase).
+The matrix value must match the directory name under `src/Api/Host.{Module}/` exactly (PascalCase).
 
 ---
 
-## Step 4: Wire Into the Shared Host (optional)
+## Step 4: Add the Module to the Full Deployment Pipeline
+
+Without this step the image gets built and pushed to ECR but never reaches ECS — there is no deploy job for the new module. Symptom: builds succeed forever, the service never appears in AWS.
+
+**File:** `.github/workflows/deploy.yml`
+
+Append a new deploy job after the last existing module's deploy block. Copy `deploy-sample-orders` exactly, then replace every occurrence of `sample-orders` / `sampleorders` with the kebab/lowercase form of `{Module}`:
+
+```yaml
+  # ============================================================
+  # 6c. {Module} service
+  # ============================================================
+  deploy-{module-kebab}:
+    name: Deploy {module-kebab} [${{ needs.setup.outputs.environment }}]
+    needs: [setup, run-migrations]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Resolve image URI
+        id: image
+        run: |
+          echo "uri=${{ env.ECR_REGISTRY }}/modular-api-{module-lowercase}:${{ needs.setup.outputs.image_sha }}" >> $GITHUB_OUTPUT
+
+      - name: Init
+        working-directory: terraform/sample-{module-kebab}
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=sample-{module-kebab}/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/sample-{module-kebab}
+        run: |
+          terraform apply \
+            -var-file="config/${{ env.ENV }}.tfvars" \
+            -var="container_image=${{ steps.image.outputs.uri }}" \
+            -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
+            -auto-approve
+```
+
+Notes:
+- `needs: [setup, run-migrations]` — runs in parallel with the other module deploys, after migrations complete
+- `id-token: write` — required for OIDC. Do not switch to static credentials
+- `terraform/sample-{module-kebab}/` — must exist (Step 6) or `terraform init` fails
+
+---
+
+## Step 5: Update the Per-Module Fast-Deploy Workflow
+
+The fast deploy path (no Terraform re-run, just an ECS task definition update) lives here. Three places need the new module added — missing any one of them silently excludes it from a deploy that "looks like" it included everything.
+
+**File:** `.github/workflows/deploy-module.yml`
+
+1. **Manual trigger options list** — so the module appears in the dropdown:
+```yaml
+options:
+  - SampleOrders
+  - SampleSales
+  - {Module}      # add here
+  - All
+```
+
+2. **"All" expansion (manual trigger)**:
+```bash
+echo 'modules=["SampleOrders","SampleSales","{Module}"]' >> $GITHUB_OUTPUT
+```
+
+3. **Auto-deploy expansion (workflow_run trigger)** — same JSON array:
+```bash
+echo 'modules=["SampleOrders","SampleSales","{Module}"]' >> $GITHUB_OUTPUT
+```
+
+> **Verify** the `workflow_run.workflows` value matches the actual `name:` field of `build.yml` exactly. A name mismatch silently disables auto-deploy and produces zero error output.
+
+---
+
+## Step 6: Create the Terraform Service Layer
+
+The module needs its own Terraform layer to provision ALB, ECS service, Route53 record, SQS queue, and EventBridge rule. The service has no AWS infrastructure until this layer exists — the deploy.yml job from Step 4 will fail at `terraform init`.
+
+**Action:** copy the entire `terraform/sample-orders/` directory to `terraform/sample-{module-kebab}/` (including `config/`).
+
+Then make the following edits — these are the only module-specific values:
+
+**`terraform/sample-{module-kebab}/main.tf`** — replace in both `module "event_integration"` and `module "domain"` blocks:
+```hcl
+service_name = "sample-{module-kebab}"          # was "sample-orders"
+dns_subdomain = "sample-{module-kebab}-${var.environment}"   # was "sample-orders-..."
+```
+
+**`terraform/sample-{module-kebab}/locals.tf`** — replace the tag:
+```hcl
+Service = "sample-{module-kebab}"   # was "sample-orders"
+```
+
+**`terraform/sample-{module-kebab}/config/{dev,qua,prod}.tfvars`** — for each environment file:
+- `container_image` — change `modular-api-sampleorders` → `modular-api-{module-lowercase}`
+- `event_subscriptions` — set to the EventBridge `detail-type` values this module subscribes to (the integration events its handlers consume). Example: `["OrderPlaced"]` for a Shipments module that reacts to orders. Look at the module's `Presentation/IntegrationEvents/` folder for the actual subscriptions.
+
+**Files unchanged:** `data.tf`, `variables.tf`, `outputs.tf`, `providers.tf` — these reference variables only, no module-specific values. Copy as-is.
+
+---
+
+## Step 7: Wire the Module into Core Infrastructure
+
+Two existing Terraform layers need the new module added. These edits are tiny but each one, missed, breaks a deploy in a different way.
+
+**Files:** `terraform/core/variables.tf` AND `terraform/core/config/dev.tfvars`
+
+ECR repositories are account-wide and only created in dev (where `create_ecr_repos = true`). Other environments reuse them. Update **two** places to keep them in sync:
+
+In `terraform/core/variables.tf` (the default for `ecr_repository_names`):
+```hcl
+default = ["modular-api-sampleorders", "modular-api-samplesales", "modular-api-{module-lowercase}"]
+```
+
+In `terraform/core/config/dev.tfvars` (the explicit override that actually creates the repos):
+```tfvars
+ecr_repository_names = ["modular-api-sampleorders", "modular-api-samplesales", "modular-api-{module-lowercase}"]
+```
+
+> Do NOT add `ecr_repository_names` to `qua.tfvars` or `prod.tfvars` — they have `create_ecr_repos = false` and reuse the dev-created repos. Adding the var there is harmless but misleading.
+
+Without this, `build.yml` pushes to a non-existent ECR repository and the push step fails.
+
+**File:** `terraform/core-migration/migration-run/main.tf`
+
+Append a third `dotnet ef database update` block to the migration runner so the new DbContext gets migrated on every deploy:
+
+```hcl
+command = <<-EOT
+  dotnet ef database update \
+    --project src/Modules/SampleOrders/Infrastructure \
+    --startup-project src/Api/Host.SampleOrders \
+    --no-build \
+    --context OrdersDbContext
+
+  dotnet ef database update \
+    --project src/Modules/SampleSales/Infrastructure \
+    --startup-project src/Api/Host.SampleSales \
+    --no-build \
+    --context SampleDbContext
+
+  dotnet ef database update \
+    --project src/Modules/{Module}/Infrastructure \
+    --startup-project src/Api/Host.{Module} \
+    --no-build \
+    --context {Module}DbContext
+EOT
+```
+
+Without this, the new module's tables are never created in deployed environments — the service starts, then crashes on the first DB query.
+
+---
+
+## Step 8: Wire Into the Shared Host (optional)
 
 The dedicated `Host.{Module}` project is the primary executable. The shared `src/Api/Host/` wires all modules together for local development with everything running at once. Add the module there too if you want it included in the all-modules run:
 
@@ -602,9 +778,7 @@ Add project reference:
 
 ---
 
----
-
-## Step 4: Generate Initial Migration
+## Step 9: Generate Initial Migration
 
 Use the dedicated host as the startup project — it has the correct connection string for the module's database.
 
@@ -620,7 +794,7 @@ dotnet ef migrations add InitialCreate \
 
 ---
 
-## Step 5: Build and Verify
+## Step 10: Build and Verify
 
 Run the full verification pipeline (see `verification` skill):
 
@@ -663,6 +837,15 @@ After the module is scaffolded, use these skills to add features:
 - [ ] `AddSqsPolling`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
 - [ ] All projects (including host) added to solution via `dotnet sln add`
+- [ ] **`.sln` solution-folder grouping verified** — projects appear directly under the `{Module}` folder (and tests under `test/`) with no intermediate `Application`/`Domain`/`Infrastructure`/etc. solution folders, matching SampleOrders/SampleSales
 - [ ] Migration generated using `--startup-project src/Api/Host.{Module}`
-- [ ] **`.github/workflows/build.yml` `matrix.module` updated** to include the new module name
 - [ ] Build succeeds, tests pass
+
+### Deployment & Infrastructure (required before the module can run anywhere outside localhost)
+
+- [ ] **`.github/workflows/build.yml` `matrix.module`** — new module name added (PascalCase, must match host directory)
+- [ ] **`.github/workflows/deploy.yml`** — `deploy-{module-kebab}` job added (mirrors `deploy-sample-orders`, `needs: [setup, run-migrations]`, OIDC auth)
+- [ ] **`.github/workflows/deploy-module.yml`** — module added in three places: manual options list, "All" expansion (manual path), "All" expansion (workflow_run path)
+- [ ] **`terraform/sample-{module-kebab}/`** — directory copied from `sample-orders`, `service_name` / `dns_subdomain` / tags replaced, `event_subscriptions` set to actual integration events this module's handlers consume, `container_image` updated in all three tfvars
+- [ ] **`terraform/core/variables.tf` + `terraform/core/config/dev.tfvars`** — `ecr_repository_names` includes `modular-api-{module-lowercase}` (default in variables.tf and explicit override in dev.tfvars only — qua/prod reuse dev-created repos)
+- [ ] **`terraform/core-migration/migration-run/main.tf`** — third `dotnet ef database update` block added for the new `{Module}DbContext`

@@ -29,7 +29,7 @@ variable "create_ecr_repos" {
 variable "ecr_repository_names" {
   description = "Names of ECR repositories to create (only when create_ecr_repos = true)"
   type        = list(string)
-  default     = ["modular-api-sampleorders", "modular-api-samplesales"]
+  default     = ["modular-api-sampleorders", "modular-api-samplesales", "modular-api-sampleshipments"]
 }
 
 variable "tags" {

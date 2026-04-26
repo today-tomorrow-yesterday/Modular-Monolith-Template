@@ -11,6 +11,7 @@ on:
         options:
           - SampleOrders
           - SampleSales
+          - SampleShipments
           - All
       environment:
         description: 'Target environment (prod not available - auto-deploy only)'
@@ -26,7 +27,7 @@ on:
 
   # Auto-deploy after build workflow completes (ensures images exist)
   workflow_run:
-    workflows: ["Build Module Images"]
+    workflows: ["Build & Test"]
     types: [completed]
     branches: [development, main]
 
@@ -73,7 +74,7 @@ jobs:
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             # Manual trigger - dev (any branch) or qua (development only, validated above)
             if [ "${{ inputs.module }}" == "All" ]; then
-              echo 'modules=["SampleOrders","SampleSales"]' >> $GITHUB_OUTPUT
+              echo 'modules=["SampleOrders","SampleSales","SampleShipments"]' >> $GITHUB_OUTPUT
             else
               echo "modules=[\"${{ inputs.module }}\"]" >> $GITHUB_OUTPUT
             fi
@@ -93,7 +94,7 @@ jobs:
             BRANCH="${{ github.event.workflow_run.head_branch }}"
             SHA="${{ github.event.workflow_run.head_sha }}"
 
-            echo 'modules=["SampleOrders","SampleSales"]' >> $GITHUB_OUTPUT
+            echo 'modules=["SampleOrders","SampleSales","SampleShipments"]' >> $GITHUB_OUTPUT
             echo "image_tag=${SHA}" >> $GITHUB_OUTPUT
 
             if [ "$BRANCH" == "development" ]; then

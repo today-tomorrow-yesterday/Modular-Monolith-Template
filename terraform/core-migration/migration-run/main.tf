@@ -26,6 +26,12 @@ resource "null_resource" "run_migrations" {
         --startup-project src/Api/Host.SampleSales \
         --no-build \
         --context SampleDbContext
+
+      dotnet ef database update \
+        --project src/Modules/SampleShipments/Infrastructure \
+        --startup-project src/Api/Host.SampleShipments \
+        --no-build \
+        --context ShipmentsDbContext
     EOT
 
     environment = {

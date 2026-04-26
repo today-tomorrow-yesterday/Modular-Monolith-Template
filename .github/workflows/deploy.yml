@@ -349,3 +349,52 @@ jobs:
             -var="container_image=${{ steps.image.outputs.uri }}" \
             -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
             -auto-approve
+
+  # ============================================================
+  # 6c. Sample Shipments service (parallel with 6a, 6b)
+  # ============================================================
+  deploy-sample-shipments:
+    name: Deploy sample-shipments [${{ needs.setup.outputs.environment }}]
+    needs: [setup, run-migrations]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Resolve image URI
+        id: image
+        run: |
+          echo "uri=${{ env.ECR_REGISTRY }}/modular-api-sampleshipments:${{ needs.setup.outputs.image_sha }}" >> $GITHUB_OUTPUT
+
+      - name: Init
+        working-directory: terraform/sample-shipments
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=sample-shipments/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/sample-shipments
+        run: |
+          terraform apply \
+            -var-file="config/${{ env.ENV }}.tfvars" \
+            -var="container_image=${{ steps.image.outputs.uri }}" \
+            -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
+            -auto-approve
