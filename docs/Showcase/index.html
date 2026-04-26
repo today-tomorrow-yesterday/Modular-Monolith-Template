@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>.NET 10 Modular Monolith — uDig</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#070b17;
+  --surface:#0d1526;
+  --surface2:#131e33;
+  --rule:#1c2a45;
+  --text:#e4eaf5;
+  --muted:#4e6080;
+  --muted2:#7a93b8;
+
+  --t-primary:#3b82f6;
+  --t-mid:#0ea5e9;
+  --t-l:#93c5fd;
+  --t-glow:rgba(59,130,246,.22);
+  --t-glow2:rgba(14,165,233,.12);
+
+  --ai-primary:#7c3aed;
+  --ai-mid:#6d28d9;
+  --ai-l:#c4b5fd;
+  --ai-glow:rgba(124,58,237,.22);
+  --ai-glow2:rgba(109,40,217,.12);
+}
+
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:16px;
+  line-height:1.6;
+  overflow-x:hidden;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ── Noise overlay ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:9999;
+  opacity:.028;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px 200px;
+}
+
+/* ── Page layout ── */
+.page{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:48px 24px 36px;
+  gap:0;
+  position:relative;
+}
+
+/* ── Ambient background glows ── */
+.ambient{
+  position:fixed;
+  border-radius:50%;
+  filter:blur(120px);
+  pointer-events:none;
+  z-index:0;
+}
+.amb-left{
+  width:600px;height:600px;
+  background:var(--t-glow2);
+  left:-180px;top:50%;
+  transform:translateY(-50%);
+}
+.amb-right{
+  width:600px;height:600px;
+  background:var(--ai-glow2);
+  right:-180px;top:50%;
+  transform:translateY(-50%);
+}
+
+/* ── Header ── */
+header{
+  position:relative;z-index:1;
+  text-align:center;
+  margin-bottom:52px;
+  animation:fadeUp .6s ease both;
+}
+.logo{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:600;
+  color:var(--muted);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-bottom:20px;
+}
+.logo span{color:var(--muted2)}
+header h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(28px,4.5vw,46px);
+  font-weight:800;
+  letter-spacing:-.03em;
+  line-height:1.1;
+  color:var(--text);
+  margin-bottom:12px;
+}
+header h1 em{
+  font-style:normal;
+  background:linear-gradient(120deg,var(--t-l) 0%,var(--ai-l) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.sub{
+  font-size:15px;
+  color:var(--muted2);
+  max-width:420px;
+  margin:0 auto;
+  line-height:1.65;
+}
+
+/* ── Cards wrap ── */
+.cards-wrap{
+  position:relative;z-index:1;
+  display:flex;
+  align-items:stretch;
+  gap:0;
+}
+
+/* ── Card ── */
+.card{
+  display:flex;
+  flex-direction:column;
+  width:420px;
+  border-radius:20px;
+  border:1px solid var(--rule);
+  background:var(--surface);
+  text-decoration:none;
+  color:inherit;
+  position:relative;
+  overflow:hidden;
+  transition:transform .35s cubic-bezier(.22,1,.36,1),
+             box-shadow .35s ease,
+             border-color .35s ease,
+             opacity .25s ease;
+  cursor:pointer;
+}
+.card:first-child{
+  border-radius:20px 0 0 20px;
+  border-right:none;
+  animation:fadeUp .6s .12s ease both;
+}
+.card:last-child{
+  border-radius:0 20px 20px 0;
+  border-left:1px solid var(--rule);
+  animation:fadeUp .6s .22s ease both;
+}
+
+/* Hover lift + glow */
+.card-template:hover{
+  transform:translateY(-8px) scale(1.012);
+  border-color:rgba(59,130,246,.5);
+  box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 0 1px rgba(59,130,246,.2),0 0 80px -20px var(--t-glow);
+  z-index:2;
+}
+.card-ai:hover{
+  transform:translateY(-8px) scale(1.012);
+  border-color:rgba(124,58,237,.5);
+  box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 0 1px rgba(124,58,237,.2),0 0 80px -20px var(--ai-glow);
+  z-index:2;
+}
+
+/* Dim sibling on hover */
+.cards-wrap:has(.card-template:hover) .card-ai,
+.cards-wrap:has(.card-ai:hover) .card-template{
+  opacity:.45;
+  transform:scale(.98);
+}
+
+/* ── Card accent sweep ── */
+.card::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:220px;
+  pointer-events:none;
+  opacity:.55;
+  transition:opacity .35s ease;
+}
+.card:hover::before{opacity:.85}
+.card-template::before{
+  background:radial-gradient(ellipse at 50% -10%,var(--t-glow) 0%,transparent 70%);
+}
+.card-ai::before{
+  background:radial-gradient(ellipse at 50% -10%,var(--ai-glow) 0%,transparent 70%);
+}
+
+/* ── Card top bar ── */
+.card-bar{height:3px;width:100%;flex-shrink:0}
+.card-template .card-bar{background:linear-gradient(90deg,var(--t-primary),var(--t-mid))}
+.card-ai       .card-bar{background:linear-gradient(90deg,var(--ai-primary),var(--ai-mid))}
+
+/* ── Card background decoration ── */
+.card-deco{
+  position:absolute;
+  right:-30px;bottom:-20px;
+  opacity:.055;
+  pointer-events:none;
+  transition:opacity .35s ease;
+}
+.card:hover .card-deco{opacity:.1}
+
+/* ── Card inner content ── */
+.card-inner{
+  padding:32px 32px 36px;
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  position:relative;z-index:1;
+}
+.path-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10.5px;font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin-bottom:16px;
+}
+.card-template .path-label{color:var(--t-primary)}
+.card-ai       .path-label{color:var(--ai-primary)}
+
+.card-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(22px,2.8vw,30px);
+  font-weight:800;
+  letter-spacing:-.025em;
+  line-height:1.1;
+  margin-bottom:12px;
+  color:var(--text);
+}
+.card-desc{
+  font-size:14px;
+  color:var(--muted2);
+  line-height:1.65;
+  margin-bottom:28px;
+}
+
+/* ── Feature list ── */
+.card-features{
+  list-style:none;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  margin-bottom:auto;
+  padding-bottom:32px;
+}
+.card-features li{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  font-size:13px;
+  color:var(--muted2);
+  line-height:1.5;
+}
+.card-features li::before{
+  content:'';
+  width:5px;height:5px;
+  border-radius:50%;
+  flex-shrink:0;
+  margin-top:6px;
+}
+.card-template .card-features li::before{background:var(--t-primary)}
+.card-ai       .card-features li::before{background:var(--ai-primary)}
+.card-features li strong{
+  color:var(--text);
+  font-weight:600;
+}
+.card-features code{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.8em;
+  background:rgba(255,255,255,.07);
+  padding:1px 5px;
+  border-radius:3px;
+}
+
+/* ── Card CTA ── */
+.card-cta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 18px;
+  border-radius:12px;
+  font-size:13.5px;
+  font-weight:700;
+  transition:all .2s ease;
+  margin-top:0;
+}
+.card-template .card-cta{
+  background:rgba(59,130,246,.1);
+  border:1px solid rgba(59,130,246,.2);
+  color:var(--t-l);
+}
+.card-ai .card-cta{
+  background:rgba(124,58,237,.1);
+  border:1px solid rgba(124,58,237,.2);
+  color:var(--ai-l);
+}
+.card-template:hover .card-cta{
+  background:rgba(59,130,246,.18);
+  border-color:rgba(59,130,246,.4);
+}
+.card-ai:hover .card-cta{
+  background:rgba(124,58,237,.18);
+  border-color:rgba(124,58,237,.4);
+}
+.cta-arrow{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;height:28px;
+  border-radius:50%;
+  font-size:14px;
+  transition:transform .25s cubic-bezier(.22,1,.36,1);
+}
+.card-template .cta-arrow{background:rgba(59,130,246,.2)}
+.card-ai       .cta-arrow{background:rgba(124,58,246,.2)}
+.card:hover .cta-arrow{transform:translateX(4px)}
+
+/* ── Or divider ── */
+.or-divider{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:0 16px;
+  position:relative;
+  z-index:1;
+  flex-shrink:0;
+  animation:fadeUp .6s .18s ease both;
+}
+.or-divider::before,.or-divider::after{
+  content:'';
+  width:1px;
+  flex:1;
+  background:linear-gradient(to bottom,transparent,var(--rule),transparent);
+}
+.or-divider span{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  padding:14px 0;
+}
+
+/* ── Stat row ── */
+.stat-row{
+  position:relative;z-index:1;
+  display:flex;
+  align-items:center;
+  gap:28px;
+  margin-top:40px;
+  animation:fadeUp .6s .3s ease both;
+}
+.stat{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+}
+.stat-num{
+  font-family:'Syne',sans-serif;
+  font-size:22px;
+  font-weight:800;
+  color:var(--text);
+  letter-spacing:-.02em;
+  line-height:1;
+}
+.stat-label{
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  white-space:nowrap;
+}
+.stat-sep{
+  width:1px;height:30px;
+  background:var(--rule);
+}
+
+/* ── Footer ── */
+footer{
+  position:relative;z-index:1;
+  margin-top:44px;
+  text-align:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:.06em;
+  animation:fadeUp .6s .4s ease both;
+}
+
+/* ── Animation ── */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(22px)}
+  to{opacity:1;transform:none}
+}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .cards-wrap{flex-direction:column;align-items:center;gap:2px}
+  .card,.card:first-child,.card:last-child{
+    width:min(440px,100%);
+    border-radius:20px;
+    border:1px solid var(--rule);
+  }
+  .or-divider{flex-direction:row;padding:12px 0;width:min(440px,100%)}
+  .or-divider::before,.or-divider::after{width:auto;height:1px;flex:1}
+  .or-divider span{padding:0 14px}
+  .cards-wrap:has(.card-template:hover) .card-ai,
+  .cards-wrap:has(.card-ai:hover) .card-template{opacity:1;transform:none}
+}
+@media(max-width:520px){
+  .page{padding:36px 16px 28px}
+  header{margin-bottom:36px}
+  .card-inner{padding:24px 22px 28px}
+  .stat-row{gap:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Ambient glows -->
+<div class="ambient amb-left"></div>
+<div class="ambient amb-right"></div>
+
+<div class="page">
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo">uDig &nbsp;/&nbsp; <span>modular-template</span></div>
+    <h1>One clone.<br><em>Two stories.</em></h1>
+    <p class="sub">A .NET 10 modular monolith with production-grade architecture and a full Claude Code context layer. Pick the story that matters to you right now.</p>
+  </header>
+
+  <!-- ── Cards ── -->
+  <div class="cards-wrap">
+
+    <!-- Card: The Template -->
+    <a href="architecture.html" class="card card-template" data-card data-path="architecture.html" tabindex="0">
+      <div class="card-bar"></div>
+
+      <!-- Background decoration: architecture rings -->
+      <svg class="card-deco" width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="120" cy="120" r="115" stroke="#3b82f6" stroke-width="1"/>
+        <circle cx="120" cy="120" r="85"  stroke="#3b82f6" stroke-width="1"/>
+        <circle cx="120" cy="120" r="55"  stroke="#3b82f6" stroke-width="1"/>
+        <circle cx="120" cy="120" r="28"  stroke="#3b82f6" stroke-width="1.5" fill="rgba(59,130,246,.08)"/>
+      </svg>
+
+      <div class="card-inner">
+        <div class="path-label">path 01</div>
+        <h2 class="card-title">The Template</h2>
+        <p class="card-desc">The architecture, patterns, and conventions. Domain-driven design, Clean Architecture, and a module system built to keep teams out of each other's way.</p>
+        <ul class="card-features">
+          <li><strong>Modular monolith</strong> — bounded contexts that can't couple by design. Integration events only, outbox/inbox reliability built in.</li>
+          <li><strong>DDD aggregates</strong> — <code>sealed : SoftDeletableEntity</code>, private constructors, <code>Result&lt;T&gt;</code> factories, domain events via <code>Raise()</code>.</li>
+          <li><strong>5-interceptor EF pipeline</strong> — soft delete, audit trail, column encryption, cache write guard, outbox atomicity. One pipeline, always on.</li>
+          <li><strong>Architecture tests</strong> — 30+ dependency rules auto-applied to every module. Add a module, all tests apply. Zero test code changes.</li>
+        </ul>
+        <div class="card-cta">
+          <span>Explore the architecture</span>
+          <span class="cta-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- Divider -->
+    <div class="or-divider"><span>or</span></div>
+
+    <!-- Card: Template + AI -->
+    <a href="article-udig-ai-consistency.html" class="card card-ai" data-card data-path="article-udig-ai-consistency.html" tabindex="0">
+      <div class="card-bar"></div>
+
+      <!-- Background decoration: network/particle graph -->
+      <svg class="card-deco" width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="120" cy="80"  r="6" fill="#7c3aed" opacity=".9"/>
+        <circle cx="60"  cy="140" r="5" fill="#7c3aed" opacity=".7"/>
+        <circle cx="180" cy="140" r="5" fill="#7c3aed" opacity=".7"/>
+        <circle cx="90"  cy="200" r="4" fill="#7c3aed" opacity=".5"/>
+        <circle cx="155" cy="195" r="4" fill="#7c3aed" opacity=".5"/>
+        <circle cx="35"  cy="90"  r="3" fill="#7c3aed" opacity=".4"/>
+        <circle cx="205" cy="85"  r="3" fill="#7c3aed" opacity=".4"/>
+        <line x1="120" y1="80"  x2="60"  y2="140" stroke="#7c3aed" stroke-width=".8" opacity=".5"/>
+        <line x1="120" y1="80"  x2="180" y2="140" stroke="#7c3aed" stroke-width=".8" opacity=".5"/>
+        <line x1="60"  y1="140" x2="90"  y2="200" stroke="#7c3aed" stroke-width=".8" opacity=".4"/>
+        <line x1="180" y1="140" x2="155" y2="195" stroke="#7c3aed" stroke-width=".8" opacity=".4"/>
+        <line x1="60"  y1="140" x2="180" y2="140" stroke="#7c3aed" stroke-width=".8" opacity=".3"/>
+        <line x1="120" y1="80"  x2="35"  y2="90"  stroke="#7c3aed" stroke-width=".8" opacity=".25"/>
+        <line x1="120" y1="80"  x2="205" y2="85"  stroke="#7c3aed" stroke-width=".8" opacity=".25"/>
+        <line x1="90"  y1="200" x2="155" y2="195" stroke="#7c3aed" stroke-width=".8" opacity=".25"/>
+      </svg>
+
+      <div class="card-inner">
+        <div class="path-label">path 02</div>
+        <h2 class="card-title">Template + AI</h2>
+        <p class="card-desc">How this template makes Claude produce architecturally consistent code — every session, for every developer — without re-explaining conventions from scratch.</p>
+        <ul class="card-features">
+          <li><strong>27 skills</strong> — structured markdown files Claude loads before performing a task. Every decision the team made, encoded and versioned.</li>
+          <li><strong>8 workflow commands</strong> — <code>/new-module Billing</code> scaffolds a complete bounded context. <code>/verify</code> runs build, tests, and convention scan.</li>
+          <li><strong>15 Roslyn MCP tools</strong> — semantic code intelligence at 30–150 tokens per query vs. 500–2,000+ for file reads. Find callers, dead code, boundary violations.</li>
+          <li><strong>3 automation hooks</strong> — auto-format every file Claude writes, block destructive git commands, pre-commit anti-pattern scan on every staged diff.</li>
+        </ul>
+        <div class="card-cta">
+          <span>See the AI layer</span>
+          <span class="cta-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+  </div><!-- /cards-wrap -->
+
+  <!-- ── Stat row ── -->
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-num">27</span>
+      <span class="stat-label">Skills</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat">
+      <span class="stat-num">8</span>
+      <span class="stat-label">Commands</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat">
+      <span class="stat-num">15</span>
+      <span class="stat-label">MCP Tools</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat">
+      <span class="stat-num">.NET 10</span>
+      <span class="stat-label">Target</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat">
+      <span class="stat-num">2</span>
+      <span class="stat-label">Sample Modules</span>
+    </div>
+  </div>
+
+  <!-- ── Footer ── */-->
+  <footer>
+    .NET 10 &nbsp;·&nbsp; DDD &nbsp;·&nbsp; CQRS &nbsp;·&nbsp; Clean Architecture &nbsp;·&nbsp; Claude Code
+  </footer>
+
+</div><!-- /page -->
+
+<script>
+// ── View Transitions API navigation ──
+document.querySelectorAll('[data-card]').forEach(card => {
+  card.addEventListener('click', e => {
+    e.preventDefault();
+    const path = card.dataset.path;
+    if (!document.startViewTransition) {
+      window.location.href = path;
+      return;
+    }
+    document.startViewTransition(() => { window.location.href = path; });
+  });
+});
+
+// ── Keyboard navigation ──
+document.addEventListener('keydown', e => {
+  const cards = Array.from(document.querySelectorAll('[data-card]'));
+  const focused = document.activeElement;
+  const idx = cards.indexOf(focused);
+
+  if (e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey && idx >= 0)) {
+    if (idx >= 0) {
+      e.preventDefault();
+      cards[(idx + 1) % cards.length].focus();
+    }
+  } else if (e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey && idx >= 0)) {
+    if (idx >= 0) {
+      e.preventDefault();
+      cards[(idx - 1 + cards.length) % cards.length].focus();
+    }
+  } else if ((e.key === 'Enter' || e.key === ' ') && idx >= 0) {
+    e.preventDefault();
+    focused.click();
+  }
+});
+
+// Focus first card on load for keyboard users
+document.querySelector('[data-card]').focus({ preventScroll: true });
+</script>
+</body>
+</html>
