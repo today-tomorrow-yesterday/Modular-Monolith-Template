@@ -20,6 +20,7 @@
       --green-light: #f0fdf4;
       --red: #dc2626;
       --red-light: #fef2f2;
+      --amber: #d97706;
       --page-width: 780px;
     }
 
@@ -70,22 +71,11 @@
       color: #cdd6f4;
       overflow-x: auto;
     }
-    .folder-tree .dir { color: #89b4fa; }
+    .folder-tree .dir  { color: #89b4fa; }
     .folder-tree .file { color: #a6e3a1; }
     .folder-tree .comment { color: #6c7086; }
 
-    /* Full skill table */
-    .skill-table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; }
-    .skill-table thead tr { background: var(--ink); color: #fff; }
-    .skill-table thead th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-    .skill-table tbody tr { border-bottom: 1px solid var(--rule); }
-    .skill-table tbody tr:nth-child(even) { background: #f9fafb; }
-    .skill-table tbody td { padding: 12px 16px; vertical-align: top; }
-    .skill-table .td-name { font-family: 'Fira Code', 'Courier New', monospace; font-size: 13px; color: var(--accent); white-space: nowrap; font-weight: 500; }
-    .skill-table .td-layer { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-    .skill-table .td-desc { color: #374151; line-height: 1.55; }
-
-    /* Before/after narrative */
+    /* Before / after scenarios */
     .scenario { margin: 32px 0; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
     .scenario-header { background: #f9fafb; padding: 14px 20px; border-bottom: 1px solid var(--rule); }
     .scenario-header .scenario-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -95,9 +85,39 @@
     .scenario-col.before { border-right: 1px solid var(--rule); }
     .scenario-col-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
     .before .scenario-col-label { color: var(--red); }
-    .after .scenario-col-label { color: var(--green); }
+    .after  .scenario-col-label { color: var(--green); }
     .scenario-col p { font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 8px; }
     .scenario-col code { font-size: 0.85em; }
+
+    /* Automation layer cards */
+    .layer-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 28px 0; }
+    .layer-card { border: 1px solid var(--rule); border-radius: 10px; padding: 20px; }
+    .layer-card-icon { font-size: 22px; margin-bottom: 10px; }
+    .layer-card-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .layer-card-desc { font-size: 14px; color: #374151; line-height: 1.55; }
+    @media (max-width: 600px) { .layer-grid { grid-template-columns: 1fr; } }
+
+    /* Hook rows */
+    .hook-list { margin: 20px 0 28px; }
+    .hook-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+    .hook-row:last-child { border-bottom: none; }
+    .hook-badge { font-family: 'Fira Code', monospace; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
+    .hook-badge.claude  { background: var(--accent-light); color: var(--accent); }
+    .hook-badge.git     { background: #f0fdf4; color: var(--green); }
+    .hook-body { flex: 1; }
+    .hook-name  { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 3px; font-family: 'Fira Code', monospace; }
+    .hook-desc  { font-size: 14px; color: #374151; line-height: 1.55; }
+
+    /* Full skill table */
+    .skill-table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 15px; }
+    .skill-table thead tr { background: var(--ink); color: #fff; }
+    .skill-table thead th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    .skill-table tbody tr { border-bottom: 1px solid var(--rule); }
+    .skill-table tbody tr:nth-child(even) { background: #f9fafb; }
+    .skill-table tbody td { padding: 12px 16px; vertical-align: top; }
+    .skill-table .td-name  { font-family: 'Fira Code', 'Courier New', monospace; font-size: 13px; color: var(--accent); white-space: nowrap; font-weight: 500; }
+    .skill-table .td-layer { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .skill-table .td-desc  { color: #374151; line-height: 1.55; }
 
     /* Demo block */
     .demo-block { background: #f9fafb; border: 1px solid var(--rule); border-radius: 12px; padding: 28px 32px; margin: 28px 0; }
@@ -106,14 +126,14 @@
     .demo-step:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
     .step-cmd { font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 500; color: #fff; background: var(--accent); padding: 3px 11px; border-radius: 6px; white-space: nowrap; margin-top: 2px; }
     .step-body { flex: 1; }
-    .step-desc { font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 8px; }
+    .step-desc   { font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 8px; }
     .step-detail { font-size: 14px; color: var(--muted); line-height: 1.55; }
 
-    /* Pro tip / callout */
+    /* Callouts */
     .callout { background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 18px 22px; margin: 28px 0; font-size: 15px; color: #374151; line-height: 1.6; }
     .callout strong { color: var(--accent); }
 
-    .callout-warning { background: #fffbeb; border-left: 3px solid #d97706; border-radius: 0 8px 8px 0; padding: 18px 22px; margin: 28px 0; font-size: 15px; color: #374151; line-height: 1.6; }
+    .callout-warning { background: #fffbeb; border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0; padding: 18px 22px; margin: 28px 0; font-size: 15px; color: #374151; line-height: 1.6; }
     .callout-warning strong { color: #92400e; }
 
     /* Pull quote */
@@ -142,8 +162,7 @@
       h2 { font-size: 21px; }
       .lead { font-size: 16px; }
       .pullquote { font-size: 18px; }
-      .scenario-cols { grid-template-columns: 1fr 1fr; }
-      .folder-tree, .scenario-col, .checklist, .skill-table thead tr, .demo-block, .cta, .callout, .callout-warning { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .folder-tree, .scenario-col, .checklist, .skill-table thead tr, .demo-block, .cta, .callout, .callout-warning, .layer-card, .hook-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -156,12 +175,12 @@
     <div class="byline">Tre Hill</div>
     <div class="meta">
       <span>April 2026</span>
-      <span>8 min read</span>
+      <span>10 min read</span>
     </div>
   </header>
 
   <p class="lead">
-    Claude Code is a capable generalist. This is about making it a specialist — one that knows your architecture, your team's decisions, and the mistakes your reviewers have already caught. Not through prompt engineering or copy-pasted context, but through a structured setup that loads automatically and gets more accurate the longer a project runs.
+    Claude Code is a capable generalist. This is about making it a specialist — one that knows your architecture, your team's decisions, and the mistakes your reviewers have already caught. Not through prompt engineering or copy-pasted context, but through a structured setup that loads automatically, enforces standards without being asked, and gets more accurate the longer a project runs.
   </p>
 
   <!-- 1 -->
@@ -173,7 +192,7 @@
 
   <p>None of these are compiler errors. They are structural mistakes that surface in review — or occasionally don't, and drift into the codebase. The correction cycle is low-grade friction that, over time, adds up to something real: reviewers catching the same classes of errors repeatedly, developers re-explaining the same context at the start of sessions, and an AI that is technically helpful but architecturally inconsistent.</p>
 
-  <p>This is not a limitation of the model. It's a context delivery problem. And Claude Code already has a mechanism to solve it.</p>
+  <p>This is not a limitation of the model. It's a context delivery problem. And Claude Code already has the mechanisms to solve it.</p>
 
   <hr />
 
@@ -184,18 +203,25 @@
 
   <p>Think of it as onboarding documentation for a new team member — except it runs every single session, with perfect recall, and the team member never drifts from it. Whatever you put in that file, Claude knows before it does anything.</p>
 
+  <p>But <code>CLAUDE.md</code> is just the foundation. A fully configured project builds several layers on top of it:</p>
+
   <div class="folder-tree">
 <span class="dir">your-project/</span><br>
-├── <span class="file">CLAUDE.md</span>        <span class="comment"># Loaded automatically every session</span><br>
+├── <span class="file">CLAUDE.md</span>                <span class="comment"># Loaded automatically every session</span><br>
+├── <span class="file">AGENTS.md</span>                <span class="comment"># Intent routing — maps tasks to skills</span><br>
 ├── <span class="dir">.claude/</span><br>
-│&nbsp;&nbsp;&nbsp;└── <span class="dir">skills/</span>      <span class="comment"># Invocable skill files for specific tasks</span><br>
+│&nbsp;&nbsp;&nbsp;├── <span class="file">settings.json</span>        <span class="comment"># Claude Code hook configuration</span><br>
+│&nbsp;&nbsp;&nbsp;├── <span class="dir">skills/</span>              <span class="comment"># 27 invocable task-specific experts</span><br>
+│&nbsp;&nbsp;&nbsp;├── <span class="dir">commands/</span>            <span class="comment"># 8 workflow slash commands</span><br>
+│&nbsp;&nbsp;&nbsp;├── <span class="dir">hooks/</span>               <span class="comment"># Automation scripts (format, guard, lint)</span><br>
+│&nbsp;&nbsp;&nbsp;└── <span class="dir">knowledge/</span>           <span class="comment"># ADRs and reference documents</span><br>
 ├── <span class="dir">src/</span><br>
 └── <span class="dir">test/</span>
   </div>
 
-  <p>The community around Claude Code has already done significant work here. Projects like the <a href="https://codewithmukesh.com/resources/dotnet-claude-kit/" style="color: var(--accent);">dotnet-claude-kit</a> demonstrate how far this can go — 47 skills, 10 specialist agents, Roslyn-powered MCP tools. The ecosystem is active and growing fast.</p>
+  <p>The community around Claude Code has already done significant work here. Projects like the <a href="https://codewithmukesh.com/resources/dotnet-claude-kit/" style="color: var(--accent);">dotnet-claude-kit</a> demonstrate how far this can go — 47 skills, 10 specialist agents, Roslyn-powered MCP tools for semantic code intelligence. The ecosystem is active and growing fast.</p>
 
-  <p>What we focused on is a specific application of the same principle: applying <code>CLAUDE.md</code> and a skill system to a production .NET modular monolith template, where the conventions are ours, the mistakes are ones we've actually caught in review, and the output is measured against a known-good architecture rather than general best practices.</p>
+  <p>What we focused on is a specific application of the same principle: applying the full Claude Code toolset to a production .NET modular monolith, where the conventions are ours, the mistakes are ones we've actually caught in review, and the output is measured against a known-good architecture rather than general best practices.</p>
 
   <hr />
 
@@ -232,7 +258,7 @@
       <div class="scenario-col before">
         <div class="scenario-col-label">Without context</div>
         <p>Claude generates an integration event with a property named <code>Guid Id</code> or <code>int CustomerId</code> — reasonable guesses at what an identifier looks like on a cross-module contract.</p>
-        <p>Consumers deserialized this. Refactoring it later is a coordinated breaking change across module boundaries.</p>
+        <p>Consumers deserialize this. Refactoring it later is a coordinated breaking change across module boundaries.</p>
       </div>
       <div class="scenario-col after">
         <div class="scenario-col-label">With CLAUDE.md</div>
@@ -250,8 +276,8 @@
     <div class="scenario-cols">
       <div class="scenario-col before">
         <div class="scenario-col-label">Without context</div>
-        <p>A developer asks Claude to scaffold a cache entity — local read-copy of data owned by another module. Claude marks it <code>IAggregateRoot</code> because it looks like an entity that matters.</p>
-        <p>This is architecturally wrong. The module does not own this data. Domain events raised on it would imply ownership the module doesn't have.</p>
+        <p>A developer asks Claude to scaffold a cache entity — a local read-copy of data owned by another module. Claude marks it <code>IAggregateRoot</code> because it looks like an entity that matters.</p>
+        <p>This is architecturally wrong. The module does not own this data. Domain events raised on it would imply ownership it doesn't have.</p>
       </div>
       <div class="scenario-col after">
         <div class="scenario-col-label">With CLAUDE.md</div>
@@ -289,7 +315,7 @@
   <!-- 4 -->
   <h2>CLAUDE.md as a Linter</h2>
 
-  <p>A linter is a tool that checks code against a set of rules your team has agreed on. It runs automatically, catches the same error every time, and does not rely on anyone remembering to check. That is exactly what a well-written <code>CLAUDE.md</code> does — except it operates before the code is written rather than after.</p>
+  <p>A linter checks code against rules your team has agreed on. It runs automatically, catches the same error every time, and does not rely on anyone remembering to check. A well-written <code>CLAUDE.md</code> does the same thing — except it operates before code is written rather than after.</p>
 
   <p>The verification skill in our template takes this further. Before any commit, it runs a five-phase pipeline that includes a convention grep — literal text searches for patterns that are banned in this codebase:</p>
 
@@ -300,7 +326,7 @@
     <li><code>IAggregateRoot</code> on cache entities — flagged. These are <code>ICacheProjection</code>.</li>
   </ul>
 
-  <p>The combination of CLAUDE.md guidance at generation time and convention grep at commit time creates two checkpoints. The first prevents most mistakes from being written. The second catches anything that slipped through. What reaches review is structurally correct code — reviewed for domain logic rather than structural compliance.</p>
+  <p>The combination of CLAUDE.md guidance at generation time and convention scan at commit time creates two checkpoints. The first prevents most mistakes from being written. The second catches anything that slipped through. What reaches review is structurally correct code — reviewed for domain logic rather than structural compliance.</p>
 
   <hr />
 
@@ -309,56 +335,155 @@
 
   <p>CLAUDE.md handles project-wide conventions — the things that apply everywhere. Skills handle task-specific patterns — the things that only apply when you're doing a specific type of work.</p>
 
-  <p>A skill is a markdown file that lives in <code>.claude/skills/{skill-name}/SKILL.md</code>. When a developer types <code>/skill-name</code> in a Claude Code session, Claude reads that file before doing anything. It knows the rules for that task before it writes the first line.</p>
+  <p>A skill is a markdown file at <code>.claude/skills/{name}/SKILL.md</code>. When a developer types <code>/skill-name</code> in a Claude Code session, Claude reads that file before doing anything. It knows the exact rules for that task before it writes the first line.</p>
 
-  <div class="folder-tree">
-<span class="dir">.claude/</span><br>
-├── <span class="file">CLAUDE.md</span>                        <span class="comment"># Always loaded</span><br>
-└── <span class="dir">skills/</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">new-module/</span><span class="file">SKILL.md</span>          <span class="comment"># /new-module</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">domain-modeling/</span><span class="file">SKILL.md</span>     <span class="comment"># /domain-modeling</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">endpoint/</span><span class="file">SKILL.md</span>             <span class="comment"># /endpoint</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">integration-event/</span><span class="file">SKILL.md</span>   <span class="comment"># /integration-event</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">cross-module-cache/</span><span class="file">SKILL.md</span>  <span class="comment"># /cross-module-cache</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">ef-core-patterns/</span><span class="file">SKILL.md</span>    <span class="comment"># /ef-core-patterns</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">migration-workflow/</span><span class="file">SKILL.md</span>  <span class="comment"># /migration-workflow</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">error-handling/</span><span class="file">SKILL.md</span>      <span class="comment"># /error-handling</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">logging-observability/</span><span class="file">SKILL.md</span><span class="comment"> # /logging-observability</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">testing-integration/</span><span class="file">SKILL.md</span> <span class="comment"># /testing-integration</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">testing-event-flow/</span><span class="file">SKILL.md</span>  <span class="comment"># /testing-event-flow</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">code-review-checklist/</span><span class="file">SKILL.md</span><span class="comment"> # /code-review-checklist</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">verification/</span><span class="file">SKILL.md</span>        <span class="comment"># /verification</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">conventions/</span><span class="file">SKILL.md</span>         <span class="comment"># /conventions</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">module-architecture/</span><span class="file">SKILL.md</span> <span class="comment"># /module-architecture</span>
-  </div>
+  <p>The specificity is what matters. The <code>/code-review-checklist</code> skill does not say "follow SOLID principles." It lists the exact errors caught on this codebase in real review cycles — which base class to use for which entity type, which JSONB strategy is correct, what a remove event payload should contain, and why each rule exists. The <code>/ef-core-patterns</code> skill does not say "use EF Core correctly." It says never use <code>OwnsOne</code> or <code>ToJson</code> for JSONB columns — use <code>VersionedJsonConverter&lt;T&gt;</code> — and explains the reason.</p>
 
-  <p>The specificity is what matters. The <code>/code-review-checklist</code> skill does not say "follow SOLID principles." It lists the exact errors we have caught on this codebase in real review cycles — which base class to use for which entity type, which JSONB strategy is correct, what the remove event payload should contain, and why each rule exists. The <code>/ef-core-patterns</code> skill does not say "use EF Core correctly." It says never use <code>OwnsOne</code> or <code>ToJson</code> for JSONB columns — use <code>VersionedJsonConverter&lt;T&gt;</code> — and explains the reason.</p>
+  <p>General AI guidance produces generally correct output. Architecture-specific skills produce output that fits your codebase specifically. Our template ships with 27 skills covering the full development lifecycle:</p>
 
-  <p>General AI guidance produces generally correct output. Architecture-specific skills produce output that fits your codebase specifically.</p>
+  <table class="skill-table">
+    <thead>
+      <tr>
+        <th>Skill</th>
+        <th>Layer</th>
+        <th>What it encodes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="td-name">/new-module</td><td class="td-layer">Architecture</td><td class="td-desc">Complete module scaffold: five projects, DbContext, DI registration, background jobs, host wiring</td></tr>
+      <tr><td class="td-name">/module-architecture</td><td class="td-layer">Architecture</td><td class="td-desc">Layer dependencies, module boundaries, cross-module communication rules</td></tr>
+      <tr><td class="td-name">/domain-modeling</td><td class="td-layer">Domain</td><td class="td-desc">Aggregates, child entities, value objects, factory methods, domain events, Result patterns</td></tr>
+      <tr><td class="td-name">/integration-event</td><td class="td-layer">Domain</td><td class="td-desc">Cross-module event contracts, identifier naming, publish/subscribe patterns, inbox/outbox wiring</td></tr>
+      <tr><td class="td-name">/error-handling</td><td class="td-layer">Domain</td><td class="td-desc">Error code conventions, Result vs. exceptions, ExceptionHandlingPipelineBehavior behavior</td></tr>
+      <tr><td class="td-name">/soft-delete</td><td class="td-layer">Domain</td><td class="td-desc">DeletedAt column, global query filter, Dapper soft-delete gotcha</td></tr>
+      <tr><td class="td-name">/endpoint</td><td class="td-layer">Application</td><td class="td-desc">Minimal API patterns, required metadata, result matching, route conventions</td></tr>
+      <tr><td class="td-name">/caching</td><td class="td-layer">Application</td><td class="td-desc">ICacheService cache-aside pattern, key conventions, invalidation in command handlers</td></tr>
+      <tr><td class="td-name">/dapper-queries</td><td class="td-layer">Application</td><td class="td-desc">When to use Dapper vs. EF Core, IDbConnection registration, soft-delete manual filter</td></tr>
+      <tr><td class="td-name">/migration-workflow</td><td class="td-layer">Application</td><td class="td-desc">Safe add→review→confirm→apply workflow; destructive-change detection</td></tr>
+      <tr><td class="td-name">/outbox-inbox</td><td class="td-layer">Application</td><td class="td-desc">Reliable event publishing and deduplication via Quartz.NET</td></tr>
+      <tr><td class="td-name">/ef-core-patterns</td><td class="td-layer">Infrastructure</td><td class="td-desc">Entity configuration, JSONB converters, value objects, soft-delete filter, snake_case columns</td></tr>
+      <tr><td class="td-name">/cross-module-cache</td><td class="td-layer">Infrastructure</td><td class="td-desc">ICacheProjection pattern, cache tables, RefEntityId convention, event-driven sync</td></tr>
+      <tr><td class="td-name">/modern-csharp</td><td class="td-layer">Cross-cutting</td><td class="td-desc">C# 12–14 idioms: primary constructors, collection expressions, field keyword, record structs</td></tr>
+      <tr><td class="td-name">/resilience</td><td class="td-layer">Cross-cutting</td><td class="td-desc">Polly v8 decorator pattern, pipeline order, ResilientEventBusWrapper</td></tr>
+      <tr><td class="td-name">/authentication</td><td class="td-layer">Cross-cutting</td><td class="td-desc">JWT Bearer config, permission-based auth, PermissionService stub, claims reading</td></tr>
+      <tr><td class="td-name">/httpclient-factory</td><td class="td-layer">Cross-cutting</td><td class="td-desc">Typed clients, standard resilience handler, DelegatingHandler, Result error mapping</td></tr>
+      <tr><td class="td-name">/logging-observability</td><td class="td-layer">Cross-cutting</td><td class="td-desc">Structured log templates, OpenTelemetry, correlation IDs, what must never be logged</td></tr>
+      <tr><td class="td-name">/testing-integration</td><td class="td-layer">Testing</td><td class="td-desc">WebApplicationFactory setup, test data seeding, HTTP assertions, Respawn cleanup</td></tr>
+      <tr><td class="td-name">/testing-event-flow</td><td class="td-layer">Testing</td><td class="td-desc">End-to-end event chain tests across module boundaries</td></tr>
+      <tr><td class="td-name">/verification</td><td class="td-layer">Workflow</td><td class="td-desc">Five-phase pre-commit gate: build, domain tests, application tests, integration tests, convention grep</td></tr>
+      <tr><td class="td-name">/code-review-checklist</td><td class="td-layer">Workflow</td><td class="td-desc">Six-dimension review: correctness, security, performance, maintainability, testing, conventions</td></tr>
+      <tr><td class="td-name">/security-scan</td><td class="td-layer">Workflow</td><td class="td-desc">Six-layer audit: packages, secrets, OWASP, auth config, CORS, sensitive data</td></tr>
+      <tr><td class="td-name">/health-check</td><td class="td-layer">Workflow</td><td class="td-desc">Eight-dimension graded report card using Roslyn MCP tools</td></tr>
+      <tr><td class="td-name">/session-management</td><td class="td-layer">Workflow</td><td class="td-desc">Session start/end protocols, handoff document format, cross-session continuity</td></tr>
+      <tr><td class="td-name">/autonomous-loops</td><td class="td-layer">Workflow</td><td class="td-desc">Bounded build-fix loops with progress detection and regression exits</td></tr>
+      <tr><td class="td-name">/conventions</td><td class="td-layer">Workflow</td><td class="td-desc">Full convention checklist — the authoritative reference for project-specific patterns</td></tr>
+    </tbody>
+  </table>
 
   <hr />
 
-  <!-- 6 — Demo -->
+  <!-- 6 — Commands, hooks, knowledge -->
+  <h2>Commands, Hooks, and Knowledge</h2>
+
+  <p>Skills are the expertise layer. The three layers beneath them are the automation layer — the infrastructure that runs without being asked.</p>
+
+  <div class="layer-grid">
+    <div class="layer-card">
+      <div class="layer-card-icon">⌨️</div>
+      <div class="layer-card-title">Commands</div>
+      <div class="layer-card-desc">Slash shortcuts for entire workflows. <code>/verify</code> replaces "run build, then tests, then check conventions." One word, complete workflow.</div>
+    </div>
+    <div class="layer-card">
+      <div class="layer-card-icon">⚙️</div>
+      <div class="layer-card-title">Hooks</div>
+      <div class="layer-card-desc">Scripts that fire automatically on every tool call. Auto-format after every edit. Block dangerous git commands before they run.</div>
+    </div>
+    <div class="layer-card">
+      <div class="layer-card-icon">📚</div>
+      <div class="layer-card-title">Knowledge</div>
+      <div class="layer-card-desc">ADRs and reference documents Claude loads on demand. Your architectural decisions stop living in a wiki no one reads.</div>
+    </div>
+  </div>
+
+  <h3>Commands — One Word, Complete Workflow</h3>
+
+  <p>Commands replace the multi-step explanations that happen at the start of every common task. Each <code>.md</code> file in <code>.claude/commands/</code> defines a full workflow — what to run, in what order, and how to handle failures. The template ships with eight:</p>
+
+  <ul>
+    <li><strong><code>/verify</code></strong> — Full quality gate before a PR: <code>dotnet build</code>, test suite, convention scan. Reports pass/fail.</li>
+    <li><strong><code>/build-fix</code></strong> — Bounded autonomous fix loop (max 5 iterations). Categorizes errors by type, applies fixes, exits on no-progress or regression.</li>
+    <li><strong><code>/new-module [Name]</code></strong> — Scaffolds the complete module structure from Domain to tests. One command replaces hours of setup.</li>
+    <li><strong><code>/migration [Name]</code></strong> — Add → review SQL for destructive changes → confirm → apply. Never applies a migration Claude hasn't reviewed with you first.</li>
+    <li><strong><code>/security-scan</code></strong> — All six audit layers in sequence. Produces a severity-rated findings list.</li>
+    <li><strong><code>/health-check</code></strong> — Eight-dimension graded report card. Useful before a release or when inheriting a codebase.</li>
+    <li><strong><code>/wrap-up</code></strong> — End-of-session handoff: summarizes work, captures in-progress decisions, writes <code>.claude/handoff.md</code>.</li>
+    <li><strong><code>/session-start</code></strong> — Reads the handoff, shows recent commits, summarizes where the team left off.</li>
+  </ul>
+
+  <h3>Hooks — Safety That Runs Without Being Asked</h3>
+
+  <p>Hooks are the most underappreciated layer. They fire automatically — there is nothing to invoke, nothing to remember. There are two kinds.</p>
+
+  <p><strong>Claude Code hooks</strong> are configured in <code>.claude/settings.json</code> and fire on every matching tool call:</p>
+
+  <div class="hook-list">
+    <div class="hook-row">
+      <span class="hook-badge claude">Claude Code</span>
+      <div class="hook-body">
+        <div class="hook-name">post-edit-format.sh</div>
+        <div class="hook-desc">Fires after every Edit or Write tool call to a <code>.cs</code> file. Locates the nearest project file and runs <code>dotnet format --include &lt;file&gt;</code>. Claude's generated code is always formatted before you see it — no manual format step before committing.</div>
+      </div>
+    </div>
+    <div class="hook-row">
+      <span class="hook-badge claude">Claude Code</span>
+      <div class="hook-body">
+        <div class="hook-name">pre-bash-guard.sh</div>
+        <div class="hook-desc">Fires before every Bash tool call. Blocks <code>git push --force</code>, <code>git reset --hard</code>, <code>git clean -f</code>, and <code>rm -rf</code> outside of safe directories. Claude must get explicit user confirmation before those commands run. The difference between "Claude made a mistake" and "Claude made an irreversible mistake."</div>
+      </div>
+    </div>
+  </div>
+
+  <p><strong>Git hooks</strong> run during <code>git commit</code> — for every developer, not just Claude:</p>
+
+  <div class="hook-list">
+    <div class="hook-row">
+      <span class="hook-badge git">Git</span>
+      <div class="hook-body">
+        <div class="hook-name">pre-commit-antipattern.sh</div>
+        <div class="hook-desc">Scans staged <code>.cs</code> diffs and blocks commits containing <code>DateTime.Now</code>, <code>Guid.NewGuid()</code>, <code>async void</code>, sync-over-async (<code>.Result</code>/<code>.Wait()</code>), or <code>new HttpClient()</code>. Only checks lines added in the current diff — never flags existing code. Installed once per working copy.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Knowledge Documents — ADRs Claude Actually Reads</h3>
+
+  <p>Most teams write Architecture Decision Records into a Confluence page nobody consults. This template puts them in <code>.claude/knowledge/</code>, where Claude loads them when the topic comes up. When you ask "should I use EF Core or Dapper for this query?" — Claude doesn't guess. It loads the ADR and gives you the answer your team already decided: EF Core for simple reads and all writes, Dapper for CTEs, window functions, and cross-module joins. And it knows the gotcha: Dapper bypasses global query filters, so <code>AND deleted_at IS NULL</code> must be added manually to every Dapper query on a soft-deleted table.</p>
+
+  <p>Your architectural decisions stop living in someone's head and start being enforced by the tool that generates your code.</p>
+
+  <hr />
+
+  <!-- 7 — Demo -->
   <h2>What a Session Looks Like</h2>
 
-  <p>A new billing module — invoices, line items, status transitions, cross-module events. Without any AI guidance, this is hours of setup: creating projects, wiring references, scaffolding background jobs, configuring DI, writing the first domain classes. With the skills in place, the session looks like this:</p>
+  <p>A new billing module — invoices, line items, status transitions, cross-module events. Without any AI guidance, this is hours of setup: creating projects, wiring references, scaffolding background jobs, configuring DI, writing the first domain classes. With everything in place, the session looks like this:</p>
 
   <div class="demo-block">
     <div class="demo-label">Session walkthrough — adding a complete billing module</div>
 
     <div class="demo-step">
-      <span class="step-cmd">/new-module</span>
+      <span class="step-cmd">/new-module Billing</span>
       <div class="step-body">
-        <div class="step-desc">Three questions: module name, schema name, first aggregate. Then Claude generates the complete bounded context.</div>
-        <div class="step-detail">Output: five projects (Domain, Application, IntegrationEvents, Infrastructure, Presentation) with correct references; ProcessOutboxJob, ProcessInboxJob, and ProcessSqsJob background job classes; BillingDbContext extending the right base; BillingModule registration class with outbox, inbox, and SQS options wired; all dotnet sln add commands. The module structure is correct and consistent before a single domain class exists.</div>
+        <div class="step-desc">Claude scaffolds the entire bounded context from a single command.</div>
+        <div class="step-detail">Output: five projects (Domain, Application, IntegrationEvents, Infrastructure, Presentation) with correct references; ProcessOutboxJob, ProcessInboxJob background job classes; BillingDbContext extending the right base; BillingModule registration with outbox and inbox wired; all <code>dotnet sln add</code> commands run. The module structure is correct and consistent before a single domain class exists. The post-edit-format hook formats every file as Claude writes it.</div>
       </div>
     </div>
 
     <div class="demo-step">
       <span class="step-cmd">/domain-modeling</span>
       <div class="step-body">
-        <div class="step-desc">Adds the Invoice aggregate root with the correct classification, factory method, and behavioral methods.</div>
-        <div class="step-detail">Output uses: <code>SoftDeletableEntity, IAggregateRoot</code> as the base. <code>Guid.CreateVersion7()</code> for the ID. <code>static Result&lt;Invoice&gt; Create(...)</code> factory with validation. <code>Raise(new InvoiceCreatedDomainEvent())</code> in the factory. Behavioral methods returning <code>Result</code> rather than throwing. <code>IReadOnlyCollection&lt;InvoiceLine&gt;</code> for child collections. <code>InvoiceErrors</code> with correct error code format.</div>
+        <div class="step-desc">Adds the Invoice aggregate root with correct classification, factory method, and behavioral methods.</div>
+        <div class="step-detail">Output uses: <code>SoftDeletableEntity, IAggregateRoot</code> as the base. <code>Guid.CreateVersion7()</code> for the ID. <code>static Result&lt;Invoice&gt; Create(...)</code> factory with validation returning <code>Result.Failure</code> — never throwing. <code>Raise(new InvoiceCreatedDomainEvent())</code> in the factory. Behavioral methods returning <code>Result</code>. <code>IReadOnlyCollection&lt;InvoiceLine&gt;</code> for child collections. <code>InvoiceErrors</code> with correct error code format.</div>
       </div>
     </div>
 
@@ -366,28 +491,28 @@
       <span class="step-cmd">/integration-event</span>
       <div class="step-body">
         <div class="step-desc">Wires the cross-module contract for notifying downstream systems.</div>
-        <div class="step-detail">Output uses: <code>Guid InvoiceId</code> as the identifier — not <code>int</code>, not <code>Id</code>, not <code>InvoiceRef</code>. <code>[EventDetailType("mt.billing.invoiceCreated")]</code> with correct naming. A lean remove event carrying only the Guid. A domain event handler that loads the entity before publishing, using <code>Guid.CreateVersion7()</code> for the event ID.</div>
+        <div class="step-detail">Output uses: <code>Guid InvoiceId</code> as the identifier — not <code>int</code>, not <code>Id</code> alone. A lean remove event carrying only the Guid. A domain event handler that loads the entity before publishing, using <code>Guid.CreateVersion7()</code> for the event ID. The contract is correct from the first generated line.</div>
       </div>
     </div>
 
     <div class="demo-step">
-      <span class="step-cmd">/verification</span>
+      <span class="step-cmd">/verify</span>
       <div class="step-body">
-        <div class="step-desc">Five-phase pipeline runs before anything reaches review.</div>
-        <div class="step-detail">Phases: <code>dotnet build</code> (zero errors), domain unit tests, application unit tests, integration tests if available, convention grep for <code>Guid.NewGuid()</code>, braceless conditionals, missing <code>.WithName()</code>, and incorrect entity base classes. Issues surface here, not in a pull request.</div>
+        <div class="step-desc">Full quality gate runs before anything reaches review.</div>
+        <div class="step-detail">Phases: <code>dotnet build</code> (zero errors), domain unit tests, application unit tests, integration tests, convention grep for <code>Guid.NewGuid()</code>, braceless conditionals, missing <code>.WithName()</code>, and incorrect entity base classes. If anything fails, it surfaces here — not in a pull request.</div>
       </div>
     </div>
   </div>
 
-  <p>What does not happen in this session is as important as what does. No time spent explaining the project structure. No corrections for wrong base classes. No reminder about the GUID strategy. No Swagger issue discovered after a merge. The entire session is spent on the domain — the only part that genuinely requires judgment on this project.</p>
+  <p>What does not happen in this session is as important as what does. No time spent explaining the project structure. No corrections for wrong base classes. No reminder about the GUID strategy. No Swagger issue discovered after a merge. No formatting cleanup before committing. The entire session is spent on the domain — the only part that genuinely requires judgment.</p>
 
   <div class="pullquote">
-    Without a configured CLAUDE.md, Claude generates correct .NET code. With one, it generates your .NET code.
+    Without a configured setup, Claude generates correct .NET code. With one, it generates <em>your</em> .NET code — and enforces it automatically.
   </div>
 
   <hr />
 
-  <!-- 7 -->
+  <!-- 8 -->
   <h2>The System Compounds Over Time</h2>
 
   <p>Most project documentation degrades. It describes how the system worked when it was written, and drifts further from reality with every undocumented change. Skills work in the opposite direction.</p>
@@ -400,7 +525,7 @@
 
   <hr />
 
-  <!-- 8 -->
+  <!-- 9 -->
   <h2>What Goes in CLAUDE.md</h2>
 
   <p>Based on what we've learned applying this to a real architecture, here's what actually earns its place in a CLAUDE.md file — and what doesn't.</p>
@@ -412,14 +537,15 @@
     <li><strong>Layer dependency rules</strong> — what can reference what, and what cross-module communication is allowed to look like</li>
     <li><strong>Banned patterns</strong> — specific calls or constructs that are wrong in your codebase, with a brief note on why</li>
     <li><strong>Critical requirements</strong> — things that fail silently if omitted (Swagger metadata, EF value converters, required modifiers)</li>
+    <li><strong>Git workflow conventions</strong> — commit prefix standards (<code>feat:</code>, <code>fix:</code>, <code>refactor:</code>), branch naming, PR requirements</li>
     <li><strong>A skills reference table</strong> — so Claude knows what skill to invoke for what task</li>
   </ul>
 
   <p><strong>Leave out:</strong></p>
   <ul>
     <li>General software engineering principles — Claude already knows SOLID and clean architecture</li>
-    <li>Everything in the skills files — CLAUDE.md is a quick-load anchor, not an exhaustive reference</li>
-    <li>Content that belongs in code comments or ADRs — CLAUDE.md is for behavioral constraints, not history</li>
+    <li>Detail that belongs in a skill file — CLAUDE.md is a quick-load anchor, not an exhaustive reference</li>
+    <li>Content that belongs in code comments or ADRs — put ADRs in <code>.claude/knowledge/</code> where Claude will actually load them</li>
   </ul>
 
   <div class="callout-warning">
@@ -428,10 +554,10 @@
 
   <hr />
 
-  <!-- 9 -->
+  <!-- 10 -->
   <h2>Applying This to Your Own Project</h2>
 
-  <p>You do not need a pre-built template to start. If you have an existing architecture with established conventions, you can begin building a CLAUDE.md today. Start with the things that come up most often in review — the structural comments that repeat, the patterns that the team has agreed on but aren't enforced by the compiler. Those are the highest-value items to encode first.</p>
+  <p>You do not need a pre-built template to start. If you have an existing architecture with established conventions, you can begin building a CLAUDE.md today. Start with the things that come up most often in review — the structural comments that repeat, the patterns the team has agreed on but aren't enforced by the compiler. Those are the highest-value items to encode first.</p>
 
   <div class="checklist">
     <h3>CLAUDE.md starting checklist</h3>
@@ -442,18 +568,20 @@
       <li>At least one "always required, never enforced by compiler" rule</li>
       <li>At least one banned pattern with a reason</li>
       <li>A skills folder with one skill for your most common task</li>
+      <li>One command that replaces a multi-step workflow you run repeatedly</li>
+      <li>The pre-commit anti-pattern hook installed in your working copy</li>
     </ul>
   </div>
 
-  <p>If you're starting a new project and want the architecture decisions already made, our .NET modular monolith template includes all of this pre-configured — 15 skills covering the full development lifecycle, a CLAUDE.md that anchors every session, and two working sample modules demonstrating every pattern. It's designed to be adapted, not just copied.</p>
+  <p>If you're starting a new project and want the architecture decisions already made, our .NET modular monolith template includes all of this pre-configured — 27 skills covering the full development lifecycle, 8 workflow commands, a three-hook automation layer, five knowledge documents encoding the key ADRs, and two working sample modules demonstrating every pattern. It's designed to be adapted, not just copied.</p>
 
-  <p>Either way, the principle is the same: the teams getting consistent, useful output from AI-assisted development are not necessarily using better models. They are the ones who have solved the context problem — who have given Claude accurate, project-specific information before it produces anything.</p>
+  <p>Either way, the principle is the same: the teams getting consistent, useful output from AI-assisted development are not necessarily using better models. They are the ones who have solved the context problem — who have given Claude accurate, project-specific information before it produces anything, and automated the enforcement so no one has to remember the rules.</p>
 
   <p>That investment takes an afternoon to start and compounds for the life of the project.</p>
 
   <div class="cta">
     <h3>Explore the Template</h3>
-    <p>The full architecture, all 15 skills, the CLAUDE.md, and working sample modules are available on GitHub.</p>
+    <p>The full architecture, 27 skills, all commands and hooks, the CLAUDE.md, and two working sample modules are available on GitHub.</p>
     <a href="GITHUB_URL_NEEDED">View on GitHub →</a>
   </div>
 

@@ -1,5 +1,5 @@
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 

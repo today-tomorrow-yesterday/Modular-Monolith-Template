@@ -61,10 +61,10 @@ resource "aws_rds_cluster" "this" {
   preferred_maintenance_window = "sun:04:00-sun:05:00"
 
   deletion_protection       = var.deletion_protection
-  skip_final_snapshot       = var.environment != "pro"
-  final_snapshot_identifier = var.environment == "pro" ? "${local.cluster_id}-final" : null
+  skip_final_snapshot       = var.environment != "prod"
+  final_snapshot_identifier = var.environment == "prod" ? "${local.cluster_id}-final" : null
 
-  apply_immediately = var.environment != "pro"
+  apply_immediately = var.environment != "prod"
 
   tags = local.tags
 }
@@ -79,7 +79,7 @@ resource "aws_rds_cluster_instance" "writer" {
   publicly_accessible  = false
   db_subnet_group_name = aws_db_subnet_group.this.name
 
-  performance_insights_enabled = var.environment == "pro"
+  performance_insights_enabled = var.environment == "prod"
 
   tags = merge(local.tags, { Role = "writer" })
 }

@@ -2,6 +2,15 @@ locals {
   name_prefix = "${var.service_name}-${var.environment}"
 }
 
+# --- CloudWatch Log Group ---
+
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/ecs/${local.name_prefix}"
+  retention_in_days = var.log_retention_days
+
+  tags = var.tags
+}
+
 # --- Security Groups ---
 
 resource "aws_security_group" "alb" {
@@ -95,7 +104,7 @@ module "target_group" {
     unhealthy_threshold = 3
     timeout             = 5
     interval            = 30
-    matcher             = "200-299"
+    matcher             = "200-399"
   }
 
   tags = var.tags
@@ -162,7 +171,7 @@ module "container_definition" {
   logConfiguration = {
     logDriver = "awslogs"
     options = {
-      "awslogs-group"         = var.log_group_name
+      "awslogs-group"         = aws_cloudwatch_log_group.this.name
       "awslogs-region"        = data.aws_region.current.name
       "awslogs-stream-prefix" = var.service_name
     }
@@ -197,7 +206,8 @@ module "ecs_service" {
   task_definition = module.ecs_task.arn
   desired_count   = var.desired_count
 
-  launch_type = "FARGATE"
+  launch_type            = "FARGATE"
+  enable_execute_command = var.enable_execute_command
 
   network_configuration = {
     subnets          = data.aws_subnets.private.ids
@@ -219,6 +229,8 @@ module "ecs_service" {
 # --- Route53 Record ---
 
 resource "aws_route53_record" "this" {
+  count = var.create_route53_record ? 1 : 0
+
   zone_id = data.aws_route53_zone.this.zone_id
   name    = "${var.dns_subdomain}.${trimsuffix(var.hosted_zone_name, ".")}"
   type    = "A"

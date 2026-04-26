@@ -6,7 +6,7 @@ variable "service_name" {
 }
 
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 
@@ -38,6 +38,12 @@ variable "hosted_zone_name" {
 variable "dns_subdomain" {
   description = "Subdomain for the Route53 A record (e.g. sample-orders-dev)"
   type        = string
+}
+
+variable "create_route53_record" {
+  description = "Whether to create a Route53 DNS record pointing to the ALB"
+  type        = bool
+  default     = true
 }
 
 # --- ECS Cluster ---
@@ -84,9 +90,16 @@ variable "health_check_path" {
   default     = "/health"
 }
 
-variable "log_group_name" {
-  description = "CloudWatch log group name for container logs"
-  type        = string
+variable "log_retention_days" {
+  description = "CloudWatch log group retention period in days"
+  type        = number
+  default     = 30
+}
+
+variable "enable_execute_command" {
+  description = "Whether to enable ECS Exec for interactive debugging"
+  type        = bool
+  default     = false
 }
 
 variable "container_environment" {

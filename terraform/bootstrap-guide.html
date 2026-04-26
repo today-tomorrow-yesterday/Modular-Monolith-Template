@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terraform Bootstrap Guide — Modular Monolith Template</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:       #1a56db;
+      --brand-dark:  #1e429f;
+      --brand-light: #ebf0ff;
+      --accent:      #0e9f6e;
+      --accent-bg:   #e8f9f1;
+      --warn:        #c27803;
+      --warn-bg:     #fdf6e3;
+      --danger:      #c81e1e;
+      --danger-bg:   #fdf2f2;
+      --gray-50:     #f9fafb;
+      --gray-100:    #f3f4f6;
+      --gray-200:    #e5e7eb;
+      --gray-300:    #d1d5db;
+      --gray-500:    #6b7280;
+      --gray-700:    #374151;
+      --gray-900:    #111827;
+      --text:        #1f2937;
+      --radius:      6px;
+    }
+
+    html { font-size: 10.5pt; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: #fff;
+      line-height: 1.6;
+    }
+
+    /* ── Print Setup ──────────────────────────────────────────────────── */
+    @media print {
+      html { font-size: 9.5pt; }
+      body { background: #fff; }
+      .page-break { page-break-before: always; }
+      .no-break { page-break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+      .cover { page-break-after: always; }
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────────── */
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 40px;
+    }
+
+    /* ── Cover ────────────────────────────────────────────────────────── */
+    .cover {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 60%, #1a56db 100%);
+      color: #fff;
+      padding: 80px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 480px; height: 480px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+    .cover::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .cover-tag {
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 24px;
+    }
+
+    .cover-title {
+      font-size: 34pt;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #fff;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .cover-subtitle {
+      font-size: 14pt;
+      color: rgba(255,255,255,0.72);
+      font-weight: 400;
+      max-width: 540px;
+      line-height: 1.5;
+      margin-bottom: 48px;
+    }
+
+    .cover-meta {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .cover-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cover-meta-label {
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+    }
+
+    .cover-meta-value {
+      font-size: 10pt;
+      color: rgba(255,255,255,0.9);
+      font-weight: 500;
+    }
+
+    .cover-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      font-size: 8.5pt;
+      color: rgba(255,255,255,0.8);
+      border: 1px solid rgba(255,255,255,0.18);
+      margin-bottom: 32px;
+    }
+
+    /* ── Section Headers ──────────────────────────────────────────────── */
+    .section {
+      padding: 48px 0 24px;
+    }
+
+    .section-label {
+      font-size: 7.5pt;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brand);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 22pt;
+      font-weight: 800;
+      color: var(--gray-900);
+      line-height: 1.15;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: 16pt;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 10px;
+      margin-top: 36px;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      margin-top: 24px;
+    }
+
+    h4 {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+      margin-top: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    p {
+      margin-bottom: 12px;
+      color: var(--gray-700);
+    }
+
+    /* ── Divider ──────────────────────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--gray-200);
+      margin: 0;
+    }
+
+    /* ── Chapter Header Bar ───────────────────────────────────────────── */
+    .chapter-bar {
+      background: var(--gray-900);
+      color: #fff;
+      padding: 18px 40px;
+      margin: 0 -40px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .chapter-num {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chapter-title {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .chapter-desc {
+      font-size: 9pt;
+      color: rgba(255,255,255,0.55);
+      margin-left: auto;
+      text-align: right;
+    }
+
+    /* ── Cards ────────────────────────────────────────────────────────── */
+    .card {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-icon {
+      font-size: 18pt;
+      margin-bottom: 8px;
+    }
+
+    .card h3 { margin-top: 0; font-size: 10.5pt; }
+    .card p  { font-size: 9pt; margin-bottom: 0; color: var(--gray-500); }
+
+    /* ── Callouts ─────────────────────────────────────────────────────── */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .callout-icon { font-size: 14pt; flex-shrink: 0; margin-top: 1px; }
+
+    .callout-body { font-size: 9.5pt; line-height: 1.55; color: var(--gray-700); }
+    .callout-body strong { font-weight: 700; }
+    .callout-title { font-weight: 700; margin-bottom: 4px; }
+
+    .callout-info    { background: var(--brand-light); border-left: 3px solid var(--brand); }
+    .callout-success { background: var(--accent-bg);   border-left: 3px solid var(--accent); }
+    .callout-warn    { background: var(--warn-bg);     border-left: 3px solid var(--warn); }
+    .callout-danger  { background: var(--danger-bg);   border-left: 3px solid var(--danger); }
+
+    /* ── Tables ───────────────────────────────────────────────────────── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9pt;
+      margin-bottom: 20px;
+    }
+
+    thead th {
+      background: var(--gray-900);
+      color: #fff;
+      font-weight: 700;
+      padding: 9px 14px;
+      text-align: left;
+      font-size: 8.5pt;
+      letter-spacing: 0.04em;
+    }
+
+    thead th:first-child { border-radius: 4px 0 0 0; }
+    thead th:last-child  { border-radius: 0 4px 0 0; }
+
+    tbody tr:nth-child(odd)  { background: var(--gray-50); }
+    tbody tr:nth-child(even) { background: #fff; }
+    tbody tr:hover           { background: var(--brand-light); }
+
+    td {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--gray-200);
+      vertical-align: top;
+    }
+
+    td:first-child { font-weight: 600; color: var(--gray-900); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 7.5pt;
+      font-weight: 700;
+    }
+
+    .badge-required { background: #fee2e2; color: #991b1b; }
+    .badge-optional { background: var(--gray-100); color: var(--gray-500); }
+    .badge-auto     { background: #dcfce7; color: #166534; }
+    .badge-dev      { background: #dbeafe; color: #1e40af; }
+    .badge-qua      { background: #fef3c7; color: #92400e; }
+    .badge-prod     { background: #fce7f3; color: #9d174d; }
+
+    /* ── Steps ────────────────────────────────────────────────────────── */
+    .step-list { list-style: none; counter-reset: step; margin-bottom: 20px; }
+
+    .step-list li {
+      counter-increment: step;
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-size: 10pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step-content h3 { margin-top: 0; font-size: 10.5pt; }
+    .step-content p  { font-size: 9.5pt; color: var(--gray-500); margin-bottom: 0; }
+
+    /* ── Code ─────────────────────────────────────────────────────────── */
+    code {
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Menlo, monospace;
+      font-size: 8.5pt;
+      background: var(--gray-100);
+      color: var(--brand-dark);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    pre {
+      background: var(--gray-900);
+      color: #e5e7eb;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Menlo, monospace;
+      font-size: 8.5pt;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+
+    pre .c  { color: #6b7280; font-style: italic; }
+    pre .k  { color: #93c5fd; }
+    pre .s  { color: #86efac; }
+    pre .v  { color: #fca5a5; }
+
+    /* ── Pipeline Flow ────────────────────────────────────────────────── */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .pipeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      bottom: 20px;
+      width: 2px;
+      background: var(--gray-200);
+    }
+
+    .pipeline-step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 12px 0;
+      position: relative;
+    }
+
+    .pipeline-dot {
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 10pt;
+      color: #fff;
+      z-index: 1;
+    }
+
+    .dot-local  { background: var(--warn); }
+    .dot-auto   { background: var(--accent); }
+    .dot-human  { background: var(--danger); }
+    .dot-deploy { background: var(--brand); }
+
+    .pipeline-content { flex: 1; padding-top: 8px; }
+    .pipeline-content h3 { margin-top: 0; font-size: 10pt; }
+    .pipeline-content p  { font-size: 9pt; color: var(--gray-500); margin: 0; }
+    .pipeline-tag {
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-left: 8px;
+    }
+    .tag-local  { background: var(--warn-bg);   color: var(--warn); }
+    .tag-auto   { background: var(--accent-bg);  color: var(--accent); }
+    .tag-human  { background: var(--danger-bg);  color: var(--danger); }
+    .tag-deploy { background: var(--brand-light); color: var(--brand-dark); }
+
+    /* ── Environment Columns ──────────────────────────────────────────── */
+    .env-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .env-card {
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid;
+    }
+
+    .env-dev  { background: #eff6ff; border-color: #93c5fd; }
+    .env-qua  { background: #fffbeb; border-color: #fcd34d; }
+    .env-prod { background: #fff1f2; border-color: #fca5a5; }
+
+    .env-label {
+      font-size: 7.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 8px;
+    }
+
+    .env-dev  .env-label  { color: #1d4ed8; }
+    .env-qua  .env-label  { color: #92400e; }
+    .env-prod .env-label  { color: #9f1239; }
+
+    .env-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5pt;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      color: var(--gray-700);
+    }
+
+    .env-row:last-child { border-bottom: none; }
+    .env-row strong { color: var(--gray-900); }
+
+    /* ── UI Input Spec ────────────────────────────────────────────────── */
+    .input-spec {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .input-spec-header {
+      background: var(--gray-50);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-spec-header strong { font-size: 9.5pt; color: var(--gray-900); }
+
+    .input-spec-body { padding: 12px 16px; }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 80px;
+      gap: 8px;
+      align-items: start;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--gray-100);
+      font-size: 9pt;
+    }
+
+    .input-row:last-child { border-bottom: none; }
+
+    .input-name { font-weight: 700; color: var(--gray-900); font-family: "SF Mono", monospace; font-size: 8.5pt; }
+    .input-desc { color: var(--gray-500); line-height: 1.4; }
+    .input-type { text-align: right; }
+
+    /* ── Architecture Box ─────────────────────────────────────────────── */
+    .arch-box {
+      background: var(--gray-900);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 8pt;
+      color: #d1d5db;
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .arch-box .hl  { color: #93c5fd; font-weight: 700; }
+    .arch-box .hl2 { color: #86efac; }
+    .arch-box .hl3 { color: #fca5a5; }
+    .arch-box .dim { color: #4b5563; }
+
+    /* ── Legend ───────────────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 8.5pt;
+      margin-bottom: 16px;
+      color: var(--gray-700);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+    }
+
+    /* ── Footer ───────────────────────────────────────────────────────── */
+    .footer {
+      border-top: 1px solid var(--gray-200);
+      padding: 24px 0 40px;
+      margin-top: 40px;
+      font-size: 8.5pt;
+      color: var(--gray-500);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ── TOC ──────────────────────────────────────────────────────────── */
+    .toc-item {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px dotted var(--gray-200);
+      font-size: 10pt;
+    }
+
+    .toc-num   { color: var(--brand); font-weight: 700; width: 24px; flex-shrink: 0; }
+    .toc-title { color: var(--gray-900); font-weight: 500; }
+    .toc-fill  { flex: 1; }
+    .toc-page  { color: var(--gray-500); font-size: 9pt; }
+
+    ul.bullet { padding-left: 20px; margin-bottom: 12px; }
+    ul.bullet li { padding: 2px 0; font-size: 9.5pt; color: var(--gray-700); }
+
+    .check-list { list-style: none; margin-bottom: 12px; }
+    .check-list li { padding: 4px 0; font-size: 9.5pt; color: var(--gray-700); display: flex; gap: 8px; align-items: flex-start; }
+    .check-list li::before { content: '☐'; color: var(--brand); font-size: 11pt; flex-shrink: 0; margin-top: -2px; }
+
+    .spacer { height: 20px; }
+    .spacer-lg { height: 40px; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════════
+     COVER PAGE
+═════════════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-tag">Modular Monolith Template &nbsp;·&nbsp; Infrastructure Guide</div>
+  <div class="cover-pill">🔧 Terraform + AWS ECS + Aurora PostgreSQL</div>
+  <div class="cover-title">Terraform<br>Bootstrap Guide</div>
+  <div class="cover-subtitle">
+    A complete walkthrough of the AWS infrastructure bootstrapping process —
+    from first credentials to a fully running multi-environment pipeline,
+    requiring no manual AWS console work.
+  </div>
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Environments</div>
+      <div class="cover-meta-value">dev · qua · prod</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Cloud</div>
+      <div class="cover-meta-value">Amazon Web Services</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">IaC</div>
+      <div class="cover-meta-value">Terraform ≥ 1.5</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Pipeline</div>
+      <div class="cover-meta-value">GitHub Actions (OIDC)</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Runtime</div>
+      <div class="cover-meta-value">AWS ECS Fargate</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════
+     MAIN CONTENT
+═════════════════════════════════════════════════════════════════════ -->
+<div class="page">
+
+  <!-- ── Overview ──────────────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-label">Overview</div>
+    <h1>What the Bootstrap Does</h1>
+    <p>
+      The Modular Monolith Template ships with a complete Terraform infrastructure that deploys
+      containerized .NET services to AWS ECS Fargate, backed by Aurora PostgreSQL, connected
+      via EventBridge and SQS, and served over HTTPS through an Application Load Balancer.
+    </p>
+    <p>
+      The bootstrap process handles <strong>all one-time AWS setup</strong> — S3 state storage,
+      DNS, TLS certificates, GitHub Actions authentication — so that every subsequent deployment
+      runs fully automated through GitHub Actions with no long-lived credentials.
+    </p>
+
+    <div class="callout callout-info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">One script, one human action</div>
+        Running <code>bootstrap.sh</code> (or the Bootstrap UI) is the only local step required.
+        The single human action afterward is updating your domain registrar's nameservers to point
+        to the Route53 zone the script creates. Everything else — certificates, IAM roles,
+        VPCs, ECS clusters, databases — is fully automated.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Architecture ──────────────────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">1</div>
+      <div class="chapter-title">Infrastructure Architecture</div>
+      <div class="chapter-desc">What gets built</div>
+    </div>
+
+    <p>The infrastructure is organized into seven independent Terraform root modules, each with its own remote state in S3. Modules are applied in dependency order by the pipeline.</p>
+
+    <div class="arch-box">
+<span class="hl">core-shared/</span>         <span class="dim"># Applied once per AWS account (not per environment)</span>
+  <span class="hl2">├─ Route53 hosted zone</span>       (your domain)
+  <span class="hl2">├─ ACM wildcard certificate</span>  (*.yourdomain.com, auto-validated via DNS)
+  <span class="hl2">├─ GitHub Actions OIDC</span>       (no long-lived keys)
+  └─ <span class="hl2">IAM Deploy Role</span>             (AdministratorAccess, assumed by GitHub Actions)
+
+<span class="hl">core-network/</span>        <span class="dim"># Per environment  →  dev / qua / prod</span>
+  <span class="hl2">├─ VPC</span>                       (10.x.0.0/16, tagged Name={project}-{env})
+  <span class="hl2">├─ Public subnets</span>            (ALB, one per AZ, tagged Tier=public)
+  <span class="hl2">├─ Private subnets</span>           (ECS + RDS, tagged Tier=private)
+  <span class="hl2">├─ Internet Gateway</span>
+  └─ <span class="hl2">NAT Gateways</span>               (1 shared in dev/qua · 1 per AZ in prod)
+
+<span class="hl">core/</span>                <span class="dim"># Per environment</span>
+  <span class="hl2">├─ ECS Cluster</span>               (Fargate, Container Insights on in prod)
+  ├─ <span class="hl2">ECR Repositories</span>           (created once in dev, reused across envs)
+  └─ <span class="hl2">CloudWatch Log Group</span>        (ECS Exec sessions)
+
+<span class="hl">core-database/</span>       <span class="dim"># Per environment</span>
+  <span class="hl2">├─ Aurora PostgreSQL 16.9</span>
+  <span class="hl2">├─ Secrets Manager</span>           (master password, auto-rotated)
+  └─ <span class="hl2">Read replicas + autoscaling</span> (prod only, scales at 70% CPU)
+
+<span class="hl">core-migration/</span>      <span class="dim"># Per environment</span>
+  └─ <span class="hl2">dotnet ef database update</span>   (content-hash triggered, not timestamp)
+
+<span class="hl">sample-orders/</span>       <span class="dim"># Per environment  (parallel with sample-sales)</span>
+<span class="hl">sample-sales/</span>
+  <span class="hl2">├─ ALB</span>                       (HTTPS/HTTP, TLS 1.3)
+  <span class="hl2">├─ ECS Fargate Service</span>       (circuit breaker + rollback)
+  <span class="hl2">├─ SQS Queue + DLQ</span>
+  <span class="hl2">├─ EventBridge Rule</span>
+  <span class="hl2">├─ Route53 A record</span>          (→ ALB)
+  └─ <span class="hl2">4 IAM Roles</span>                (service · task-execution · task · infra)
+    </div>
+
+    <h2>Environment Comparison</h2>
+    <div class="env-grid">
+      <div class="env-card env-dev">
+        <div class="env-label">dev</div>
+        <div class="env-row"><span>VPC CIDR</span><strong>10.0.0.0/16</strong></div>
+        <div class="env-row"><span>AZs</span><strong>2</strong></div>
+        <div class="env-row"><span>NAT Gateways</span><strong>1 shared</strong></div>
+        <div class="env-row"><span>DB Instance</span><strong>db.t3.medium</strong></div>
+        <div class="env-row"><span>DB Readers</span><strong>0</strong></div>
+        <div class="env-row"><span>ECR Repos</span><strong>Created here</strong></div>
+        <div class="env-row"><span>Log Retention</span><strong>7 days</strong></div>
+        <div class="env-row"><span>Container Insights</span><strong>Off</strong></div>
+      </div>
+      <div class="env-card env-qua">
+        <div class="env-label">qua</div>
+        <div class="env-row"><span>VPC CIDR</span><strong>10.2.0.0/16</strong></div>
+        <div class="env-row"><span>AZs</span><strong>2</strong></div>
+        <div class="env-row"><span>NAT Gateways</span><strong>1 shared</strong></div>
+        <div class="env-row"><span>DB Instance</span><strong>db.t3.medium</strong></div>
+        <div class="env-row"><span>DB Readers</span><strong>0</strong></div>
+        <div class="env-row"><span>ECR Repos</span><strong>Reused from dev</strong></div>
+        <div class="env-row"><span>Log Retention</span><strong>30 days</strong></div>
+        <div class="env-row"><span>Container Insights</span><strong>Off</strong></div>
+      </div>
+      <div class="env-card env-prod">
+        <div class="env-label">prod</div>
+        <div class="env-row"><span>VPC CIDR</span><strong>10.3.0.0/16</strong></div>
+        <div class="env-row"><span>AZs</span><strong>3</strong></div>
+        <div class="env-row"><span>NAT Gateways</span><strong>1 per AZ</strong></div>
+        <div class="env-row"><span>DB Instance</span><strong>db.r7g.large</strong></div>
+        <div class="env-row"><span>DB Readers</span><strong>1 + autoscaling</strong></div>
+        <div class="env-row"><span>ECR Repos</span><strong>Reused from dev</strong></div>
+        <div class="env-row"><span>Log Retention</span><strong>90 days</strong></div>
+        <div class="env-row"><span>Container Insights</span><strong>On</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Bootstrap Inputs ──────────────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">2</div>
+      <div class="chapter-title">Bootstrap Inputs</div>
+      <div class="chapter-desc">What the UI needs to collect</div>
+    </div>
+
+    <p>
+      The bootstrap process requires the following inputs from the operator. These are the exact
+      fields a UI wizard should collect, grouped by logical category. All inputs are used to
+      replace <code>REPLACE_WITH_*</code> placeholders in the Terraform config files before
+      the first apply runs.
+    </p>
+
+    <h3>Group 1 — Project Identity</h3>
+    <div class="input-spec no-break">
+      <div class="input-spec-header">
+        <strong>Project Identity</strong>
+        <span class="badge badge-required">Required</span>
+      </div>
+      <div class="input-spec-body">
+        <div class="input-row">
+          <div class="input-name">project_name</div>
+          <div class="input-desc">Short slug used as a prefix for all AWS resource names (e.g. <code>my-app</code>). Lowercase letters, numbers, hyphens only. Becomes the VPC Name tag, cluster name, etc.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+        <div class="input-row">
+          <div class="input-name">github_org</div>
+          <div class="input-desc">GitHub organization or username that owns the repository (e.g. <code>my-company</code>). Used to scope the OIDC trust so only your org can assume the deploy role.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+        <div class="input-row">
+          <div class="input-name">github_repo</div>
+          <div class="input-desc">GitHub repository name without the org prefix (e.g. <code>my-api</code>). Combined with <code>github_org</code> to form the OIDC subject claim.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Group 2 — AWS Account</h3>
+    <div class="input-spec no-break">
+      <div class="input-spec-header">
+        <strong>AWS Account</strong>
+        <span class="badge badge-required">Required</span>
+      </div>
+      <div class="input-spec-body">
+        <div class="input-row">
+          <div class="input-name">aws_region</div>
+          <div class="input-desc">AWS region for all resources (e.g. <code>us-east-1</code>). All environments deploy to the same region. The ACM certificate must also be in this region.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+        <div class="input-row">
+          <div class="input-name">aws_account_id</div>
+          <div class="input-desc">12-digit AWS account ID. Auto-detected from the active CLI credentials via <code>aws sts get-caller-identity</code>. Used to construct the ECR registry URL and the deploy role ARN.</div>
+          <div class="input-type"><span class="badge badge-auto">Auto</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Group 3 — Domain &amp; TLS</h3>
+    <div class="input-spec no-break">
+      <div class="input-spec-header">
+        <strong>Domain &amp; TLS</strong>
+        <span class="badge badge-required">Required</span>
+      </div>
+      <div class="input-spec-body">
+        <div class="input-row">
+          <div class="input-name">domain</div>
+          <div class="input-desc">Base domain you control (e.g. <code>example.com</code>). The script creates a Route53 hosted zone for this domain and a wildcard ACM certificate (<code>*.example.com</code>). You must be able to update the nameservers at your registrar.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Group 4 — Terraform State Storage</h3>
+    <div class="input-spec no-break">
+      <div class="input-spec-header">
+        <strong>Terraform State Storage</strong>
+        <span class="badge badge-required">Required</span>
+      </div>
+      <div class="input-spec-body">
+        <div class="input-row">
+          <div class="input-name">state_bucket</div>
+          <div class="input-desc">Globally unique S3 bucket name for Terraform state files (e.g. <code>my-company-tf-state</code>). The script creates this bucket with versioning, AES-256 encryption, and public access blocked. Must not already exist under a different account.</div>
+          <div class="input-type"><span class="badge badge-required">Required</span></div>
+        </div>
+        <div class="input-row">
+          <div class="input-name">lock_table</div>
+          <div class="input-desc">DynamoDB table name for Terraform state locking (e.g. <code>terraform-state-lock</code>). Prevents concurrent applies from corrupting state. The script creates this table automatically.</div>
+          <div class="input-type"><span class="badge badge-optional">Default</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Group 5 — Application Secret</h3>
+    <div class="input-spec no-break">
+      <div class="input-spec-header">
+        <strong>Application Secret</strong>
+        <span class="badge badge-required">Sensitive</span>
+      </div>
+      <div class="input-spec-body">
+        <div class="input-row">
+          <div class="input-name">encryption_key</div>
+          <div class="input-desc">
+            Base64-encoded AES-256 key used by the .NET application to encrypt sensitive database columns at rest (via EF Core value converters). This value is stored as a GitHub Actions secret — never in Terraform state or config files.
+            <br/><br/>
+            <strong>If left blank, the script auto-generates a secure key</strong> using <code>openssl rand -base64 32</code>. Copy the generated value to a safe place — if lost, encrypted database rows cannot be read.
+          </div>
+          <div class="input-type"><span class="badge badge-optional">Auto-gen</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-warn">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">UI Implementation Note — Sensitive Fields</div>
+        The <code>encryption_key</code> field should use a password-type input with a "Generate for me" button.
+        After generation, display the value once and prompt the user to copy it before proceeding —
+        it cannot be recovered after the bootstrap completes.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Bootstrap Process ─────────────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">3</div>
+      <div class="chapter-title">Bootstrap Process</div>
+      <div class="chapter-desc">Step-by-step automation</div>
+    </div>
+
+    <p>
+      The bootstrap runs through the following stages automatically. Each stage is clearly
+      logged so the operator can follow progress. The entire process typically completes in
+      <strong>3–5 minutes</strong>, with the majority of time spent on ACM certificate validation.
+    </p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-local">1</div>
+        <div class="pipeline-content">
+          <h3>Collect inputs <span class="pipeline-tag tag-local">Local</span></h3>
+          <p>Prompt operator for the values listed in Chapter 2. Validate format and completeness. Auto-detect AWS account ID from active CLI credentials. Generate <code>ENCRYPTION_KEY</code> if not provided.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-local">2</div>
+        <div class="pipeline-content">
+          <h3>Replace placeholders <span class="pipeline-tag tag-local">Local</span></h3>
+          <p>Perform find-and-replace of all <code>REPLACE_WITH_*</code> tokens in every <code>*.tf</code> and <code>*.tfvars</code> file in the <code>terraform/</code> directory. Tokens: <code>REPLACE_WITH_PROJECT_NAME</code>, <code>REPLACE_WITH_YOUR_TF_STATE_BUCKET</code>, <code>REPLACE_WITH_YOUR_DOMAIN</code>, <code>REPLACE_WITH_GITHUB_ORG</code>, <code>REPLACE_WITH_GITHUB_REPO</code>, <code>REPLACE_WITH_ECR_ACCOUNT_ID</code>.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-local">3</div>
+        <div class="pipeline-content">
+          <h3>Create S3 state bucket <span class="pipeline-tag tag-local">AWS CLI</span></h3>
+          <p>Creates the S3 bucket for Terraform remote state with versioning enabled, AES-256 server-side encryption, and all public access blocked. Skips silently if the bucket already exists.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-local">4</div>
+        <div class="pipeline-content">
+          <h3>Create DynamoDB lock table <span class="pipeline-tag tag-local">AWS CLI</span></h3>
+          <p>Creates the DynamoDB table used for Terraform state locking (partition key: <code>LockID</code>, billing mode: PAY_PER_REQUEST). Skips if it already exists.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-local">5</div>
+        <div class="pipeline-content">
+          <h3>Apply <code>core-shared/</code> <span class="pipeline-tag tag-local">Terraform Local</span></h3>
+          <p>Runs <code>terraform init</code> + <code>terraform apply</code> for the <code>core-shared/</code> module directly from the operator's machine using their admin credentials. Creates: Route53 hosted zone, wildcard ACM certificate (waits for DNS validation — ~2 min), GitHub Actions OIDC provider, GitHub Actions IAM role with <code>AdministratorAccess</code>.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-human">6</div>
+        <div class="pipeline-content">
+          <h3>Set GitHub secrets &amp; variables <span class="pipeline-tag tag-human">gh CLI</span></h3>
+          <p>Uses the GitHub CLI to set repository variables (<code>AWS_REGION</code>, <code>AWS_DEPLOY_ROLE_ARN</code>, <code>TF_STATE_BUCKET</code>, <code>TF_STATE_LOCK_TABLE</code>, <code>ECR_REGISTRY</code>) and the secret (<code>ENCRYPTION_KEY</code>). GitHub Actions will use these on every subsequent run.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-human">7</div>
+        <div class="pipeline-content">
+          <h3>Print nameservers — operator action required <span class="pipeline-tag tag-human">Human Step</span></h3>
+          <p>The script prints the four Route53 nameservers for your domain. You must update your domain registrar to use these nameservers. <strong>This is the only step that cannot be automated.</strong> Once updated, DNS propagates in 5–30 minutes and the ACM certificate auto-renews forever.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipeline-dot dot-deploy">8</div>
+        <div class="pipeline-content">
+          <h3>Trigger Deploy workflow <span class="pipeline-tag tag-deploy">GitHub Actions</span></h3>
+          <p>After DNS propagates, push your code and trigger the Deploy workflow in GitHub Actions. Select an environment (dev, qua, or prod). The pipeline applies all remaining modules automatically in the correct order.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span style="font-weight:600; color: var(--gray-700);">Legend:</span>
+      <div class="legend-item"><div class="legend-dot" style="background: var(--warn)"></div> Runs locally on operator's machine</div>
+      <div class="legend-item"><div class="legend-dot" style="background: var(--danger)"></div> Requires operator action / CLI</div>
+      <div class="legend-item"><div class="legend-dot" style="background: var(--brand)"></div> Runs in GitHub Actions</div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Prerequisites ─────────────────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">4</div>
+      <div class="chapter-title">Prerequisites</div>
+      <div class="chapter-desc">What must exist before running bootstrap</div>
+    </div>
+
+    <p>Before running the bootstrap process, confirm the following are in place on the operator's machine and in the AWS account.</p>
+
+    <div class="card-grid no-break">
+      <div class="card">
+        <div class="card-icon">🖥️</div>
+        <h3>Local Tooling</h3>
+        <ul class="bullet">
+          <li><strong>AWS CLI</strong> configured with admin-level credentials (access key, SSO, or assumed role)</li>
+          <li><strong>Terraform CLI</strong> version 1.5 or newer</li>
+          <li><strong>GitHub CLI</strong> (<code>gh</code>) authenticated via <code>gh auth login</code></li>
+          <li><strong>openssl</strong> (used to generate the encryption key if not provided)</li>
+          <li><strong>.NET 10 SDK</strong> + <code>dotnet-ef</code> tool (for migrations step)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-icon">☁️</div>
+        <h3>AWS Account</h3>
+        <ul class="bullet">
+          <li>Active AWS account with an IAM user or role that has <strong>AdministratorAccess</strong> (needed only for bootstrap)</li>
+          <li>No existing Route53 zone for the same domain (the script creates it)</li>
+          <li>S3 bucket name you want to use must not already be taken by another AWS account globally</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card-grid no-break">
+      <div class="card">
+        <div class="card-icon">🐙</div>
+        <h3>GitHub</h3>
+        <ul class="bullet">
+          <li>Repository must already exist at <code>{org}/{repo}</code></li>
+          <li>Authenticated GitHub CLI with <strong>admin</strong> scope on the repo (to set secrets and variables)</li>
+          <li>GitHub Environments configured: <code>dev</code>, <code>qua</code>, <code>prod</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌐</div>
+        <h3>Domain</h3>
+        <ul class="bullet">
+          <li>You must own and control a domain name</li>
+          <li>You must have access to update nameservers at your registrar (GoDaddy, Namecheap, Google Domains, etc.)</li>
+          <li>The domain does not need to point anywhere before bootstrap — the script sets everything up</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout callout-warn">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">Admin credentials are only needed once</div>
+        The bootstrap requires admin-level AWS credentials locally to create the OIDC provider and the GitHub Actions deploy role.
+        After bootstrap, <strong>all subsequent applies</strong> run through GitHub Actions using the OIDC role — no
+        long-lived access keys are stored anywhere. You can revoke or delete the bootstrap credentials after Step 7.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── GitHub Actions Pipeline ───────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">5</div>
+      <div class="chapter-title">GitHub Actions Deploy Pipeline</div>
+      <div class="chapter-desc">What runs after bootstrap</div>
+    </div>
+
+    <p>
+      After bootstrap, all infrastructure changes go through the <strong>Deploy</strong> GitHub Actions workflow
+      (<code>.github/workflows/deploy.yml</code>). The workflow is <strong>manual only</strong> — no automatic deploys
+      on push — so you control exactly when infrastructure changes are applied.
+    </p>
+
+    <h3>Workflow Inputs</h3>
+    <table class="no-break">
+      <thead>
+        <tr>
+          <th>Input</th>
+          <th>Type</th>
+          <th>Options / Default</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>environment</code></td>
+          <td>Choice</td>
+          <td><code>dev</code> · <code>qua</code> · <code>prod</code></td>
+          <td>Which environment to deploy to. Determines which <code>config/{env}.tfvars</code> file is used across all modules.</td>
+        </tr>
+        <tr>
+          <td><code>image_sha</code></td>
+          <td>String</td>
+          <td>(blank = <code>:latest</code>)</td>
+          <td>Git SHA for the container image tag. Leave blank to deploy the latest built image. Supply a specific SHA for pinned deployments.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Job Execution Order</h3>
+    <p>Jobs run in dependency order. The pipeline will not proceed to the next stage if a previous stage fails.</p>
+
+    <table class="no-break">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Job</th>
+          <th>Module</th>
+          <th>Depends On</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><code>setup</code></td>
+          <td>—</td>
+          <td>—</td>
+          <td>Resolves environment and image SHA into pipeline outputs used by all downstream jobs.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><code>deploy-shared</code></td>
+          <td><code>core-shared/</code></td>
+          <td>setup</td>
+          <td>Applies account-level resources (Route53, ACM, OIDC). Idempotent — fast no-op after first apply.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><code>deploy-network</code></td>
+          <td><code>core-network/</code></td>
+          <td>deploy-shared</td>
+          <td>Applies VPC, subnets, NAT gateways for the selected environment.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><code>deploy-core</code></td>
+          <td><code>core/</code></td>
+          <td>deploy-network</td>
+          <td>Applies ECS cluster and ECR repositories.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><code>deploy-database</code></td>
+          <td><code>core-database/rds-cluster/</code></td>
+          <td>deploy-core</td>
+          <td>Applies Aurora PostgreSQL cluster. Master password managed in Secrets Manager — never in Terraform state.</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><code>run-migrations</code></td>
+          <td><code>core-migration/migration-run/</code></td>
+          <td>deploy-database</td>
+          <td>Runs <code>dotnet ef database update</code> for both DbContexts. Re-runs only when migration <code>.cs</code> files change.</td>
+        </tr>
+        <tr>
+          <td>7a</td>
+          <td><code>deploy-sample-orders</code></td>
+          <td><code>sample-orders/</code></td>
+          <td>run-migrations</td>
+          <td rowspan="2" style="vertical-align: middle;">Deploy service modules in parallel. Each creates ALB, ECS service, SQS queue, EventBridge rule, IAM roles, Route53 record.</td>
+        </tr>
+        <tr>
+          <td>7b</td>
+          <td><code>deploy-sample-sales</code></td>
+          <td><code>sample-sales/</code></td>
+          <td>run-migrations</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Terraform State Layout</h3>
+    <p>Each module stores its state independently in S3 so modules can be updated in isolation without affecting others.</p>
+    <pre>s3://{TF_STATE_BUCKET}/
+├── core-shared/terraform.tfstate          <span class="c">← account-level, no env prefix</span>
+├── core-network/{env}/terraform.tfstate
+├── core/{env}/terraform.tfstate
+├── core-database/{env}/terraform.tfstate
+├── core-migration/{env}/terraform.tfstate
+├── sample-orders/{env}/terraform.tfstate
+└── sample-sales/{env}/terraform.tfstate</pre>
+
+    <div class="callout callout-success">
+      <div class="callout-icon">✅</div>
+      <div class="callout-body">
+        <div class="callout-title">No AWS credentials stored in GitHub</div>
+        All jobs authenticate via GitHub's OIDC provider. When a job starts, GitHub mints a short-lived JWT token,
+        and AWS exchanges it for temporary credentials scoped to the deploy role. There are no access keys stored
+        in repository secrets or environment variables.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── UI Design Spec ─────────────────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">6</div>
+      <div class="chapter-title">UI Bootstrap Wizard — Design Spec</div>
+      <div class="chapter-desc">Reference for building the UI</div>
+    </div>
+
+    <p>
+      The bootstrap UI should be a multi-step wizard that walks the operator through collecting inputs,
+      validating prerequisites, and executing the bootstrap script. The following describes the recommended
+      step structure, validations, and UX considerations.
+    </p>
+
+    <h2>Recommended Step Structure</h2>
+
+    <h3>Step 1 — Prerequisite Check</h3>
+    <p>Before collecting any inputs, verify that required tools are present. Run each check and show a pass/fail indicator. Block progression if any check fails.</p>
+
+    <table class="no-break">
+      <thead>
+        <tr><th>Check</th><th>Command</th><th>Fail Message</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>AWS CLI</td>
+          <td><code>aws --version</code></td>
+          <td>Install the AWS CLI from aws.amazon.com/cli</td>
+        </tr>
+        <tr>
+          <td>AWS Auth</td>
+          <td><code>aws sts get-caller-identity</code></td>
+          <td>Run <code>aws configure</code> or set up SSO first</td>
+        </tr>
+        <tr>
+          <td>Terraform</td>
+          <td><code>terraform version</code></td>
+          <td>Install Terraform ≥ 1.5 from developer.hashicorp.com</td>
+        </tr>
+        <tr>
+          <td>GitHub CLI</td>
+          <td><code>gh auth status</code></td>
+          <td>Run <code>gh auth login</code> first</td>
+        </tr>
+        <tr>
+          <td>GitHub Perms</td>
+          <td><code>gh api user</code></td>
+          <td>Authenticated user must have admin access to the target repo</td>
+        </tr>
+        <tr>
+          <td>openssl</td>
+          <td><code>openssl version</code></td>
+          <td>Install openssl (Mac: built-in · Linux: <code>apt install openssl</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Step 2 — Project Identity</h3>
+    <p>Collect: <code>project_name</code>, <code>github_org</code>, <code>github_repo</code>.</p>
+    <ul class="bullet">
+      <li><strong>project_name</strong>: Text input. Validate <code>/^[a-z0-9-]+$/</code>. Show live preview of derived resource names: <code>modular-template-dev</code>, <code>modular-template-prod</code>.</li>
+      <li><strong>github_org / github_repo</strong>: Text inputs. After both are entered, validate the repo exists and the authenticated user has admin access via <code>gh api repos/{org}/{repo}</code>.</li>
+    </ul>
+
+    <h3>Step 3 — AWS &amp; Domain</h3>
+    <p>Collect: <code>aws_region</code>, <code>domain</code>.</p>
+    <ul class="bullet">
+      <li><strong>aws_region</strong>: Dropdown of all AWS regions, defaulting to <code>us-east-1</code>. Show the auto-detected account ID and current IAM identity below the field.</li>
+      <li><strong>domain</strong>: Text input. Validate basic domain format. Display a callout explaining that the operator will need to update their registrar's nameservers after bootstrap.</li>
+    </ul>
+
+    <h3>Step 4 — State Storage</h3>
+    <p>Collect: <code>state_bucket</code>, <code>lock_table</code>.</p>
+    <ul class="bullet">
+      <li><strong>state_bucket</strong>: Text input with availability check button — call <code>aws s3api head-bucket --bucket {name}</code> and show green (bucket will be created) or yellow (bucket already exists, will be reused).</li>
+      <li><strong>lock_table</strong>: Text input with default value <code>terraform-state-lock</code>. Similarly check availability.</li>
+    </ul>
+
+    <h3>Step 5 — Application Secret</h3>
+    <p>Collect: <code>encryption_key</code>.</p>
+    <ul class="bullet">
+      <li>Show a masked password input and a prominent <strong>"Generate Secure Key"</strong> button.</li>
+      <li>After generating, display the key in a monospace box with a copy button and a mandatory checkbox: <em>"I have saved this key in a secure location."</em></li>
+      <li>Block progression until the checkbox is checked. The key cannot be retrieved after bootstrap.</li>
+    </ul>
+
+    <h3>Step 6 — Review &amp; Confirm</h3>
+    <p>Show a summary of all collected values (mask the encryption key). List all actions that will be taken. Require a final confirmation click to begin execution.</p>
+
+    <h3>Step 7 — Execution &amp; Progress</h3>
+    <p>Stream output from each bootstrap stage with a real-time log viewer. Show a stage indicator (pending / running / done / failed) for each of the 7 stages listed in Chapter 3.</p>
+    <ul class="bullet">
+      <li>The ACM validation step takes 2–3 minutes — show a progress indicator with an explanation to avoid operator confusion.</li>
+      <li>If any stage fails, show the raw Terraform or CLI error output and a "Retry" button.</li>
+    </ul>
+
+    <h3>Step 8 — Nameserver Action</h3>
+    <p>After successful execution, display a prominent action card with the four Route53 nameservers. Include:</p>
+    <ul class="bullet">
+      <li>Copy-to-clipboard button for each nameserver</li>
+      <li>Link to documentation for common registrars (GoDaddy, Namecheap, AWS Route53 as registrar)</li>
+      <li>A "Check DNS Propagation" button that polls <code>nslookup {domain}</code> and shows green when the nameservers match</li>
+      <li>Once DNS propagates, show a final success card with a link to the GitHub Actions Deploy workflow</li>
+    </ul>
+
+    <div class="callout callout-info">
+      <div class="callout-icon">🎨</div>
+      <div class="callout-body">
+        <div class="callout-title">UI Implementation Options</div>
+        The bootstrap UI can be built as: (a) an Electron or Tauri desktop app that shells out to the CLI tools,
+        (b) a local web server (Node/Go/Python) that the operator runs locally, or
+        (c) a web app that uses a backend API to proxy commands through a secure server-side environment.
+        Option (a) or (b) is recommended — they keep credentials entirely local to the operator's machine.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Per-Module Config Reference ───────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">7</div>
+      <div class="chapter-title">Configuration Reference</div>
+      <div class="chapter-desc">Key variables per module</div>
+    </div>
+
+    <p>The following tables show the key variables for each module with their per-environment defaults. All values are set in <code>config/{env}.tfvars</code> files.</p>
+
+    <h3>core-network — VPC &amp; Subnets</h3>
+    <table class="no-break">
+      <thead>
+        <tr><th>Variable</th><th>dev</th><th>qua</th><th>prod</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>vpc_cidr</code></td><td>10.0.0.0/16</td><td>10.2.0.0/16</td><td>10.3.0.0/16</td></tr>
+        <tr><td><code>az_count</code></td><td>2</td><td>2</td><td>3</td></tr>
+        <tr><td><code>single_nat_gateway</code></td><td>true</td><td>true</td><td>false</td></tr>
+      </tbody>
+    </table>
+
+    <h3>core-database — Aurora PostgreSQL</h3>
+    <table class="no-break">
+      <thead>
+        <tr><th>Variable</th><th>dev</th><th>qua</th><th>prod</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>instance_class</code></td><td>db.t3.medium</td><td>db.t3.medium</td><td>db.r7g.large</td></tr>
+        <tr><td><code>backup_retention_days</code></td><td>1</td><td>7</td><td>30</td></tr>
+        <tr><td><code>reader_count</code></td><td>0</td><td>0</td><td>1</td></tr>
+        <tr><td><code>reader_autoscaling_enabled</code></td><td>false</td><td>false</td><td>true</td></tr>
+        <tr><td><code>deletion_protection</code></td><td>false</td><td>false</td><td>true</td></tr>
+        <tr><td><code>skip_final_snapshot</code></td><td>true</td><td>true</td><td>false</td></tr>
+      </tbody>
+    </table>
+
+    <h3>sample-orders &amp; sample-sales — ECS Service</h3>
+    <table class="no-break">
+      <thead>
+        <tr><th>Variable</th><th>dev</th><th>qua</th><th>prod</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cpu</code></td><td>512</td><td>512</td><td>1024</td></tr>
+        <tr><td><code>memory</code></td><td>1024</td><td>1024</td><td>2048</td></tr>
+        <tr><td><code>desired_count</code></td><td>1</td><td>1</td><td>2</td></tr>
+        <tr><td><code>log_retention_days</code></td><td>7</td><td>30</td><td>90</td></tr>
+        <tr><td><code>ASPNETCORE_ENVIRONMENT</code></td><td>Development</td><td>Development</td><td>Production</td></tr>
+      </tbody>
+    </table>
+
+    <h3>GitHub Actions Variables &amp; Secrets (set by bootstrap)</h3>
+    <table class="no-break">
+      <thead>
+        <tr><th>Name</th><th>Type</th><th>Value Set By</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>AWS_REGION</code></td>
+          <td><span class="badge badge-dev">Variable</span></td>
+          <td>bootstrap.sh</td>
+          <td>AWS region for all Terraform operations</td>
+        </tr>
+        <tr>
+          <td><code>AWS_DEPLOY_ROLE_ARN</code></td>
+          <td><span class="badge badge-dev">Variable</span></td>
+          <td>bootstrap.sh</td>
+          <td>ARN of the IAM role GitHub Actions assumes via OIDC</td>
+        </tr>
+        <tr>
+          <td><code>TF_STATE_BUCKET</code></td>
+          <td><span class="badge badge-dev">Variable</span></td>
+          <td>bootstrap.sh</td>
+          <td>S3 bucket name for Terraform remote state</td>
+        </tr>
+        <tr>
+          <td><code>TF_STATE_LOCK_TABLE</code></td>
+          <td><span class="badge badge-dev">Variable</span></td>
+          <td>bootstrap.sh</td>
+          <td>DynamoDB table name for state locking</td>
+        </tr>
+        <tr>
+          <td><code>ECR_REGISTRY</code></td>
+          <td><span class="badge badge-dev">Variable</span></td>
+          <td>bootstrap.sh</td>
+          <td>ECR registry URL (<code>{account}.dkr.ecr.{region}.amazonaws.com</code>)</td>
+        </tr>
+        <tr>
+          <td><code>ENCRYPTION_KEY</code></td>
+          <td><span class="badge badge-required">Secret</span></td>
+          <td>bootstrap.sh</td>
+          <td>Base64 AES-256 key for encrypted database columns. Never logged or displayed after bootstrap.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ── Post-Bootstrap Checklist ──────────────────────────────────── -->
+  <div class="section page-break">
+    <div class="chapter-bar">
+      <div class="chapter-num">8</div>
+      <div class="chapter-title">Post-Bootstrap Checklist</div>
+      <div class="chapter-desc">Steps to verify everything is running</div>
+    </div>
+
+    <p>After the bootstrap script completes and the Deploy workflow has run for the first time, use this checklist to verify the environment is healthy.</p>
+
+    <h3>Immediately After Bootstrap</h3>
+    <ul class="check-list">
+      <li>Nameservers updated at your domain registrar to the four Route53 values printed by the script</li>
+      <li>GitHub repository variables visible at Settings → Secrets and variables → Actions → Variables: <code>AWS_REGION</code>, <code>AWS_DEPLOY_ROLE_ARN</code>, <code>TF_STATE_BUCKET</code>, <code>TF_STATE_LOCK_TABLE</code>, <code>ECR_REGISTRY</code></li>
+      <li>GitHub repository secret visible (value hidden): <code>ENCRYPTION_KEY</code></li>
+      <li>Encryption key saved securely outside of GitHub (password manager, team vault)</li>
+    </ul>
+
+    <h3>After First Deploy Run</h3>
+    <ul class="check-list">
+      <li>All 8 jobs in the Deploy workflow completed successfully (green checkmarks)</li>
+      <li>ECS services show 1+ running tasks in the AWS console for the deployed environment</li>
+      <li>ALB health checks passing (Target Groups → Targets → Healthy)</li>
+      <li>HTTPS accessible at <code>https://sample-orders-{env}.yourdomain.com/health</code></li>
+      <li>HTTPS accessible at <code>https://sample-sales-{env}.yourdomain.com/health</code></li>
+      <li>Aurora cluster shows status "Available" in RDS console</li>
+      <li>EF Core migrations applied — both <code>OrdersDbContext</code> and <code>SampleDbContext</code> migration history tables exist in the database</li>
+      <li>CloudWatch log groups receiving log events for the deployed services</li>
+    </ul>
+
+    <h3>Before Deploying to prod</h3>
+    <ul class="check-list">
+      <li>At least one successful deploy to dev confirmed healthy</li>
+      <li>GitHub Environment <code>prod</code> has 2 required reviewers configured</li>
+      <li>GitHub Environment <code>prod</code> has a 10-minute wait timer configured</li>
+      <li>GitHub Environment <code>prod</code> is restricted to the <code>main</code> branch</li>
+      <li>Deletion protection enabled on the prod Aurora cluster (<code>deletion_protection = true</code> in <code>prod.tfvars</code>)</li>
+    </ul>
+
+    <div class="callout callout-success">
+      <div class="callout-icon">🎉</div>
+      <div class="callout-body">
+        <div class="callout-title">You're fully bootstrapped</div>
+        Once the checklist is complete, the template is running end-to-end. Future deploys are triggered from
+        GitHub Actions with a single click — select environment, optionally pin an image SHA, and the pipeline
+        handles the rest. No local credentials, no manual AWS steps.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────── -->
+  <div class="footer">
+    <span>Modular Monolith Template — Terraform Bootstrap Guide</span>
+    <span>Environments: dev · qua · prod &nbsp;·&nbsp; Terraform ≥ 1.5 &nbsp;·&nbsp; AWS Provider ~&gt; 6.0</span>
+  </div>
+
+</div><!-- /.page -->
+</body>
+</html>

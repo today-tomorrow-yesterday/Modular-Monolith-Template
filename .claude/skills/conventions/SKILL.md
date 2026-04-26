@@ -43,6 +43,8 @@ All entities use `Guid Id` with `Guid.CreateVersion7()` as their primary key. Th
 - Cross-module reference property: `Guid Ref{EntityName}Id` (e.g., `RefProductId`, `RefOrderId`)
 - `Guid Id` uses `Guid.CreateVersion7()` with `ValueGeneratedNever()` in EF
 
+> **`Ref{EntityName}Id` is for cache entities ONLY.** Cross-module FK properties on aggregate roots use plain `{EntityName}Id` (e.g., `OrderId`, `CustomerId`). The `Ref` prefix signals a cross-module cache projection — aggregate roots do not receive this prefix.
+
 ---
 
 ## Entity Classification

@@ -12,7 +12,7 @@ module "ecs_cluster" {
   settings = {
     containerInsights = {
       name  = "containerInsights"
-      value = var.environment == "pro" ? "enabled" : "disabled"
+      value = var.environment == "prod" ? "enabled" : "disabled"
     }
   }
 
@@ -21,15 +21,6 @@ module "ecs_cluster" {
 
 resource "aws_cloudwatch_log_group" "ecs_exec" {
   name              = "/aws/ecs/${var.project_name}-${var.environment}/exec"
-  retention_in_days = var.log_retention_days
-
-  tags = local.tags
-}
-
-resource "aws_cloudwatch_log_group" "services" {
-  for_each = toset(var.service_names)
-
-  name              = "/ecs/${var.project_name}-${var.environment}/${each.value}"
   retention_in_days = var.log_retention_days
 
   tags = local.tags

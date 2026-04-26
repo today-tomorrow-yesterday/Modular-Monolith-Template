@@ -84,6 +84,21 @@ src/
 - Application tests: NSubstitute mocks for repository + UnitOfWork, verify `Received()`/`DidNotReceive()`
 - Validator tests: FluentValidation `TestValidate()` + `ShouldHaveValidationErrorFor()`
 
+### Git Workflow
+- Commit prefixes: `feat:` (new feature), `fix:` (bug fix), `refactor:` (no behavior change), `test:` (tests only), `docs:` (docs only), `chore:` (tooling/config)
+- Branch naming: `feature/`, `fix/`, `refactor/` prefix (e.g., `feature/order-export`, `fix/duplicate-payment`)
+- Commit body explains **why**, not what — the diff shows what changed
+- One logical change per commit — a feature and its tests belong together
+- Never force-push to main/master
+- Run `/verify` before creating a PR
+
+### Package Policy
+- **Never hardcode package versions from memory** — training data contains stale versions
+- Use `dotnet add package <name>` without `--version` to pull latest stable
+- **MediatR is locked at v12.x** — v13+ is commercial; do not upgrade
+- `Microsoft.*` packages targeting .NET 10 use 10.x versions
+- Install the pre-commit anti-pattern hook: `cp .claude/hooks/pre-commit-antipattern.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`
+
 ## Skills Reference
 
 Use these skills by name when performing the corresponding task:
@@ -108,33 +123,55 @@ Use these skills by name when performing the corresponding task:
 | Verify before commit | `verification` |
 | Check conventions | `conventions` |
 | Understand module structure | `module-architecture` |
+| Write modern C# (C# 12/13 idioms) | `modern-csharp` |
+| Add caching to a query handler | `caching` |
+| Add resilience to an external call | `resilience` |
+| Configure authentication / authorization | `authentication` |
+| Call an external HTTP service | `httpclient-factory` |
+| Run a security audit | `security-scan` |
+| Assess codebase quality | `health-check` |
+| Start or end a work session | `session-management` |
+| Fix build errors or failing tests iteratively | `autonomous-loops` |
 
 **After completing any implementation, always invoke the `verification` skill before committing.** This runs build, tests, and convention checks.
 
+## Knowledge Base
+
+Reference documents in `.claude/knowledge/` — load when the topic is relevant:
+
+| Document | When to Read |
+|----------|-------------|
+| `package-recommendations.md` | Adding a new NuGet dependency — check here first |
+| `adr-result-over-exceptions.md` | Questions about why Result pattern is used over exceptions |
+| `adr-ef-core-with-dapper.md` | Questions about when to use EF Core vs. Dapper |
+| `common-antipatterns.md` | Code review, before committing, or when something feels wrong |
+| `roslyn-navigator.md` | Full reference for all 15 MCP tools with examples from this codebase |
+
 ## MCP Tools (Roslyn Navigator)
 
-This template includes a `.mcp.json` that registers the `CWM.RoslynNavigator` MCP server for semantic code analysis. Install once:
+Install once per machine: `dotnet tool install -g CWM.RoslynNavigator`
 
-```bash
-dotnet tool install -g CWM.RoslynNavigator
-```
+The `.mcp.json` at the repo root registers it automatically. **Full tool reference: `.claude/knowledge/roslyn-navigator.md`**
 
-**Prefer MCP tools over file reads when possible.** They return token-optimized results (30-150 tokens vs 500+ for reading a file).
+**Always prefer MCP over file reads.** A Roslyn query costs 30–150 tokens; reading a file costs 500–2000+.
 
 | Tool | Use When |
 |------|----------|
 | `find_symbol` | Locating a type, method, or property definition |
 | `find_references` | Finding all usages of a symbol across the solution |
-| `find_implementations` | "What implements `IRepository<T>`?" or `IEndpoint`? |
-| `find_callers` | Tracing who calls a handler or domain method |
-| `get_type_hierarchy` | Understanding the Entity inheritance chain |
-| `get_public_api` | Seeing a type's public surface without reading the file |
-| `get_symbol_detail` | Full signature, parameters, return type |
+| `find_implementations` | What implements `ICommandHandler`, `IEndpoint`, `ICacheProjection`? |
+| `find_callers` | Who calls `Order.Create`, `IUnitOfWork.SaveChangesAsync`? |
+| `find_overrides` | Overrides of a base class method |
+| `find_dead_code` | Unused types and methods — verify before removing |
+| `get_type_hierarchy` | Entity inheritance chain (`Order` → `SoftDeletableEntity` → `Entity`) |
+| `get_public_api` | A type's public surface without reading the file |
+| `get_symbol_detail` | Full signature, parameters, return type, XML docs |
 | `get_project_graph` | Module dependency map — verify no cross-module violations |
-| `detect_antipatterns` | Catch `DateTime.Now`, missing `CancellationToken`, sync-over-async |
-| `detect_circular_dependencies` | Enforce module boundaries at the compiler level |
-| `find_dead_code` | Identify unused types and methods |
+| `get_dependency_graph` | Full call chain for a method |
 | `get_diagnostics` | Compiler warnings/errors without running `dotnet build` |
+| `get_test_coverage_map` | Which handlers and entities have test classes |
+| `detect_antipatterns` | `DateTime.Now`, `Guid.NewGuid()`, missing `CancellationToken`, sync-over-async |
+| `detect_circular_dependencies` | Module boundary violations at project or type level |
 
 ## DbContexts
 

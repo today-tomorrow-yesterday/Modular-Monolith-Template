@@ -218,8 +218,8 @@ internal sealed class {SourceEntity}{Action}IntegrationEventHandler(
 
 ## Checklist
 
-- [ ] **All fields from the spec's "What to cache" list are present** on the cache entity, mapped in EF config, and populated in the event handler — check each one explicitly
-- [ ] Cache entity uses `Guid Ref{SourceEntity}Id` for primary reference (no "Ref" prefix on event properties, only on cache properties)
+- [ ] **All fields from the spec's "What to cache" list are present** on the cache entity, mapped in EF config, and populated in the event handler — check each one explicitly. If an event does not carry a field listed in the spec's "What to cache", check whether a different event from the same source module carries it (e.g., an update event in addition to the create event). If no published event covers the field, document the gap explicitly with a TODO comment — do NOT silently cache empty/default values for structural fields, as this creates misleading records and masks a real spec gap.
+- [ ] **ALL** cross-module ID references on the cache entity — both the primary upsert key and any secondary module-foreign IDs — use `Ref{EntityName}Id` (e.g., `RefOrderId`, `RefCustomerId`). The `Ref` prefix applies to every cross-module GUID stored on a cache entity, not just the primary lookup key.
 - [ ] Cache entity extends `Entity, ICacheProjection` — do NOT declare a separate `Id` property (`Entity` provides it with auto-assign)
 - [ ] `ValueGeneratedNever()` on `Id` in EF config — Entity base assigns Id in C#, not the database
 - [ ] Table in `Schemas.Cache` schema, named `{source_entity}_cache`

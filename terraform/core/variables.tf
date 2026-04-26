@@ -4,7 +4,7 @@ variable "project_name" {
 }
 
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 
@@ -12,12 +12,6 @@ variable "aws_region" {
   description = "AWS region"
   type        = string
   default     = "us-east-1"
-}
-
-variable "service_names" {
-  description = "List of service names — used to pre-create CloudWatch log groups"
-  type        = list(string)
-  default     = ["sample-orders", "sample-sales"]
 }
 
 variable "log_retention_days" {

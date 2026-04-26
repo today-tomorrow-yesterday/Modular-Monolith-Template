@@ -1,0 +1,5 @@
+project_name = "REPLACE_WITH_PROJECT_NAME"
+aws_region   = "us-east-1"
+domain       = "REPLACE_WITH_YOUR_DOMAIN.com"
+github_org   = "REPLACE_WITH_GITHUB_ORG"
+github_repo  = "REPLACE_WITH_GITHUB_REPO"

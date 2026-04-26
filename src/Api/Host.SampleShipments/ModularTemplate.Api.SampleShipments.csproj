@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>ModularTemplate.Api.SampleShipments</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\ModularTemplate.Api.Shared.csproj" />
+    <ProjectReference Include="..\..\Common\Infrastructure\ModularTemplate.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\SampleShipments\Infrastructure\Modules.SampleShipments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\SampleShipments\Presentation\Modules.SampleShipments.Presentation.csproj" />
+  </ItemGroup>
+</Project>

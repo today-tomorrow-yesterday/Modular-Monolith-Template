@@ -8,14 +8,19 @@ output "ecs_service_id" {
   value       = module.ecs_service.id
 }
 
+output "log_group_name" {
+  description = "Name of the CloudWatch log group for this service"
+  value       = aws_cloudwatch_log_group.this.name
+}
+
 output "load_balancer_dns_name" {
   description = "DNS name of the Application Load Balancer"
   value       = module.alb.load_balancer.dns_name
 }
 
 output "route53_fqdn" {
-  description = "Fully-qualified domain name of the Route53 record"
-  value       = aws_route53_record.this.fqdn
+  description = "Fully-qualified domain name of the Route53 record (null when create_route53_record is false)"
+  value       = var.create_route53_record ? aws_route53_record.this[0].fqdn : null
 }
 
 output "target_group_arn" {

@@ -94,6 +94,10 @@ CLAUDE.local.md
 !.claude/
 .claude/*
 !.claude/skills/
+!.claude/commands/
+!.claude/knowledge/
+!.claude/hooks/
+!.claude/settings.json
 .cursorrules
 .cursor/
 .aider*

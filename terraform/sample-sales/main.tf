@@ -1,10 +1,11 @@
 module "event_integration" {
   source = "../terraform-modules/event-integration"
 
-  service_name   = "sample-sales"
-  environment    = var.environment
-  event_bus_name = var.event_bus_name
-  event_pattern  = var.event_pattern
+  service_name        = "sample-sales"
+  environment         = var.environment
+  event_bus_name      = var.event_bus_name
+  event_subscriptions = var.event_subscriptions
+  event_source        = var.event_source
 
   tags = local.tags
 }
@@ -28,10 +29,10 @@ module "domain" {
   memory            = var.memory
   desired_count     = var.desired_count
   health_check_path = "/health"
-  log_group_name    = local.log_group_name
+  log_retention_days = var.log_retention_days
 
   container_environment = {
-    ASPNETCORE_ENVIRONMENT = var.environment == "pro" ? "Production" : "Development"
+    ASPNETCORE_ENVIRONMENT = var.environment == "prod" ? "Production" : "Development"
     DB_CONNECTION_STRING   = local.db_connection_string
     SQS_QUEUE_URL          = module.event_integration.queue_url
     EVENT_BUS_NAME         = var.event_bus_name

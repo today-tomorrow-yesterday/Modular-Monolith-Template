@@ -7,7 +7,7 @@ on:
         description: "Target environment"
         required: true
         type: choice
-        options: [dev, itg, qua, pro]
+        options: [dev, qua, prod]
       image_sha:
         description: "Git SHA for the container image tag (leave blank to use :latest)"
         required: false
@@ -16,7 +16,7 @@ on:
 env:
   TF_VERSION: "1.9.0"
   DOTNET_VERSION: "10.0.x"
-  AWS_REGION: ${{ secrets.AWS_REGION }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
   TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
   TF_STATE_LOCK_TABLE: ${{ vars.TF_STATE_LOCK_TABLE || 'terraform-state-lock' }}
   ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
@@ -40,23 +40,101 @@ jobs:
           echo "image_sha=${SHA:-latest}" >> $GITHUB_OUTPUT
 
   # ============================================================
-  # 1. Core infrastructure (ECS cluster, ECR repos, log groups)
+  # 1. Shared account-level resources (Route53, ACM cert, OIDC)
+  #    Runs once per deploy — idempotent, fast after first apply.
   # ============================================================
-  deploy-core:
-    name: Deploy core [${{ needs.setup.outputs.environment }}]
+  deploy-shared:
+    name: Deploy shared infrastructure
     needs: setup
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        working-directory: terraform/core-shared
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=core-shared/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/core-shared
+        run: terraform apply -var-file="config/main.tfvars" -auto-approve
+
+  # ============================================================
+  # 2. VPC, subnets, NAT gateways — per environment
+  # ============================================================
+  deploy-network:
+    name: Deploy network [${{ needs.setup.outputs.environment }}]
+    needs: [setup, deploy-shared]
+    runs-on: ubuntu-latest
     environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENV: ${{ needs.setup.outputs.environment }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        working-directory: terraform/core-network
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=core-network/${{ env.ENV }}/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="dynamodb_table=${{ env.TF_STATE_LOCK_TABLE }}"
+
+      - name: Apply
+        working-directory: terraform/core-network
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+
+  # ============================================================
+  # 3. Core infrastructure (ECS cluster, ECR repos, log groups)
+  # ============================================================
+  deploy-core:
+    name: Deploy core [${{ needs.setup.outputs.environment }}]
+    needs: [setup, deploy-network]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ENV: ${{ needs.setup.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3
@@ -77,23 +155,25 @@ jobs:
         run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
 
   # ============================================================
-  # 2. Aurora PostgreSQL cluster
+  # 4. Aurora PostgreSQL cluster
   # ============================================================
   deploy-database:
     name: Deploy database [${{ needs.setup.outputs.environment }}]
     needs: [setup, deploy-core]
     runs-on: ubuntu-latest
     environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENV: ${{ needs.setup.outputs.environment }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3
@@ -114,13 +194,16 @@ jobs:
         run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
 
   # ============================================================
-  # 3. EF Core migrations
+  # 5. EF Core migrations
   # ============================================================
   run-migrations:
     name: Run EF migrations [${{ needs.setup.outputs.environment }}]
     needs: [setup, deploy-database]
     runs-on: ubuntu-latest
     environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENV: ${{ needs.setup.outputs.environment }}
     steps:
@@ -141,11 +224,10 @@ jobs:
         env:
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3
@@ -171,23 +253,25 @@ jobs:
             -auto-approve
 
   # ============================================================
-  # 4a. Sample Orders service
+  # 6a. Sample Orders service
   # ============================================================
   deploy-sample-orders:
     name: Deploy sample-orders [${{ needs.setup.outputs.environment }}]
     needs: [setup, run-migrations]
     runs-on: ubuntu-latest
     environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENV: ${{ needs.setup.outputs.environment }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3
@@ -218,23 +302,25 @@ jobs:
             -auto-approve
 
   # ============================================================
-  # 4b. Sample Sales service (parallel with 4a)
+  # 6b. Sample Sales service (parallel with 6a)
   # ============================================================
   deploy-sample-sales:
     name: Deploy sample-sales [${{ needs.setup.outputs.environment }}]
     needs: [setup, run-migrations]
     runs-on: ubuntu-latest
     environment: ${{ needs.setup.outputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENV: ${{ needs.setup.outputs.environment }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3

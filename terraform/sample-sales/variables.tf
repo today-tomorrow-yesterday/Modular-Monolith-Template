@@ -1,5 +1,5 @@
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 
@@ -41,15 +41,16 @@ variable "event_bus_name" {
   default     = "default"
 }
 
-variable "event_pattern" {
-  description = "JSON EventBridge rule pattern to filter inbound events for this service"
+variable "event_subscriptions" {
+  description = "EventBridge detail-type values this service subscribes to"
+  type        = list(string)
+  default     = ["OrderCreated", "OrderUpdated", "OrderCancelled"]
+}
+
+variable "event_source" {
+  description = "EventBridge source filter (null disables source filtering)"
   type        = string
-  default     = <<-EOT
-    {
-      "source": ["modular-template"],
-      "detail-type": ["OrderCreated", "OrderUpdated", "OrderCancelled"]
-    }
-  EOT
+  default     = "modular-template"
 }
 
 variable "container_image" {
@@ -73,6 +74,12 @@ variable "desired_count" {
   description = "Desired number of running ECS tasks"
   type        = number
   default     = 1
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log group retention period in days"
+  type        = number
+  default     = 30
 }
 
 variable "github_oidc_provider_arn" {

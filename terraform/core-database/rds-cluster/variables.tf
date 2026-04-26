@@ -4,7 +4,7 @@ variable "project_name" {
 }
 
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 
@@ -34,7 +34,7 @@ variable "master_username" {
 variable "engine_version" {
   description = "Aurora PostgreSQL engine version"
   type        = string
-  default     = "16.6"
+  default     = "16.9"
 }
 
 variable "instance_class" {

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Common\Application\ModularTemplate.Application.csproj" />
+  </ItemGroup>
+</Project>

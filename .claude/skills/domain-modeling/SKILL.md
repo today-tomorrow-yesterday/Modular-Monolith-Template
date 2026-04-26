@@ -103,6 +103,16 @@ public sealed class {Entity} : SoftDeletableEntity, IAggregateRoot
 - Always use curly braces on if/else — even single-line returns
 - Collections exposed as `IReadOnlyCollection<T>` via `.AsReadOnly()`
 
+> Cross-module FK properties on aggregate roots use plain `{EntityName}Id` (e.g., `public Guid OrderId { get; private set; }`). Never use the `Ref` prefix on aggregate root properties — that prefix belongs on cache entities only.
+
+**Factory method validation scope:** Factory methods validate the **intrinsic quality** of their parameters (non-empty string, positive decimal, non-default enum value). They do NOT validate FK existence — that belongs in the application handler after a cache or repository lookup returns null. Avoid returning errors that describe external-system state (e.g., `NotFound`, `OrderNotFound`) from a factory method; those are handler-level concerns.
+
+---
+
+## Child Entity Factory Methods
+
+**Child entity factory methods** may return the entity directly (not `Result<T>`) when: (a) the parent aggregate's behavioral method already enforces the relevant business rule, or (b) FluentValidation enforces input constraints before the handler runs. If neither holds, return `Result<T>`. When omitting validation in a child factory, add a brief comment explaining which of these conditions applies.
+
 ---
 
 ## Value Object Template

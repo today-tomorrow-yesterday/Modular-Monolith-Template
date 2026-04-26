@@ -9,8 +9,7 @@ locals {
     "Password=${local.db_secret.password}"
   ])
 
-  event_bus_arn  = "arn:aws:events:${var.aws_region}:${data.aws_caller_identity.current.account_id}:event-bus/${var.event_bus_name}"
-  log_group_name = data.terraform_remote_state.core.outputs.service_log_group_names["sample-sales"]
+  event_bus_arn = "arn:aws:events:${var.aws_region}:${data.aws_caller_identity.current.account_id}:event-bus/${var.event_bus_name}"
 
   tags = {
     Project     = "modular-template"

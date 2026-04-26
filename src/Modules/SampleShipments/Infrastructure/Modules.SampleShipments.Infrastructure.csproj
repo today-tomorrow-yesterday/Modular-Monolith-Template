@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Common\Infrastructure\ModularTemplate.Infrastructure.csproj" />
+    <ProjectReference Include="..\Application\Modules.SampleShipments.Application.csproj" />
+    <ProjectReference Include="..\Presentation\Modules.SampleShipments.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -131,7 +131,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        module: [SampleOrders, SampleSales]
+        module: [SampleOrders, SampleSales, SampleShipments]
 
     steps:
       - name: Checkout

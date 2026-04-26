@@ -567,7 +567,25 @@ dotnet sln add src/Api/Host.{Module}/ModularTemplate.Api.{Module}.csproj
 
 ---
 
-## Step 3: Wire Into the Shared Host (optional)
+## Step 3: Update CI Pipeline
+
+Every module has its own Dockerfile and must be added to the CI build matrix so it gets built and pushed to ECR on merge to main.
+
+**File:** `.github/workflows/build.yml`
+
+Find the `build-images` job's `matrix.module` list and add the new module name:
+
+```yaml
+strategy:
+  matrix:
+    module: [SampleOrders, SampleSales, {Module}]  # add {Module} here
+```
+
+This is the only required CI change — the matrix value must match the directory name under `src/Api/Host.{Module}/` exactly (PascalCase).
+
+---
+
+## Step 4: Wire Into the Shared Host (optional)
 
 The dedicated `Host.{Module}` project is the primary executable. The shared `src/Api/Host/` wires all modules together for local development with everything running at once. Add the module there too if you want it included in the all-modules run:
 
@@ -646,4 +664,5 @@ After the module is scaffolded, use these skills to add features:
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
 - [ ] All projects (including host) added to solution via `dotnet sln add`
 - [ ] Migration generated using `--startup-project src/Api/Host.{Module}`
+- [ ] **`.github/workflows/build.yml` `matrix.module` updated** to include the new module name
 - [ ] Build succeeds, tests pass

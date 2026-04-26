@@ -1,5 +1,5 @@
 locals {
-  log_group_arn = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:${var.log_group_name}"
+  log_group_arn = aws_cloudwatch_log_group.this.arn
 }
 
 # --- Service Role ---
@@ -61,6 +61,12 @@ resource "aws_iam_role_policy" "task_execution" {
           Resource = length(var.secret_arns) > 0 ? var.secret_arns : ["arn:aws:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:${var.environment}/${var.service_name}/*"]
         },
         {
+          Sid    = "SSMParameterAccess"
+          Effect = "Allow"
+          Action = ["ssm:GetParameters"]
+          Resource = ["arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter/${var.environment}/${var.service_name}/*"]
+        },
+        {
           Sid    = "CloudWatchLogs"
           Effect = "Allow"
           Action = [
@@ -111,6 +117,19 @@ resource "aws_iam_role_policy" "task" {
           Effect   = "Allow"
           Action   = ["events:PutEvents"]
           Resource = var.event_bus_arns
+        }
+      ],
+      [
+        {
+          Sid    = "ECSExec"
+          Effect = "Allow"
+          Action = [
+            "ssmmessages:CreateControlChannel",
+            "ssmmessages:CreateDataChannel",
+            "ssmmessages:OpenControlChannel",
+            "ssmmessages:OpenDataChannel"
+          ]
+          Resource = "*"
         }
       ],
       [for stmt in var.task_role_policy_statements : stmt]

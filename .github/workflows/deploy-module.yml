@@ -1,7 +1,7 @@
 name: Deploy Module
 
 on:
-  # Manual trigger - for dev/itg (any branch) and qua (development only)
+  # Manual trigger - for dev/qua (any branch for dev, development only for qua)
   workflow_dispatch:
     inputs:
       module:
@@ -18,7 +18,6 @@ on:
         type: choice
         options:
           - dev
-          - itg
           - qua
       image_tag:
         description: 'Image tag (default: latest)'
@@ -72,7 +71,7 @@ jobs:
         id: params
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            # Manual trigger - dev/itg (any branch) or qua (development only, validated above)
+            # Manual trigger - dev (any branch) or qua (development only, validated above)
             if [ "${{ inputs.module }}" == "All" ]; then
               echo 'modules=["SampleOrders","SampleSales"]' >> $GITHUB_OUTPUT
             else

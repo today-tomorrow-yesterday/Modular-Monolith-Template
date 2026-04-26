@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS Environment State — Modular Monolith Template</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:        #1a56db;
+      --brand-dark:   #1e429f;
+      --brand-light:  #ebf0ff;
+      --accent:       #0e9f6e;
+      --accent-bg:    #e8f9f1;
+      --warn:         #c27803;
+      --warn-bg:      #fdf6e3;
+      --danger:       #c81e1e;
+      --danger-bg:    #fdf2f2;
+      --purple:       #7c3aed;
+      --purple-bg:    #f5f3ff;
+      --orange:       #c2410c;
+      --orange-bg:    #fff7ed;
+      --gray-50:      #f9fafb;
+      --gray-100:     #f3f4f6;
+      --gray-200:     #e5e7eb;
+      --gray-300:     #d1d5db;
+      --gray-500:     #6b7280;
+      --gray-700:     #374151;
+      --gray-900:     #111827;
+      --radius:       6px;
+    }
+
+    html { font-size: 10pt; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #1f2937;
+      background: #fff;
+      line-height: 1.6;
+    }
+
+    @media print {
+      html { font-size: 9pt; }
+      .page-break { page-break-before: always; }
+      .no-break   { page-break-inside: avoid; }
+      .cover      { page-break-after: always; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    .page { max-width: 900px; margin: 0 auto; padding: 0 40px; }
+
+    /* ── Cover ────────────────────────────────────────────────────── */
+    .cover {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #0f172a 0%, #164e63 55%, #0e7490 100%);
+      color: #fff;
+      padding: 80px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::before {
+      content:''; position:absolute; top:-100px; right:-100px;
+      width:400px; height:400px; border-radius:50%;
+      background:rgba(255,255,255,0.04);
+    }
+    .cover::after {
+      content:''; position:absolute; bottom:-80px; left:-80px;
+      width:300px; height:300px; border-radius:50%;
+      background:rgba(255,255,255,0.04);
+    }
+    .cover-eyebrow {
+      font-size:7.5pt; font-weight:700; letter-spacing:.18em;
+      text-transform:uppercase; color:rgba(255,255,255,.5); margin-bottom:20px;
+    }
+    .cover-title {
+      font-size:36pt; font-weight:800; line-height:1.08;
+      letter-spacing:-.02em; margin-bottom:18px;
+    }
+    .cover-sub {
+      font-size:13pt; color:rgba(255,255,255,.7);
+      max-width:560px; line-height:1.5; margin-bottom:48px;
+    }
+    .cover-pills { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:48px; }
+    .cover-pill {
+      padding:5px 14px; border-radius:999px; font-size:8.5pt;
+      background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2);
+      color:rgba(255,255,255,.85); font-weight:500;
+    }
+    .cover-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+    .cover-stat { border-top:2px solid rgba(255,255,255,.15); padding-top:14px; }
+    .cover-stat-num { font-size:22pt; font-weight:800; color:#fff; }
+    .cover-stat-label { font-size:8pt; color:rgba(255,255,255,.5); text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
+
+    /* ── Chapter bars ─────────────────────────────────────────────── */
+    .chapter-bar {
+      background: var(--gray-900); color:#fff;
+      padding:16px 40px; margin:0 -40px 28px;
+      display:flex; align-items:center; gap:14px;
+    }
+    .chapter-num {
+      width:28px; height:28px; border-radius:50%;
+      background:var(--brand); color:#fff; font-size:10pt;
+      font-weight:800; display:flex; align-items:center; justify-content:center;
+      flex-shrink:0;
+    }
+    .chapter-title { font-size:12.5pt; font-weight:700; }
+    .chapter-right { margin-left:auto; font-size:8.5pt; color:rgba(255,255,255,.5); }
+
+    /* ── Section / heading ────────────────────────────────────────── */
+    .section { padding:40px 0 16px; }
+    .section-label { font-size:7.5pt; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--brand); margin-bottom:6px; }
+    h1 { font-size:20pt; font-weight:800; color:var(--gray-900); letter-spacing:-.02em; margin-bottom:10px; }
+    h2 { font-size:14pt; font-weight:700; color:var(--gray-900); margin-top:32px; margin-bottom:8px; }
+    h3 { font-size:10.5pt; font-weight:700; color:var(--gray-900); margin-top:20px; margin-bottom:6px; }
+    p  { margin-bottom:10px; color:var(--gray-700); font-size:9.5pt; }
+    hr.divider { border:none; border-top:1px solid var(--gray-200); margin:0; }
+
+    /* ── Resource tables ──────────────────────────────────────────── */
+    table { width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:16px; }
+    thead th {
+      background:var(--gray-900); color:#fff; font-weight:700;
+      padding:8px 12px; text-align:left; font-size:8pt; letter-spacing:.04em;
+    }
+    thead th:first-child { border-radius:4px 0 0 0; }
+    thead th:last-child  { border-radius:0 4px 0 0; }
+    tbody tr:nth-child(odd)  { background:var(--gray-50); }
+    tbody tr:nth-child(even) { background:#fff; }
+    td { padding:7px 12px; border-bottom:1px solid var(--gray-200); vertical-align:top; line-height:1.4; }
+    td:first-child { font-family:"SF Mono","Fira Code",monospace; font-size:8pt; font-weight:600; color:var(--gray-900); white-space:nowrap; }
+    td.plain:first-child { font-family:inherit; font-size:inherit; font-weight:600; white-space:normal; }
+
+    /* ── Env header band ──────────────────────────────────────────── */
+    .env-band {
+      padding:20px 28px; border-radius:var(--radius);
+      margin-bottom:24px; border-left:4px solid;
+    }
+    .env-band-dev  { background:#eff6ff; border-color:#3b82f6; }
+    .env-band-qua  { background:#fffbeb; border-color:#f59e0b; }
+    .env-band-prod { background:#fff1f2; border-color:#ef4444; }
+
+    .env-band-header { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+    .env-badge {
+      font-size:9pt; font-weight:800; text-transform:uppercase;
+      letter-spacing:.1em; padding:4px 12px; border-radius:4px;
+    }
+    .badge-dev  { background:#dbeafe; color:#1e40af; }
+    .badge-qua  { background:#fef3c7; color:#92400e; }
+    .badge-prod { background:#fee2e2; color:#9f1239; }
+
+    .env-band-title { font-size:13pt; font-weight:700; color:var(--gray-900); }
+    .env-band-sub   { font-size:8.5pt; color:var(--gray-500); }
+
+    .env-kv { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .env-kv-item {}
+    .env-kv-label { font-size:7pt; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--gray-500); }
+    .env-kv-value { font-size:9pt; font-weight:600; color:var(--gray-900); font-family:"SF Mono",monospace; }
+
+    /* ── Resource block ───────────────────────────────────────────── */
+    .res-group { margin-bottom:24px; }
+    .res-group-header {
+      display:flex; align-items:center; gap:10px;
+      padding:8px 14px; border-radius:4px 4px 0 0;
+      border:1px solid var(--gray-200);
+      background:var(--gray-100);
+    }
+    .res-group-icon { font-size:13pt; }
+    .res-group-title { font-size:9.5pt; font-weight:700; color:var(--gray-900); }
+    .res-group-count { margin-left:auto; font-size:8pt; color:var(--gray-500); background:var(--gray-200); padding:1px 8px; border-radius:999px; }
+
+    .res-table { margin:0; }
+    .res-table thead th:first-child { border-radius:0; }
+    .res-table thead th:last-child  { border-radius:0; }
+    .res-table { border:1px solid var(--gray-200); border-top:none; border-radius:0 0 4px 4px; overflow:hidden; }
+
+    /* ── Callouts ─────────────────────────────────────────────────── */
+    .callout {
+      border-radius:var(--radius); padding:12px 16px;
+      margin-bottom:14px; display:flex; gap:10px; align-items:flex-start;
+    }
+    .callout-icon { font-size:13pt; flex-shrink:0; margin-top:1px; }
+    .callout-body { font-size:9pt; line-height:1.55; color:var(--gray-700); }
+    .callout-title { font-weight:700; margin-bottom:3px; }
+    .callout-info    { background:var(--brand-light); border-left:3px solid var(--brand); }
+    .callout-success { background:var(--accent-bg);   border-left:3px solid var(--accent); }
+    .callout-warn    { background:var(--warn-bg);      border-left:3px solid var(--warn); }
+    .callout-prod    { background:#fff1f2;             border-left:3px solid #ef4444; }
+
+    /* ── Code ─────────────────────────────────────────────────────── */
+    code {
+      font-family:"SF Mono","Fira Code",Menlo,monospace;
+      font-size:8pt; background:var(--gray-100);
+      color:var(--brand-dark); padding:1px 5px; border-radius:3px;
+    }
+    pre {
+      background:var(--gray-900); color:#e5e7eb;
+      border-radius:var(--radius); padding:14px 18px;
+      font-family:"SF Mono","Fira Code",Menlo,monospace;
+      font-size:8pt; line-height:1.7; margin-bottom:14px; overflow-x:auto;
+    }
+    pre .hl  { color:#93c5fd; font-weight:700; }
+    pre .hl2 { color:#86efac; }
+    pre .hl3 { color:#fca5a5; }
+    pre .dim { color:#4b5563; }
+    pre .str { color:#fde68a; }
+
+    /* ── Flow diagram ─────────────────────────────────────────────── */
+    .flow {
+      display:flex; align-items:center; gap:0;
+      flex-wrap:wrap; margin-bottom:20px;
+    }
+    .flow-box {
+      padding:10px 16px; border-radius:var(--radius);
+      font-size:8.5pt; font-weight:600; text-align:center;
+      border:1px solid; flex-shrink:0;
+    }
+    .flow-arrow { padding:0 8px; color:var(--gray-400); font-size:14pt; }
+    .fb-internet { background:#f0fdf4; border-color:#86efac; color:#166534; }
+    .fb-alb      { background:#eff6ff; border-color:#93c5fd; color:#1e40af; }
+    .fb-ecs      { background:#f5f3ff; border-color:#c4b5fd; color:#5b21b6; }
+    .fb-rds      { background:#fff7ed; border-color:#fdba74; color:#c2410c; }
+    .fb-sqs      { background:#fdf4ff; border-color:#e879f9; color:#86198f; }
+    .fb-eb       { background:#f0fdf4; border-color:#6ee7b7; color:#065f46; }
+    .fb-ecr      { background:#fef2f2; border-color:#fca5a5; color:#991b1b; }
+    .fb-sm       { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+
+    /* ── Diff badge ───────────────────────────────────────────────── */
+    .diff { display:inline-block; padding:1px 6px; border-radius:3px; font-size:7.5pt; font-weight:700; margin-left:6px; }
+    .diff-prod { background:#fee2e2; color:#9f1239; }
+    .diff-dev  { background:#dbeafe; color:#1e40af; }
+
+    /* ── Summary grid ─────────────────────────────────────────────── */
+    .summary-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:20px; }
+    .summary-card { border:1px solid var(--gray-200); border-radius:var(--radius); padding:14px 16px; }
+    .summary-card-label { font-size:7.5pt; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--gray-500); margin-bottom:4px; }
+    .summary-card-value { font-size:14pt; font-weight:800; color:var(--gray-900); line-height:1; }
+    .summary-card-sub { font-size:8pt; color:var(--gray-500); margin-top:4px; }
+
+    /* ── Footer ───────────────────────────────────────────────────── */
+    .footer {
+      border-top:1px solid var(--gray-200); padding:20px 0 40px; margin-top:40px;
+      font-size:8pt; color:var(--gray-500); display:flex; justify-content:space-between;
+    }
+
+    ul.bullet { padding-left:18px; margin-bottom:10px; }
+    ul.bullet li { font-size:9pt; color:var(--gray-700); padding:2px 0; }
+
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+    .spacer { height:16px; }
+
+    .tag-once { display:inline-block; padding:2px 7px; border-radius:3px; font-size:7.5pt; font-weight:700; background:#dcfce7; color:#166534; margin-left:6px; }
+    .tag-env  { display:inline-block; padding:2px 7px; border-radius:3px; font-size:7.5pt; font-weight:700; background:#dbeafe; color:#1e40af; margin-left:6px; }
+    .tag-prod { display:inline-block; padding:2px 7px; border-radius:3px; font-size:7.5pt; font-weight:700; background:#fee2e2; color:#9f1239; margin-left:6px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     COVER
+══════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-eyebrow">Modular Monolith Template &nbsp;·&nbsp; Infrastructure Reference</div>
+  <div class="cover-title">AWS Environment<br>State Reference</div>
+  <div class="cover-sub">
+    Every AWS resource Terraform creates — exact names, counts, and configurations —
+    for each of the three environments. What you see in the console after a successful deploy.
+  </div>
+  <div class="cover-pills">
+    <div class="cover-pill">dev &nbsp;·&nbsp; qua &nbsp;·&nbsp; prod</div>
+    <div class="cover-pill">ECS Fargate</div>
+    <div class="cover-pill">Aurora PostgreSQL 16.9</div>
+    <div class="cover-pill">EventBridge + SQS</div>
+    <div class="cover-pill">ALB + ACM + Route53</div>
+  </div>
+  <div class="cover-stats">
+    <div class="cover-stat">
+      <div class="cover-stat-num">80+</div>
+      <div class="cover-stat-label">AWS Resources per env</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-num">12</div>
+      <div class="cover-stat-label">IAM Roles created</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-num">3</div>
+      <div class="cover-stat-label">Environments</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-num">7</div>
+      <div class="cover-stat-label">Terraform modules</div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- ══════════════════════════════════════════════════════════
+     HOW TO READ THIS
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-label">Introduction</div>
+  <h1>How to Read This Document</h1>
+  <p>
+    This document describes the exact AWS resources created when all Terraform modules in the template are applied.
+    Resources are grouped by module and layer, showing the exact names you'll find in the AWS console after a deploy.
+  </p>
+
+  <div class="callout callout-info">
+    <div class="callout-icon">📌</div>
+    <div class="callout-body">
+      <div class="callout-title">Name Placeholder</div>
+      All resource names use <code>{project}</code> as a placeholder for your project name (e.g. <code>modular-template</code>)
+      and <code>{domain}</code> for your base domain (e.g. <code>example.com</code>).
+      These are set during bootstrap and replace the <code>REPLACE_WITH_*</code> values in your <code>.tfvars</code> files.
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3>Resource Name Tags</h3>
+      <ul class="bullet">
+        <li><span class="tag-once">ONCE</span> — Created once per AWS account, shared across all environments</li>
+        <li><span class="tag-env">PER ENV</span> — Created separately for dev, qua, and prod</li>
+        <li><span class="tag-prod">PROD ONLY</span> — Only created in the prod environment</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Resource Counts (per environment)</h3>
+      <ul class="bullet">
+        <li><strong>Networking:</strong> 11 resources (dev/qua) · 15 resources (prod)</li>
+        <li><strong>Compute:</strong> 4 resources (+ ECR repos in dev)</li>
+        <li><strong>Database:</strong> 5 resources (dev/qua) · 8 resources (prod)</li>
+        <li><strong>Per service:</strong> ~18 resources each</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 1 — ACCOUNT-LEVEL (core-shared)
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">1</div>
+    <div class="chapter-title">Account-Level Resources</div>
+    <div class="chapter-right">core-shared/ &nbsp;·&nbsp; Applied once, shared by all environments</div>
+  </div>
+
+  <p>These resources exist once per AWS account regardless of how many environments you deploy. They are created by <code>bootstrap.sh</code> running <code>core-shared/</code> locally before the pipeline ever runs.</p>
+
+  <div class="callout callout-success">
+    <div class="callout-icon">✅</div>
+    <div class="callout-body">After a successful bootstrap, these resources are always present. The GitHub Actions pipeline re-applies <code>core-shared/</code> on every deploy run, but subsequent applies are no-ops — all resources already exist.</div>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🌐</div>
+      <div class="res-group-title">DNS &amp; TLS (Route53 + ACM)</div>
+      <div class="res-group-count">3 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name / Identifier</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>{domain}</td>
+          <td class="plain">Route53 Hosted Zone</td>
+          <td>Public hosted zone. Outputs 4 nameservers you set at your registrar. All per-environment A records are added to this zone.</td>
+        </tr>
+        <tr>
+          <td>*.{domain}</td>
+          <td class="plain">ACM Certificate</td>
+          <td>Wildcard certificate covering <code>*.{domain}</code> and <code>{domain}</code>. Validated automatically via DNS CNAME records. Used by every ALB listener in every environment.</td>
+        </tr>
+        <tr>
+          <td>_acme-{hash}.{domain}</td>
+          <td class="plain">Route53 CNAME Records</td>
+          <td>Two DNS validation records (one for wildcard, one for apex) auto-created and auto-maintained by Terraform. Required for ACM to issue and renew the certificate.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🔐</div>
+      <div class="res-group-title">IAM — GitHub Actions Authentication</div>
+      <div class="res-group-count">2 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name / Identifier</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>https://token.actions.githubusercontent.com</td>
+          <td class="plain">IAM OIDC Provider</td>
+          <td>GitHub's OIDC endpoint registered as a trusted identity provider in the AWS account. Enables GitHub Actions workflows to obtain temporary AWS credentials without long-lived access keys.</td>
+        </tr>
+        <tr>
+          <td>{project}-github-actions-deploy</td>
+          <td class="plain">IAM Role</td>
+          <td>The deploy role GitHub Actions assumes via OIDC. Trust policy is scoped to <code>repo:{org}/{repo}:*</code> — only workflows in your specific repository can assume it. Has <code>AdministratorAccess</code> attached (all Terraform resources require broad permissions).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 2 — NETWORKING (core-network)
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">2</div>
+    <div class="chapter-title">Network Layer</div>
+    <div class="chapter-right">core-network/ &nbsp;·&nbsp; Per environment</div>
+  </div>
+
+  <p>A complete, isolated VPC per environment. ECS tasks, RDS instances, and ALBs all live inside this VPC. Other modules discover subnets via the <code>Name</code> and <code>Tier</code> tags — never by hardcoded IDs.</p>
+
+  <!-- DEV -->
+  <div class="env-band env-band-dev no-break">
+    <div class="env-band-header">
+      <span class="env-badge badge-dev">dev</span>
+      <span class="env-band-title">{project}-dev</span>
+      <span class="env-band-sub">&nbsp;·&nbsp; 2 AZs &nbsp;·&nbsp; 1 shared NAT &nbsp;·&nbsp; 11 resources</span>
+    </div>
+    <div class="env-kv">
+      <div class="env-kv-item"><div class="env-kv-label">VPC CIDR</div><div class="env-kv-value">10.0.0.0/16</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Public Subnets</div><div class="env-kv-value">10.0.0.0/24, 10.0.1.0/24</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Private Subnets</div><div class="env-kv-value">10.0.10.0/24, 10.0.11.0/24</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">NAT Gateways</div><div class="env-kv-value">1 (AZ-a)</div></div>
+    </div>
+  </div>
+
+  <!-- QUA -->
+  <div class="env-band env-band-qua no-break">
+    <div class="env-band-header">
+      <span class="env-badge badge-qua">qua</span>
+      <span class="env-band-title">{project}-qua</span>
+      <span class="env-band-sub">&nbsp;·&nbsp; 2 AZs &nbsp;·&nbsp; 1 shared NAT &nbsp;·&nbsp; 11 resources</span>
+    </div>
+    <div class="env-kv">
+      <div class="env-kv-item"><div class="env-kv-label">VPC CIDR</div><div class="env-kv-value">10.2.0.0/16</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Public Subnets</div><div class="env-kv-value">10.2.0.0/24, 10.2.1.0/24</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Private Subnets</div><div class="env-kv-value">10.2.10.0/24, 10.2.11.0/24</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">NAT Gateways</div><div class="env-kv-value">1 (AZ-a)</div></div>
+    </div>
+  </div>
+
+  <!-- PROD -->
+  <div class="env-band env-band-prod no-break">
+    <div class="env-band-header">
+      <span class="env-badge badge-prod">prod</span>
+      <span class="env-band-title">{project}-prod</span>
+      <span class="env-band-sub">&nbsp;·&nbsp; 3 AZs &nbsp;·&nbsp; 1 NAT per AZ &nbsp;·&nbsp; 15 resources</span>
+    </div>
+    <div class="env-kv">
+      <div class="env-kv-item"><div class="env-kv-label">VPC CIDR</div><div class="env-kv-value">10.3.0.0/16</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Public Subnets</div><div class="env-kv-value">10.3.0–2.0/24 × 3</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">Private Subnets</div><div class="env-kv-value">10.3.10–12.0/24 × 3</div></div>
+      <div class="env-kv-item"><div class="env-kv-label">NAT Gateways</div><div class="env-kv-value">3 (one per AZ)</div></div>
+    </div>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🔌</div>
+      <div class="res-group-title">Network Resources — full list (dev/qua pattern shown)</div>
+      <div class="res-group-count">11 dev/qua · 15 prod</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>{project}-{env}</td><td class="plain">VPC</td><td>DNS hostnames + DNS support enabled. All modules look up this VPC by its <code>Name</code> tag.</td></tr>
+        <tr><td>{project}-{env}-public-1</td><td class="plain">Subnet</td><td>Public. Tagged <code>Tier=public</code>. ALBs launch here. <code>map_public_ip_on_launch = true</code>.</td></tr>
+        <tr><td>{project}-{env}-public-2</td><td class="plain">Subnet</td><td>Public. Second AZ. Tagged <code>Tier=public</code>.</td></tr>
+        <tr><td>{project}-{env}-private-1</td><td class="plain">Subnet</td><td>Private. Tagged <code>Tier=private</code>. ECS tasks and RDS cluster run here.</td></tr>
+        <tr><td>{project}-{env}-private-2</td><td class="plain">Subnet</td><td>Private. Second AZ. Tagged <code>Tier=private</code>.</td></tr>
+        <tr><td>{project}-{env}</td><td class="plain">Internet Gateway</td><td>Attached to the VPC. Routes public subnet traffic to the internet.</td></tr>
+        <tr><td>{project}-{env}-nat-1</td><td class="plain">Elastic IP</td><td>Static public IP for the NAT gateway. In prod, three EIPs exist (-nat-1, -nat-2, -nat-3).</td></tr>
+        <tr><td>{project}-{env}-1</td><td class="plain">NAT Gateway</td><td>In public subnet 1. Provides outbound internet for private subnets. In prod, three NATs exist (-1, -2, -3).</td></tr>
+        <tr><td>{project}-{env}-public</td><td class="plain">Route Table</td><td>One shared public route table. Default route (0.0.0.0/0) → Internet Gateway.</td></tr>
+        <tr><td>{project}-{env}-private-1</td><td class="plain">Route Table</td><td>Private route table for AZ-a. Default route → NAT Gateway 1. In prod, points to its own NAT.</td></tr>
+        <tr><td>{project}-{env}-private-2</td><td class="plain">Route Table</td><td>Private route table for AZ-b. In dev/qua, points to same NAT as AZ-a.</td></tr>
+        <tr><td class="diff-prod" style="color:#9f1239;font-style:italic">{project}-prod-public-3 &nbsp;<span class="diff diff-prod">prod only</span></td><td class="plain">Subnet</td><td>Third public subnet in AZ-c.</td></tr>
+        <tr><td class="diff-prod" style="color:#9f1239;font-style:italic">{project}-prod-private-3 &nbsp;<span class="diff diff-prod">prod only</span></td><td class="plain">Subnet</td><td>Third private subnet in AZ-c.</td></tr>
+        <tr><td class="diff-prod" style="color:#9f1239;font-style:italic">{project}-prod-nat-2, -nat-3 &nbsp;<span class="diff diff-prod">prod only</span></td><td class="plain">Elastic IPs</td><td>Two additional EIPs for NAT Gateways in AZ-b and AZ-c.</td></tr>
+        <tr><td class="diff-prod" style="color:#9f1239;font-style:italic">{project}-prod-2, -3 &nbsp;<span class="diff diff-prod">prod only</span></td><td class="plain">NAT Gateways</td><td>Separate NAT per AZ for full AZ-level redundancy.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 3 — COMPUTE (core)
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">3</div>
+    <div class="chapter-title">Compute Layer</div>
+    <div class="chapter-right">core/ &nbsp;·&nbsp; Per environment</div>
+  </div>
+
+  <p>The ECS cluster all services run on, ECR image repositories, and the CloudWatch log group for ECS Exec sessions. ECR repositories are created once in dev and reused across environments — images are promoted by tag, not by creating new repos.</p>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">⚙️</div>
+      <div class="res-group-title">ECS Cluster + ECR + CloudWatch</div>
+      <div class="res-group-count">4 resources (+ 2 ECR repos in dev)</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>{project}-{env}</td>
+          <td class="plain">ECS Cluster</td>
+          <td>Fargate launch type. Execute command logging to CloudWatch DEFAULT. Container Insights enabled in prod only (cost: ~$0.35/million metrics).</td>
+        </tr>
+        <tr>
+          <td>/aws/ecs/{project}-{env}/exec</td>
+          <td class="plain">CloudWatch Log Group</td>
+          <td>Captures output from ECS Exec interactive sessions (<code>aws ecs execute-command</code>). Retention matches <code>log_retention_days</code> per environment.</td>
+        </tr>
+        <tr>
+          <td>modular-api-sampleorders <span class="tag-dev">dev only</span></td>
+          <td class="plain">ECR Repository</td>
+          <td>Image repository for the SampleOrders API. Created in dev (<code>create_ecr_repos = true</code>). Scan on push enabled. Lifecycle policy: keep last 20 tagged images, expire untagged after 1 day.</td>
+        </tr>
+        <tr>
+          <td>modular-api-samplesales <span class="tag-dev">dev only</span></td>
+          <td class="plain">ECR Repository</td>
+          <td>Image repository for the SampleSales API. Same lifecycle policy as above. Both repos are referenced by qua and prod via their registry URL — not re-created.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">ECR Repository Sharing</div>
+      ECR repos live in a single AWS account and region. The same <code>modular-api-sampleorders</code> repository is used by dev, qua, and prod. You promote an image from dev to prod by referencing the same URI with a different tag (git SHA). The <code>create_ecr_repos = false</code> in qua/prod tfvars prevents Terraform from trying to create them again.
+    </div>
+  </div>
+
+  <h3>Environment-specific ECS Cluster Settings</h3>
+  <table class="no-break">
+    <thead><tr><th>Setting</th><th>dev</th><th>qua</th><th>prod</th></tr></thead>
+    <tbody>
+      <tr><td>Cluster name</td><td>{project}-dev</td><td>{project}-qua</td><td>{project}-prod</td></tr>
+      <tr><td>Container Insights</td><td>disabled</td><td>disabled</td><td>enabled</td></tr>
+      <tr><td>Log retention (exec)</td><td>7 days</td><td>30 days</td><td>90 days</td></tr>
+      <tr><td>ECR repos created</td><td>yes</td><td>no (reused)</td><td>no (reused)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 4 — DATABASE (core-database)
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">4</div>
+    <div class="chapter-title">Database Layer</div>
+    <div class="chapter-right">core-database/rds-cluster/ &nbsp;·&nbsp; Per environment</div>
+  </div>
+
+  <p>Aurora PostgreSQL 16.9 cluster per environment. The master password is never stored in Terraform state or tfvars — AWS auto-generates and auto-rotates it in Secrets Manager. Services read the credential at startup.</p>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🗄️</div>
+      <div class="res-group-title">Aurora PostgreSQL Cluster Resources</div>
+      <div class="res-group-count">5 resources dev/qua · 8 resources prod</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>{project}-{env}</td>
+          <td class="plain">RDS Aurora Cluster</td>
+          <td>Engine: <code>aurora-postgresql 16.9</code>. Database: <code>app</code>. Master user: <code>postgres</code>. Backup window: 03:00–04:00 UTC. Maintenance window: Sunday 04:00–05:00 UTC.</td>
+        </tr>
+        <tr>
+          <td>{project}-{env}-writer</td>
+          <td class="plain">RDS Cluster Instance</td>
+          <td>The primary read/write instance. Performance Insights enabled in prod only. Not publicly accessible — connects only from within the VPC.</td>
+        </tr>
+        <tr>
+          <td>{project}-{env}</td>
+          <td class="plain">DB Subnet Group</td>
+          <td>Spans all private subnets in the VPC. The cluster only launches instances in private subnets.</td>
+        </tr>
+        <tr>
+          <td>{project}-{env}-rds</td>
+          <td class="plain">Security Group</td>
+          <td>Allows inbound TCP 5432 from the VPC CIDR block only. All outbound allowed. No public access.</td>
+        </tr>
+        <tr>
+          <td>rds!cluster-{uuid}</td>
+          <td class="plain">Secrets Manager Secret</td>
+          <td>Auto-created by Aurora (<code>manage_master_user_password = true</code>). Contains <code>{"username":"postgres","password":"...","host":"...","port":5432,"dbname":"app"}</code>. The ARN is exposed as a Terraform output and read by service modules.</td>
+        </tr>
+        <tr>
+          <td>{project}-prod-reader-1 <span class="tag-prod">prod only</span></td>
+          <td class="plain">RDS Cluster Instance</td>
+          <td>Static read replica instance. Class: <code>db.r7g.large</code>. Performance Insights enabled. Provides read scaling and failover capability.</td>
+        </tr>
+        <tr>
+          <td>cluster:{project}-prod <span class="tag-prod">prod only</span></td>
+          <td class="plain">AppAutoScaling Target</td>
+          <td>Registers the Aurora cluster for read replica autoscaling. Scalable dimension: <code>rds:cluster:ReadReplicaCount</code>. Min: 1, Max: 3.</td>
+        </tr>
+        <tr>
+          <td>{project}-prod-reader-scaling <span class="tag-prod">prod only</span></td>
+          <td class="plain">AppAutoScaling Policy</td>
+          <td>Target tracking policy. Metric: <code>RDSReaderAverageCPUUtilization</code>. Target: 70%. Scale-out cooldown: 60s. Scale-in cooldown: 300s.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Cluster Configuration by Environment</h3>
+  <table class="no-break">
+    <thead><tr><th>Setting</th><th>dev</th><th>qua</th><th>prod</th></tr></thead>
+    <tbody>
+      <tr><td>Instance class</td><td>db.t3.medium</td><td>db.t3.medium</td><td>db.r7g.large</td></tr>
+      <tr><td>Static readers</td><td>0</td><td>0</td><td>1</td></tr>
+      <tr><td>Read autoscaling</td><td>no</td><td>no</td><td>yes (max 3)</td></tr>
+      <tr><td>Backup retention</td><td>1 day</td><td>7 days</td><td>30 days</td></tr>
+      <tr><td>Deletion protection</td><td>no</td><td>no</td><td>yes</td></tr>
+      <tr><td>Skip final snapshot</td><td>yes</td><td>yes</td><td>no</td></tr>
+      <tr><td>Apply immediately</td><td>yes</td><td>yes</td><td>no (maintenance window)</td></tr>
+      <tr><td>Performance Insights</td><td>no</td><td>no</td><td>yes</td></tr>
+      <tr><td>Writer endpoint</td><td>{project}-dev.cluster-{id}.{region}.rds.amazonaws.com</td><td>{project}-qua.cluster-{id}.…</td><td>{project}-prod.cluster-{id}.…</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Destroying prod requires manual step</div>
+      <code>deletion_protection = true</code> in prod means <code>terraform destroy</code> will fail with a protection error.
+      You must manually disable deletion protection in the AWS console or via CLI before a destroy can proceed.
+      The cluster also creates a final snapshot named <code>{project}-prod-final</code> before deletion.
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 5 — SAMPLE-ORDERS SERVICE
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">5</div>
+    <div class="chapter-title">SampleOrders Service</div>
+    <div class="chapter-right">sample-orders/ via domain-module + event-integration</div>
+  </div>
+
+  <p>Every resource listed below is created <strong>per environment</strong>. The <code>domain-module</code> handles the full HTTP stack (ALB → ECS), and <code>event-integration</code> handles the async messaging layer (EventBridge → SQS).</p>
+
+  <h2>Traffic Path</h2>
+  <div class="flow no-break">
+    <div class="flow-box fb-internet">Internet</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-alb">ALB<br/><small>sample-orders-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-ecs">ECS Fargate<br/><small>sample-orders-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-rds">Aurora<br/><small>{project}-{env}</small></div>
+  </div>
+  <div class="flow no-break">
+    <div class="flow-box fb-eb">EventBridge<br/><small>rule: sample-orders-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-sqs">SQS Queue<br/><small>sample-orders-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-ecs">ECS Task<br/><small>(polling consumer)</small></div>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🔒</div>
+      <div class="res-group-title">Security Groups</div>
+      <div class="res-group-count">2 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Name</th><th>Inbound</th><th>Outbound</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>sample-orders-{env}-alb</td>
+          <td class="plain">443 from 0.0.0.0/0 (HTTPS)<br/>80 from 0.0.0.0/0 (HTTP redirect)</td>
+          <td class="plain">Port 8080 to VPC CIDR (to ECS tasks)</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-ecs</td>
+          <td class="plain">Port 8080 from the ALB security group only</td>
+          <td class="plain">All traffic (0.0.0.0/0) — needed for ECR pulls, Secrets Manager, EventBridge</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">⚖️</div>
+      <div class="res-group-title">Application Load Balancer</div>
+      <div class="res-group-count">4 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">Application Load Balancer</td>
+          <td>Internet-facing. Deployed across all public subnets in the VPC. IPv4 only. Cross-zone load balancing on.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">Target Group</td>
+          <td>Type: <code>ip</code> (Fargate awsvpc). Protocol: HTTP. Port: 8080. Health check: GET <code>/health</code>, matcher <code>200-399</code>, interval 30s, threshold 3.</td>
+        </tr>
+        <tr>
+          <td>(port 443)</td>
+          <td class="plain">ALB Listener — HTTPS</td>
+          <td>TLS 1.3 (<code>ELBSecurityPolicy-TLS13-1-2-2021-06</code>). Certificate: ACM wildcard <code>*.{domain}</code>. Default action: forward to target group.</td>
+        </tr>
+        <tr>
+          <td>(port 80)</td>
+          <td class="plain">ALB Listener — HTTP</td>
+          <td>Default action: HTTP 301 redirect to HTTPS port 443. No traffic ever served over plain HTTP.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🚀</div>
+      <div class="res-group-title">ECS — Task Definition &amp; Service</div>
+      <div class="res-group-count">2 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">ECS Task Definition</td>
+          <td>Family: <code>sample-orders-{env}</code>. Network mode: <code>awsvpc</code>. Requires FARGATE. OS: Linux/X86_64. CPU/memory set per environment (512/1024 in dev, 1024/2048 in prod). Single container: <code>sample-orders</code> on port 8080. Logs to <code>/ecs/sample-orders-{env}</code>.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">ECS Service</td>
+          <td>Cluster: <code>{project}-{env}</code>. Launch type: FARGATE. Desired count: 1 (dev/qua) · 2 (prod). Deployment circuit breaker enabled with rollback. AZ rebalancing enabled. Min healthy percent: 100%. Registers with the target group above.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">📋</div>
+      <div class="res-group-title">CloudWatch &amp; DNS</div>
+      <div class="res-group-count">2 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>/ecs/sample-orders-{env}</td>
+          <td class="plain">CloudWatch Log Group</td>
+          <td>Receives all stdout/stderr from the container. Stream prefix: <code>sample-orders</code>. Retention: 7 days (dev) · 30 days (qua) · 90 days (prod).</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}.{domain}</td>
+          <td class="plain">Route53 A Record</td>
+          <td>Alias record pointing to the ALB DNS name. This is the public URL for the service: <code>https://sample-orders-{env}.{domain}</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">🔑</div>
+      <div class="res-group-title">IAM Roles</div>
+      <div class="res-group-count">4 roles</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Role Name</th><th>Trusted By</th><th>Permissions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>sample-orders-{env}-service</td>
+          <td class="plain">ecs.amazonaws.com</td>
+          <td>AmazonEC2ContainerServiceRole — allows ECS to register/deregister task IPs with the ALB target group.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-task-execution</td>
+          <td class="plain">ecs-tasks.amazonaws.com</td>
+          <td>AmazonECSTaskExecutionRolePolicy (ECR pull + CloudWatch logs). Plus: read secrets from Secrets Manager at <code>{env}/sample-orders/*</code>. Read SSM parameters at <code>/{env}/sample-orders/*</code>. Decrypt with allowed KMS keys.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-task</td>
+          <td class="plain">ecs-tasks.amazonaws.com</td>
+          <td>Runtime permissions: SQS <code>ReceiveMessage</code>, <code>DeleteMessage</code>, <code>GetQueueAttributes</code> on the SQS queue. EventBridge <code>PutEvents</code> on allowed buses. ECS Exec (<code>ssmmessages:*</code>) always included regardless of <code>enable_execute_command</code>.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-infrastructure</td>
+          <td class="plain">GitHub Actions OIDC<br/>(repo-scoped)</td>
+          <td>CI/CD deploy role. Trust policy scoped to <code>repo:{org}/{repo}:*</code> via OIDC. Allows ECS service updates, task definition registration, and ECR image push for this service.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="res-group no-break">
+    <div class="res-group-header">
+      <div class="res-group-icon">📨</div>
+      <div class="res-group-title">Event Integration — SQS + EventBridge</div>
+      <div class="res-group-count">5 resources</div>
+    </div>
+    <table class="res-table">
+      <thead><tr><th>Resource Name</th><th>Type</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">SQS Queue (main)</td>
+          <td>Receives events from EventBridge. Visibility timeout: 300s (generous window for slow message processing). Message retention: 14 days. DLQ after 5 failed receives.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-dlq</td>
+          <td class="plain">SQS Queue (DLQ)</td>
+          <td>Dead-letter queue. Messages arrive here after 5 receive attempts on the main queue. Retention: 14 days. Used to diagnose and replay failed events.</td>
+        </tr>
+        <tr>
+          <td>(on DLQ)</td>
+          <td class="plain">SQS Redrive Allow Policy</td>
+          <td>Restricts DLQ redrives to only the <code>sample-orders-{env}</code> source queue — prevents accidental redrive from unrelated queues.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}</td>
+          <td class="plain">EventBridge Rule</td>
+          <td>Matches events with <code>detail-type</code> in <code>["ProductCreated", "ProductUpdated", "ProductDeleted"]</code> and <code>source = ["modular-template"]</code>. Bus: <code>default</code>.</td>
+        </tr>
+        <tr>
+          <td>sample-orders-{env}-target</td>
+          <td class="plain">EventBridge Target</td>
+          <td>Routes matched events to the <code>sample-orders-{env}</code> SQS queue. Queue policy allows EventBridge to call <code>sqs:SendMessage</code>, conditioned on the specific rule ARN.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Container Environment Variables Injected at Deploy</h3>
+  <table class="no-break">
+    <thead><tr><th>Variable</th><th>Value / Source</th></tr></thead>
+    <tbody>
+      <tr><td>ASPNETCORE_ENVIRONMENT</td><td><code>Production</code> (prod) · <code>Development</code> (dev, qua)</td></tr>
+      <tr><td>DB_CONNECTION_STRING</td><td>Assembled from Aurora cluster endpoint + Secrets Manager password via <code>terraform_remote_state</code></td></tr>
+      <tr><td>SQS_QUEUE_URL</td><td>https://sqs.{region}.amazonaws.com/{account}/sample-orders-{env}</td></tr>
+      <tr><td>EVENT_BUS_NAME</td><td><code>default</code> (configurable via <code>event_bus_name</code> variable)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 6 — SAMPLE-SALES SERVICE
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">6</div>
+    <div class="chapter-title">SampleSales Service</div>
+    <div class="chapter-right">sample-sales/ via domain-module + event-integration</div>
+  </div>
+
+  <p>Identical architecture to SampleOrders. All resource names follow the same <code>sample-sales-{env}</code> pattern. The difference is which events it subscribes to — SampleSales listens for <em>order</em> events from SampleOrders, while SampleOrders listens for <em>product</em> events from SampleSales.</p>
+
+  <div class="callout callout-info">
+    <div class="callout-icon">♻️</div>
+    <div class="callout-body">
+      <div class="callout-title">Same structure, different names and events</div>
+      The full resource list for SampleSales is identical to Chapter 5 with <code>sample-orders</code> replaced by <code>sample-sales</code>.
+      The key differences are highlighted below.
+    </div>
+  </div>
+
+  <h2>Traffic Path</h2>
+  <div class="flow no-break">
+    <div class="flow-box fb-internet">Internet</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-alb">ALB<br/><small>sample-sales-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-ecs">ECS Fargate<br/><small>sample-sales-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-rds">Aurora<br/><small>{project}-{env}</small></div>
+  </div>
+  <div class="flow no-break">
+    <div class="flow-box fb-eb">EventBridge<br/><small>rule: sample-sales-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-sqs">SQS Queue<br/><small>sample-sales-{env}</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box fb-ecs">ECS Task<br/><small>(polling consumer)</small></div>
+  </div>
+
+  <h3>Differences from SampleOrders</h3>
+  <table class="no-break">
+    <thead><tr><th>Resource / Setting</th><th>SampleOrders</th><th>SampleSales</th></tr></thead>
+    <tbody>
+      <tr><td>All resource names</td><td>sample-orders-{env}-*</td><td>sample-sales-{env}-*</td></tr>
+      <tr><td>Public URL</td><td>https://sample-orders-{env}.{domain}</td><td>https://sample-sales-{env}.{domain}</td></tr>
+      <tr><td>ECR image</td><td>modular-api-sampleorders:{sha}</td><td>modular-api-samplesales:{sha}</td></tr>
+      <tr><td>EventBridge subscriptions</td><td>ProductCreated, ProductUpdated, ProductDeleted</td><td>OrderCreated, OrderUpdated, OrderCancelled</td></tr>
+      <tr><td>Log group</td><td>/ecs/sample-orders-{env}</td><td>/ecs/sample-sales-{env}</td></tr>
+      <tr><td>SQS queue name</td><td>sample-orders-{env}</td><td>sample-sales-{env}</td></tr>
+      <tr><td>SQS DLQ name</td><td>sample-orders-{env}-dlq</td><td>sample-sales-{env}-dlq</td></tr>
+    </tbody>
+  </table>
+
+  <h3>SampleSales Complete Resource List</h3>
+  <table class="no-break">
+    <thead><tr><th>Resource Name</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td>sample-sales-{env}-alb</td><td class="plain">Security Group (ALB)</td></tr>
+      <tr><td>sample-sales-{env}-ecs</td><td class="plain">Security Group (ECS tasks)</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">Application Load Balancer</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">ALB Target Group</td></tr>
+      <tr><td>(port 443)</td><td class="plain">ALB Listener HTTPS → Target Group</td></tr>
+      <tr><td>(port 80)</td><td class="plain">ALB Listener HTTP → 301 redirect</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">ECS Task Definition (family)</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">ECS Service</td></tr>
+      <tr><td>/ecs/sample-sales-{env}</td><td class="plain">CloudWatch Log Group</td></tr>
+      <tr><td>sample-sales-{env}.{domain}</td><td class="plain">Route53 A Record (alias → ALB)</td></tr>
+      <tr><td>sample-sales-{env}-service</td><td class="plain">IAM Role (ECS service)</td></tr>
+      <tr><td>sample-sales-{env}-task-execution</td><td class="plain">IAM Role (ECR pull, logs, secrets)</td></tr>
+      <tr><td>sample-sales-{env}-task</td><td class="plain">IAM Role (SQS, EventBridge, ECS Exec)</td></tr>
+      <tr><td>sample-sales-{env}-infrastructure</td><td class="plain">IAM Role (GitHub Actions CI/CD)</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">SQS Queue (main)</td></tr>
+      <tr><td>sample-sales-{env}-dlq</td><td class="plain">SQS DLQ</td></tr>
+      <tr><td>(on DLQ)</td><td class="plain">SQS Redrive Allow Policy</td></tr>
+      <tr><td>sample-sales-{env}</td><td class="plain">EventBridge Rule</td></tr>
+      <tr><td>sample-sales-{env}-target</td><td class="plain">EventBridge Target</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 7 — EVENT FLOW
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">7</div>
+    <div class="chapter-title">Cross-Module Event Flow</div>
+    <div class="chapter-right">EventBridge default bus</div>
+  </div>
+
+  <p>The two services communicate exclusively through events on the default EventBridge bus. Neither service calls the other's API directly. Each service publishes domain events and subscribes to the other's domain events through its own SQS queue.</p>
+
+  <pre>
+<span class="hl">SampleOrders</span> publishes:
+  OrderCreated  → EventBridge default bus (source: "modular-template")
+  OrderUpdated  → EventBridge default bus
+  OrderCancelled→ EventBridge default bus
+
+<span class="hl2">SampleSales</span> publishes:
+  ProductCreated → EventBridge default bus (source: "modular-template")
+  ProductUpdated → EventBridge default bus
+  ProductDeleted → EventBridge default bus
+
+<span class="dim">── EventBridge routes based on detail-type + source ─────────────────────</span>
+
+  EventBridge rule: sample-orders-{env}
+    matches: detail-type IN ["ProductCreated","ProductUpdated","ProductDeleted"]
+             source = "modular-template"
+    routes to: SQS → sample-orders-{env}
+    consumed by: SampleOrders ECS task
+
+  EventBridge rule: sample-sales-{env}
+    matches: detail-type IN ["OrderCreated","OrderUpdated","OrderCancelled"]
+             source = "modular-template"
+    routes to: SQS → sample-sales-{env}
+    consumed by: SampleSales ECS task
+
+<span class="dim">── Dead-letter flow ──────────────────────────────────────────────────────</span>
+
+  On 5th failed receive attempt:
+    sample-orders-{env} → sample-orders-{env}-dlq
+    sample-sales-{env}  → sample-sales-{env}-dlq
+
+  Redrive (manual): DLQ → source queue only (enforced by redrive allow policy)
+  </pre>
+
+  <div class="callout callout-info">
+    <div class="callout-icon">🔍</div>
+    <div class="callout-body">
+      <div class="callout-title">Adding a new event subscription</div>
+      To subscribe to a new event type, add it to <code>event_subscriptions</code> in the service's <code>.tfvars</code> file and run a deploy.
+      Terraform updates the EventBridge rule pattern — no manual changes needed in the AWS console.
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ══════════════════════════════════════════════════════════
+     CHAPTER 8 — FULL INVENTORY
+══════════════════════════════════════════════════════════════ -->
+<div class="section page-break">
+  <div class="chapter-bar">
+    <div class="chapter-num">8</div>
+    <div class="chapter-title">Complete Resource Inventory</div>
+    <div class="chapter-right">All environments · All modules</div>
+  </div>
+
+  <p>Quick-reference count of every resource Terraform manages. Use this as a checklist when auditing the AWS console or verifying a deploy completed successfully.</p>
+
+  <h3>Account-Level (once, all envs share)</h3>
+  <table class="no-break">
+    <thead><tr><th>Service</th><th>Resource</th><th>Count</th></tr></thead>
+    <tbody>
+      <tr><td>Route53</td><td class="plain">Hosted Zone</td><td>1</td></tr>
+      <tr><td>Route53</td><td class="plain">CNAME records (ACM validation)</td><td>2</td></tr>
+      <tr><td>ACM</td><td class="plain">Wildcard certificate (*.{domain})</td><td>1</td></tr>
+      <tr><td>IAM</td><td class="plain">OIDC Provider (GitHub Actions)</td><td>1</td></tr>
+      <tr><td>IAM</td><td class="plain">Role ({project}-github-actions-deploy)</td><td>1</td></tr>
+      <tr><td>IAM</td><td class="plain">Policy Attachment (AdministratorAccess)</td><td>1</td></tr>
+      <tr><td colspan="2" class="plain"><strong>Total account-level</strong></td><td><strong>7</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Per-Environment Resources (dev and qua)</h3>
+  <table class="no-break">
+    <thead><tr><th>Service</th><th>Resource</th><th>Count</th></tr></thead>
+    <tbody>
+      <tr><td>VPC</td><td class="plain">VPC, subnets (4), IGW, EIP (1), NAT GW (1), route tables (3), associations</td><td>11</td></tr>
+      <tr><td>ECS</td><td class="plain">Cluster, CloudWatch log group</td><td>2</td></tr>
+      <tr><td>ECR</td><td class="plain">Repos × 2 (dev only) + lifecycle policies × 2 (dev only)</td><td>4 dev / 0 qua</td></tr>
+      <tr><td>RDS</td><td class="plain">Aurora cluster, writer instance, subnet group, security group, Secrets Manager secret</td><td>5</td></tr>
+      <tr><td colspan="2" class="plain"><em>Per service (× 2 services):</em></td><td></td></tr>
+      <tr><td>EC2</td><td class="plain">Security groups × 2 (ALB + ECS)</td><td>2</td></tr>
+      <tr><td>ELB</td><td class="plain">ALB, target group, listeners × 2</td><td>4</td></tr>
+      <tr><td>ECS</td><td class="plain">Task definition, service</td><td>2</td></tr>
+      <tr><td>CloudWatch</td><td class="plain">Log group</td><td>1</td></tr>
+      <tr><td>Route53</td><td class="plain">A alias record</td><td>1</td></tr>
+      <tr><td>IAM</td><td class="plain">Roles × 4 + inline policies</td><td>4</td></tr>
+      <tr><td>SQS</td><td class="plain">Main queue, DLQ, queue policy, redrive allow policy</td><td>4</td></tr>
+      <tr><td>EventBridge</td><td class="plain">Rule, target</td><td>2</td></tr>
+      <tr><td colspan="2" class="plain"><em>Per-service subtotal</em></td><td>20 × 2 = 40</td></tr>
+      <tr><td colspan="2" class="plain"><strong>Total per dev environment</strong></td><td><strong>~62</strong></td></tr>
+      <tr><td colspan="2" class="plain"><strong>Total per qua environment</strong></td><td><strong>~58</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>prod-Only Additions</h3>
+  <table class="no-break">
+    <thead><tr><th>Service</th><th>Additional Resource</th><th>Count</th></tr></thead>
+    <tbody>
+      <tr><td>VPC</td><td class="plain">Third public subnet, third private subnet, 2 additional EIPs, 2 additional NAT gateways, 1 additional route table</td><td>+7</td></tr>
+      <tr><td>RDS</td><td class="plain">Reader instance, AppAutoScaling target, AppAutoScaling policy</td><td>+3</td></tr>
+      <tr><td colspan="2" class="plain"><strong>Total prod environment</strong></td><td><strong>~70</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Service Endpoints After a Successful Deploy</h3>
+  <table class="no-break">
+    <thead><tr><th>Service</th><th>URL Pattern</th><th>Health Check</th></tr></thead>
+    <tbody>
+      <tr><td>SampleOrders — dev</td><td>https://sample-orders-dev.{domain}</td><td>https://sample-orders-dev.{domain}/health</td></tr>
+      <tr><td>SampleOrders — qua</td><td>https://sample-orders-qua.{domain}</td><td>https://sample-orders-qua.{domain}/health</td></tr>
+      <tr><td>SampleOrders — prod</td><td>https://sample-orders-prod.{domain}</td><td>https://sample-orders-prod.{domain}/health</td></tr>
+      <tr><td>SampleSales — dev</td><td>https://sample-sales-dev.{domain}</td><td>https://sample-sales-dev.{domain}/health</td></tr>
+      <tr><td>SampleSales — qua</td><td>https://sample-sales-qua.{domain}</td><td>https://sample-sales-qua.{domain}/health</td></tr>
+      <tr><td>SampleSales — prod</td><td>https://sample-sales-prod.{domain}</td><td>https://sample-sales-prod.{domain}/health</td></tr>
+    </tbody>
+  </table>
+
+  <h3>CloudWatch Log Groups (all environments combined)</h3>
+  <table class="no-break">
+    <thead><tr><th>Log Group Name</th><th>Content</th><th>Retention</th></tr></thead>
+    <tbody>
+      <tr><td>/aws/ecs/{project}-dev/exec</td><td class="plain">ECS Exec interactive session output</td><td>7 days</td></tr>
+      <tr><td>/aws/ecs/{project}-qua/exec</td><td class="plain">ECS Exec interactive session output</td><td>30 days</td></tr>
+      <tr><td>/aws/ecs/{project}-prod/exec</td><td class="plain">ECS Exec interactive session output</td><td>90 days</td></tr>
+      <tr><td>/ecs/sample-orders-dev</td><td class="plain">SampleOrders container stdout/stderr (dev)</td><td>7 days</td></tr>
+      <tr><td>/ecs/sample-orders-qua</td><td class="plain">SampleOrders container stdout/stderr (qua)</td><td>30 days</td></tr>
+      <tr><td>/ecs/sample-orders-prod</td><td class="plain">SampleOrders container stdout/stderr (prod)</td><td>90 days</td></tr>
+      <tr><td>/ecs/sample-sales-dev</td><td class="plain">SampleSales container stdout/stderr (dev)</td><td>7 days</td></tr>
+      <tr><td>/ecs/sample-sales-qua</td><td class="plain">SampleSales container stdout/stderr (qua)</td><td>30 days</td></tr>
+      <tr><td>/ecs/sample-sales-prod</td><td class="plain">SampleSales container stdout/stderr (prod)</td><td>90 days</td></tr>
+    </tbody>
+  </table>
+
+  <h3>IAM Roles — Complete List (all environments)</h3>
+  <table class="no-break">
+    <thead><tr><th>Role Name</th><th>Trusted By</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>{project}-github-actions-deploy</td><td class="plain">GitHub OIDC</td><td>Bootstrap + pipeline deploys (account-level)</td></tr>
+      <tr><td>sample-orders-{env}-service</td><td class="plain">ecs.amazonaws.com</td><td>ALB target registration × 3 envs</td></tr>
+      <tr><td>sample-orders-{env}-task-execution</td><td class="plain">ecs-tasks.amazonaws.com</td><td>ECR pull, CloudWatch logs, Secrets Manager</td></tr>
+      <tr><td>sample-orders-{env}-task</td><td class="plain">ecs-tasks.amazonaws.com</td><td>SQS consume, EventBridge publish, ECS Exec</td></tr>
+      <tr><td>sample-orders-{env}-infrastructure</td><td class="plain">GitHub OIDC (repo-scoped)</td><td>CI/CD deploys for SampleOrders</td></tr>
+      <tr><td>sample-sales-{env}-service</td><td class="plain">ecs.amazonaws.com</td><td>ALB target registration × 3 envs</td></tr>
+      <tr><td>sample-sales-{env}-task-execution</td><td class="plain">ecs-tasks.amazonaws.com</td><td>ECR pull, CloudWatch logs, Secrets Manager</td></tr>
+      <tr><td>sample-sales-{env}-task</td><td class="plain">ecs-tasks.amazonaws.com</td><td>SQS consume, EventBridge publish, ECS Exec</td></tr>
+      <tr><td>sample-sales-{env}-infrastructure</td><td class="plain">GitHub OIDC (repo-scoped)</td><td>CI/CD deploys for SampleSales</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:8.5pt; color:var(--gray-500);">Total: 1 account-level role + 8 roles × 3 environments = <strong>25 IAM roles</strong> across the full deployment.</p>
+</div>
+
+<div class="footer">
+  <span>Modular Monolith Template — AWS Environment State Reference</span>
+  <span>Terraform ≥ 1.5 &nbsp;·&nbsp; AWS Provider ~&gt; 6.0 &nbsp;·&nbsp; Aurora PostgreSQL 16.9</span>
+</div>
+
+</div><!-- /.page -->
+</body>
+</html>

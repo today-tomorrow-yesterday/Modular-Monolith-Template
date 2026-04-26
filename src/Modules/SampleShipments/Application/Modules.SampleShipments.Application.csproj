@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Modules.SampleShipments.Application.Tests" />
+    <InternalsVisibleTo Include="Modules.SampleShipments.Integration.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Common\Application\ModularTemplate.Application.csproj" />
+    <ProjectReference Include="..\Domain\Modules.SampleShipments.Domain.csproj" />
+    <ProjectReference Include="..\IntegrationEvents\Modules.SampleShipments.IntegrationEvents.csproj" />
+  </ItemGroup>
+</Project>

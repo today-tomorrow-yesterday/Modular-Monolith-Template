@@ -4,7 +4,7 @@ variable "service_name" {
 }
 
 variable "environment" {
-  description = "Deployment environment (dev, itg, qua, pro)"
+  description = "Deployment environment (dev, qua, prod)"
   type        = string
 }
 
@@ -14,9 +14,21 @@ variable "event_bus_name" {
   default     = "default"
 }
 
-variable "event_pattern" {
-  description = "JSON event pattern for the EventBridge rule"
+variable "event_subscriptions" {
+  description = "List of EventBridge detail-type values this service subscribes to"
+  type        = list(string)
+}
+
+variable "event_source" {
+  description = "EventBridge source value to filter on (null skips source filtering)"
   type        = string
+  default     = null
+}
+
+variable "filter_by_environment" {
+  description = "When true, adds detail.environment filter to the event pattern"
+  type        = bool
+  default     = false
 }
 
 variable "kms_key_arn" {
@@ -40,7 +52,7 @@ variable "dlq_message_retention_seconds" {
 variable "visibility_timeout_seconds" {
   description = "Visibility timeout for messages in seconds"
   type        = number
-  default     = 30
+  default     = 300
 }
 
 variable "max_receive_count" {

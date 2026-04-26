@@ -8,13 +8,13 @@ This document outlines the branch strategy, protection rules, and deployment pro
 
 ```
 feature/* ──► development ──► main
-              (dev/itg/qua)    (prod)
+              (dev/qua)        (prod)
 ```
 
 | Branch | Purpose | Deploys To |
 |--------|---------|------------|
-| `feature/*` | New features, bug fixes | dev, itg (manual) |
-| `development` | Integration branch | dev (auto), itg/qua (manual) |
+| `feature/*` | New features, bug fixes | dev (manual) |
+| `development` | Integration branch | dev (auto), qua (manual) |
 | `main` | Production-ready code | prod (auto) |
 
 ---
@@ -73,7 +73,6 @@ feature/* ──► development ──► main
 | Environment | Auto-Deploy Trigger | Manual Deploy | Branch Restriction |
 |-------------|---------------------|---------------|-------------------|
 | `dev` | PR merge → `development` | Any branch | None |
-| `itg` | - | Any branch | None |
 | `qua` | - | Manual only | `development` only |
 | `prod` | PR merge → `main` | Not available | Auto-deploy only |
 
@@ -84,7 +83,6 @@ Configure in **Settings** > **Environments**:
 | Environment | Required Reviewers | Wait Timer | Deployment Branch |
 |-------------|-------------------|------------|-------------------|
 | `dev` | 0 | - | All branches |
-| `itg` | 0 | - | All branches |
 | `qua` | 1 | - | `development` only |
 | `prod` | 2 | 10 minutes | `main` only |
 
@@ -138,7 +136,7 @@ PR merged to main (from development)
 2. Click **Run workflow**
 3. Select:
    - **Module**: Single module or "All"
-   - **Environment**: dev, itg, or qua
+   - **Environment**: dev or qua
    - **Image tag**: Specific tag or "latest"
 4. Click **Run workflow**
 
@@ -164,7 +162,6 @@ git checkout -b feature/my-feature
 git push -u origin feature/my-feature
 
 # Manual deploy to dev for testing (via GitHub Actions UI)
-# Or deploy to itg for integration testing
 ```
 
 ### Submitting for Review

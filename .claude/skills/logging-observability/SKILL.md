@@ -206,6 +206,7 @@ The `ILogger<T>` generic parameter must always match the containing class for pr
 - [ ] Structured placeholders (not string interpolation or concatenation)
 - [ ] Correct log level (Info for normal, Warning for recoverable issues, Error for failures)
 - [ ] Integration event handlers log event type + entity Id on entry
+- [ ] Domain event handlers that publish integration events log entry (event type + entity Id) and publish confirmation (integration event name + entity Id)
 - [ ] Remove/delete events logged at Warning level
 - [ ] No `[SensitiveData]` fields in log messages
 - [ ] Entity Id used in logs (not whole entity object)

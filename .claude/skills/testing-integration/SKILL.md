@@ -21,6 +21,8 @@ Integration tests in this template use `WebApplicationFactory<Program>` to spin 
 | Collection definition | `src/Modules/SampleOrders/test/Integration/EndpointTests/Abstractions/IntegrationTestCollection.cs` |
 | Endpoint test example | `src/Modules/SampleOrders/test/Integration/EndpointTests/Orders/GetOrderTests.cs` |
 
+> **Note:** Verify these reference files exist on disk before relying on them. If SampleOrders integration tests have not been created yet, use the SampleShipments integration tests as the reference instead.
+
 ---
 
 ## Test Project Structure
@@ -59,6 +61,8 @@ test/
 ## Shared Fixture Base
 
 **File:** `test/Integration/Shared/{Module}TestFixtureBase.cs`
+
+> **Always extend `IntegrationTestFixture<Program>`** (found in `src/Common/test/IntegrationTests/IntegrationTestFixture.cs`), never `WebApplicationFactory<Program>` directly. If `IntegrationTestFixture<T>` does not exist in the Common project, search for it before implementing fixture infrastructure from scratch.
 
 ```csharp
 public class {Module}TestFixtureBase : IntegrationTestFixture<Program>
@@ -172,7 +176,13 @@ public class Get{Entity}Tests({Module}EndpointTestFixture fixture)
 
 - **Arrange via commands** — never insert directly into DB, always go through the command pipeline
 - **Faker for test values** — use `Bogus.Faker` to generate realistic test data values. `BaseIntegrationTest` exposes `protected static readonly Faker Faker = new()`. Use it for command inputs.
-- **HttpAssert helpers** — use `HttpAssert.IsOkAsync(response)`, `HttpAssert.IsCreatedAsync(response)` for cleaner assertions with response body in failure messages
+- **HttpAssert helpers** — use `HttpAssert` for cleaner assertions with response body in failure messages:
+  ```csharp
+  // Assert status + deserialize body in one call
+  await HttpAssert.IsCreatedAsync<Guid>(response);         // asserts 201, returns T from ApiEnvelope<T>.Data
+  await HttpAssert.IsOkAsync<ShipmentResponse>(response);  // asserts 200, returns T from ApiEnvelope<T>.Data
+  await HttpAssert.IsOkAsync(response);                    // asserts 200, no body needed
+  ```
 - **Cache seeding** — use `ICacheWriteScope.AllowWrites()` in a `using` block to bypass cache write guards
 - **No per-test reset** — endpoint test bases do NOT call `ResetDatabaseAsync()` in `InitializeAsync()`
 - **Targeted cleanup in `DisposeAsync`** — override `CleanupTestDataAsync()` to delete only what the test created, tracked by ID
@@ -257,4 +267,5 @@ public class Create{Entity}Tests({Module}EndpointTestFixture fixture)
 - [ ] Collection definition matches `[Collection("...")]` attribute on test base
 - [ ] Arrange via commands, not direct DB inserts
 - [ ] Response asserts use `ApiEnvelope<T>` deserialization
+- [ ] `HttpAssert` provides generic `IsCreatedAsync<T>` and `IsOkAsync<T>` overloads that assert status and deserialize `ApiEnvelope<T>.Data`, returning `T` with the response body in the failure message
 - [ ] Cache seeding uses `ICacheWriteScope.AllowWrites()`

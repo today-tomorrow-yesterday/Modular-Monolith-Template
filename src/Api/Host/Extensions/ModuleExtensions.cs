@@ -1,6 +1,7 @@
 using Asp.Versioning.Builder;
 using Modules.SampleOrders.Presentation.Endpoints;
 using Modules.SampleSales.Presentation.Endpoints;
+using Modules.SampleShipments.Presentation.Endpoints;
 using ModularTemplate.Presentation.Endpoints;
 
 namespace ModularTemplate.Api.Extensions;
@@ -20,6 +21,7 @@ internal static class ModuleExtensions
         [
             new SampleSalesModuleEndpoints(),
             new SampleOrdersModuleEndpoints(),
+            new SampleShipmentsModuleEndpoints(),
         ];
     }
 
