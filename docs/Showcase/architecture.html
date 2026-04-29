@@ -7215,15 +7215,17 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
               <span class="lo-layer-tag">aws</span>
             </div>
 <pre>terraform/
-├── <span class="tree-folder">terraform-modules/</span>          <span class="tree-cmt"># reusable AWS primitives · no state</span>
-│   ├── ecs-cluster/             <span class="tree-cmt"># Fargate cluster</span>
-│   ├── ecs-service/             <span class="tree-cmt"># circuit breaker · AZ rebalance</span>
-│   ├── ecs-task/                <span class="tree-cmt"># task definition</span>
-│   ├── ecs-container-definition/<span class="tree-cmt"># container JSON builder</span>
-│   ├── load-balancer/           <span class="tree-cmt"># ALB + listeners + target groups</span>
-│   ├── event-integration/       <span class="tree-cmt"># SQS + DLQ + EventBridge rule</span>
-│   ├── domain-module/           <span class="tree-cmt"># composes ALB + ECS (HTTP services)</span>
-│   └── worker-module/           <span class="tree-cmt"># ECS service, no ALB (background jobs)</span>
+├── <span class="tree-folder">terraform-modules/</span>             <span class="tree-cmt"># reusable AWS primitives · no state</span>
+│   ├── ecs-cluster/                <span class="tree-cmt"># Fargate cluster</span>
+│   ├── ecs-service/                <span class="tree-cmt"># circuit breaker · AZ rebalance</span>
+│   ├── ecs-task/                   <span class="tree-cmt"># task definition</span>
+│   ├── ecs-container-definition/   <span class="tree-cmt"># container JSON builder</span>
+│   ├── load-balancer/              <span class="tree-cmt"># aws_lb</span>
+│   ├── load-balancer-listener/     <span class="tree-cmt"># aws_lb_listener · forward / redirect</span>
+│   ├── load-balancer-target-group/ <span class="tree-cmt"># aws_lb_target_group + attachments</span>
+│   ├── event-integration/          <span class="tree-cmt"># SQS + DLQ + EventBridge rule</span>
+│   ├── domain-module/              <span class="tree-cmt"># composes ALB + ECS (HTTP services)</span>
+│   └── worker-module/              <span class="tree-cmt"># ECS service, no ALB (background jobs)</span>
 ├── <span class="tree-host">core-shared/</span>                <span class="tree-cmt"># once per AWS account · DNS · ACM · OIDC</span>
 ├── <span class="tree-host">core-network/</span>               <span class="tree-cmt"># per env · VPC · subnets · NAT gateways</span>
 ├── <span class="tree-host">core/</span>                       <span class="tree-cmt"># per env · ECS cluster · ECR repos</span>
@@ -7243,7 +7245,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
             <div class="pillar">
               <div class="pillar-num">02</div>
               <div class="pillar-name">Reusable primitives</div>
-              <div class="pillar-desc">Nine child modules in <code>terraform-modules/</code>. <code>domain-module</code> composes ALB + ECS for HTTP services; <code>worker-module</code> for background jobs.</div>
+              <div class="pillar-desc">Ten child modules in <code>terraform-modules/</code>. <code>domain-module</code> composes ALB + ECS for HTTP services; <code>worker-module</code> for background jobs.</div>
             </div>
             <div class="pillar">
               <div class="pillar-num">03</div>
@@ -7298,7 +7300,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
               <span class="it-zoom-tag">full project</span>
             </div>
 <pre>terraform/
-├── <span class="tree-folder">terraform-modules/</span>          <span class="tree-cmt"># reusable AWS primitives · 9 child modules</span>
+├── <span class="tree-folder">terraform-modules/</span>          <span class="tree-cmt"># reusable AWS primitives · 10 child modules</span>
 ├── <span class="tree-host">core-shared/</span>                <span class="tree-cmt"># once per AWS account · DNS · OIDC</span>
 ├── <span class="tree-host">core-network/</span>               <span class="tree-cmt"># per env · VPC · subnets · NAT</span>
 ├── <span class="tree-host">core/</span>                       <span class="tree-cmt"># per env · ECS cluster · ECR</span>
@@ -7325,7 +7327,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
       <!-- Slide 2: Reusable AWS primitives (terraform-modules) -->
       <article class="slide" data-slide="2">
         <div class="slide-eyebrow"><span class="pill">02</span><span>Pattern · Reusable AWS Primitives</span></div>
-        <h3>Nine child modules,<br><em style="color:var(--ops-l)">infinite compositions</em></h3>
+        <h3>Ten child modules,<br><em style="color:var(--ops-l)">infinite compositions</em></h3>
         <p class="slide-sub"><code style="color:var(--ops-l);font-size:14px">terraform-modules/</code> holds the AWS primitives — ECS, ALB, EventBridge, SQS — as pure child modules with no state of their own. Service stacks compose them via <code style="color:var(--ops-l);font-size:14px">domain-module</code> (HTTP) or <code style="color:var(--ops-l);font-size:14px">worker-module</code> (background). Adding a service means writing <strong>one main.tf that wires composers, not primitives.</strong></p>
         <!-- Override the default 1.4fr 1fr grid so both panels are equal in
              width AND stretch to equal height. The slide-2col default favors
@@ -8081,7 +8083,7 @@ ecs_memory            = 2048</div>
       <article class="slide" data-slide="4">
         <div class="slide-eyebrow"><span class="pill">04</span><span>Pattern · Auto-Deploy on Green Build</span></div>
         <h3>Green build,<br><em style="color:var(--pipeline-l)">automatic deploy</em></h3>
-        <p class="slide-sub"><code style="color:var(--pipeline-l);font-size:14px">deploy-module.yml</code> uses a <code>workflow_run</code> trigger to auto-deploy app code as soon as Build &amp; Test goes green. <strong>The branch determines the environment:</strong> <code>development → dev</code>, <code>main → prod</code>. Only the ECS task definition changes — infra stays put. For staging, a manual <code>workflow_dispatch</code> path with branch validation gates qua deploys.</p>
+        <p class="slide-sub"><code style="color:var(--pipeline-l);font-size:14px">deploy-module.yml</code> ships with the <code>workflow_run</code> trigger commented out — uncomment one block once the template is bootstrapped into your repo and Build &amp; Test going green will auto-deploy app code. <strong>The branch determines the environment:</strong> <code>development → dev</code>, <code>main → prod</code>. Only the ECS task definition changes — infra stays put. Manual <code>workflow_dispatch</code> with branch validation gates dev/qua deploys until you flip the trigger on.</p>
         <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
           <div class="code-panel">
             <div class="code-header">
@@ -8095,11 +8097,11 @@ ecs_memory            = 2048</div>
       module: { type: choice, options: [SampleOrders, SampleSales, SampleShipments, All] }
       environment: { type: choice, options: [dev, qua] }
 
-  <span class="cm"># Auto-deploy after Build &amp; Test succeeds</span>
-  workflow_run:
-    workflows: [<span class="str">"Build &amp; Test"</span>]
-    types: [completed]
-    branches: [development, main]
+  <span class="cm"># Uncomment once the template is bootstrapped into a real project:
+  # workflow_run:
+  #   workflows: ["Build &amp; Test"]
+  #   types: [completed]
+  #   branches: [development, main]</span>
 
 <span class="kw">jobs</span>:
   <span class="fn">setup</span>:
@@ -8118,7 +8120,7 @@ ecs_memory            = 2048</div>
           <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
             <div class="info-card">
               <div class="info-card-title" style="color:var(--pipeline-l)">workflow_run · the chained trigger</div>
-              <div class="info-card-text"><code>workflow_run</code> fires when another workflow finishes. The <code>setup</code> job checks the predecessor's conclusion — if it's not <code>success</code>, <code>should_deploy=false</code> and downstream jobs skip with a warning. <strong>A red build never auto-deploys.</strong></div>
+              <div class="info-card-text">Shipped <strong>commented out</strong> so the template can be cloned and built without pulling unwanted auto-deploys into a fresh fork. Uncomment the block once your AWS bootstrap is done; then <code>workflow_run</code> fires when Build &amp; Test finishes. The <code>setup</code> job checks the predecessor's conclusion — if it's not <code>success</code>, <code>should_deploy=false</code> and downstream jobs skip. <strong>A red build never auto-deploys.</strong></div>
             </div>
             <div class="info-card">
               <div class="info-card-title" style="color:var(--app-l)">Branch validation for qua</div>
