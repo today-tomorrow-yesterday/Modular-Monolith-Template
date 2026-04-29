@@ -986,6 +986,14 @@ body[data-active-phase="cicd"] .onion{
   flex:1;
   min-height:0;
 }
+/* Two-column slides: standardize code-body font to 11.5px so a code
+   panel paired with an interlude-tree (which renders pre at 11.5px)
+   feels like a balanced pair rather than two different scales side
+   by side. Slides that explicitly want larger type can opt out via
+   inline style. */
+.slide-2col .code-body{
+  font-size:11.5px;
+}
 .code-body .kw{color:var(--cat-kw)}
 .code-body .tp{color:var(--cat-type)}
 .code-body .st{color:var(--cat-str)}
@@ -1044,6 +1052,14 @@ body[data-active-phase="cicd"] .onion{
   gap:20px;
   flex:1;
   min-height:0;
+  /* Default both columns to stretch to the row's height. Slides that
+     pair a code panel with info-cards used to render with the right
+     column collapsing to its content (info-cards stacked short),
+     leaving the wider left code panel hanging over an empty bottom-
+     right area. align-items:stretch makes the two columns share the
+     same height by default — slides that explicitly want unstretched
+     behavior can opt out via inline style. */
+  align-items:stretch;
 }
 .col-stack{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto}
 .col-stack::-webkit-scrollbar{width:6px}

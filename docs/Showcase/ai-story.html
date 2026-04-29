@@ -1423,6 +1423,21 @@ nav.topnav{
   min-height:0;
   display:flex;
   flex-direction:column;
+  /* Force the code panel to fill its parent's full height so the
+     two compare-codes columns end at the same y-position even when
+     left and right have different line counts. Without this, panels
+     size to content and a 16-line "without template" example would
+     end visibly higher than a 13-line "with template" — the slide
+     reads asymmetric even though the layout grid is 1fr/1fr. */
+  height:100%;
+}
+.compare-codes{
+  align-items:stretch;
+}
+.compare-col{
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
 }
 .compare-col .code-body{
   flex:1;
