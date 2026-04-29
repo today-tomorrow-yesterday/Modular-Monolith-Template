@@ -157,139 +157,96 @@ nav.topnav{
 .nav-back svg,.nav-fwd svg{transition:transform .2s ease}
 .nav-back:hover svg{transform:translateX(-3px)}
 .nav-fwd:hover svg{transform:translateX(3px)}
-.nav-title{
-  font-family:'Geist Mono',monospace;
-  font-size:11px;font-weight:500;
-  letter-spacing:.18em;text-transform:uppercase;
-  color:var(--muted);
-}
-
-/* ══════════════════════════════════════════════════════════════
-   Template Journey · right-rail position indicator
-   ══════════════════════════════════════════════════════════════
-   Three phases vertically (Code → Cloud → CI/CD). Each phase has
-   a number, name, and metadata. The onion svg sits *inside* the
-   "Code" phase as its sub-detail (which clean-architecture layer
-   you're on). When the active phase changes (e.g., entering the
-   Terraform layer), the onion fades since clean-architecture rings
-   no longer apply — and the corresponding journey row lights up.
-   This widget replaces the standalone .onion in the right rail. */
-.journey{
-  position:fixed;
-  top:74px;right:20px;
-  z-index:55;
-  width:200px;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
+/* ── Topnav phase strip — Template Journey position + jump-to nav ──
+   Sits where the old "Architecture · Onion Journey" title was. Three
+   clickable phases (Code · Cloud · CI/CD) function as both a "you are
+   here" indicator and a quick-jump nav. Minimalist dot + label per
+   phase, with · dividers — deliberately not styled like tabs. */
+.nav-journey{
+  display:flex;align-items:center;gap:10px;
   font-family:'Geist Mono',monospace;
 }
-.journey-title{
-  font-size:9px;font-weight:500;
-  letter-spacing:.18em;text-transform:uppercase;
+.nav-phase{
+  display:inline-flex;align-items:baseline;gap:8px;
+  padding:6px 4px;
+  background:transparent;
+  border:0;
+  cursor:pointer;
   color:var(--muted);
-  text-align:left;
-  padding-bottom:6px;
-  border-bottom:1px solid var(--rule);
-}
-.journey-steps{
-  list-style:none;
-  margin:0;padding:0;
-  display:flex;flex-direction:column;
-  gap:0;
-}
-.journey-step{
-  display:grid;
-  grid-template-columns:auto 1fr;
-  align-items:flex-start;
-  gap:10px;
-  padding:8px 0 8px 10px;
-  border-left:2px solid var(--rule);
-  margin-left:6px;
+  letter-spacing:.16em;text-transform:uppercase;
+  transition:color .25s ease, opacity .25s ease;
   position:relative;
-  opacity:.55;
-  transition:opacity .35s ease, border-left-color .35s ease;
+  /* The phase-color custom property is set per phase below — when the
+     phase becomes active, the num + label brighten to that color. */
+  --phase-color:var(--text);
 }
-.journey-step + .journey-step{ border-top:0 }
-.journey-step.active{
-  opacity:1;
-  border-left-color:var(--phase-color, var(--text));
-}
-.journey-step-num{
+.nav-phase:hover:not(:disabled){ color:var(--text) }
+.nav-phase[disabled]{ cursor:default; opacity:.45 }
+.nav-phase-num{
   font-size:9px;font-weight:500;
+  color:rgba(255,255,255,.35);
+  letter-spacing:.18em;
+}
+.nav-phase-name{
+  font-size:11px;font-weight:500;
   letter-spacing:.16em;
-  color:var(--muted);
-  padding-top:2px;
 }
-.journey-step.active .journey-step-num{
-  color:var(--phase-color, var(--text));
-}
-.journey-step-body{
-  display:flex;flex-direction:column;
-  gap:2px;
-  min-width:0;
-}
-.journey-step-name{
-  font-family:'General Sans',ui-sans-serif,system-ui,sans-serif;
-  font-size:13px;font-weight:500;
-  letter-spacing:-.005em;
-  color:var(--text);
-  line-height:1.15;
-}
-.journey-step.active .journey-step-name{
-  color:var(--phase-color, var(--text));
-}
-.journey-step-meta{
-  font-size:9.5px;
-  color:var(--muted);
-  letter-spacing:.04em;
-  line-height:1.35;
-}
-.journey-step-soon{
-  align-self:flex-start;
-  display:inline-block;
-  margin-top:3px;
-  padding:1px 6px;border-radius:3px;
+.nav-phase-soon{
+  margin-left:6px;
   font-size:8px;font-weight:500;
-  letter-spacing:.18em;text-transform:uppercase;
+  letter-spacing:.2em;
+  padding:1px 5px;border-radius:3px;
   color:var(--muted);
   background:rgba(255,255,255,.04);
   border:1px solid var(--rule);
 }
-/* Phase color — set per row via data-phase, picked up via .active --phase-color */
-.journey-step[data-phase="code"]{ --phase-color:var(--app-l) }
-.journey-step[data-phase="cloud"]{ --phase-color:var(--ops-l) }
-.journey-step[data-phase="cicd"]{ --phase-color:var(--test-l) }
-/* The vertical connector between rows is the border-left of each .journey-step.
-   To get a "filled to here" effect on the line, fade the trailing border
-   of inactive steps that come *after* the active one — handled via JS class. */
-.journey[data-active-phase="cloud"] .journey-step[data-phase="code"]{
-  opacity:1;
-  border-left-color:rgba(253,186,116,.45);
+.nav-phase.active{
+  color:var(--phase-color);
 }
-.journey[data-active-phase="cicd"] .journey-step[data-phase="code"],
-.journey[data-active-phase="cicd"] .journey-step[data-phase="cloud"]{
-  opacity:1;
-  border-left-color:rgba(110,231,183,.45);
+.nav-phase.active .nav-phase-num{ color:var(--phase-color); opacity:.7 }
+.nav-phase.active .nav-phase-name{ color:var(--phase-color) }
+/* Subtle underline below the active phase — short, accent-colored,
+   not a tab-bar bottom-border. */
+.nav-phase.active::after{
+  content:"";
+  position:absolute;
+  left:8px;right:8px;bottom:0;
+  height:1px;
+  background:currentColor;
+  opacity:.5;
+}
+.nav-phase[data-phase="code"]{  --phase-color:var(--app-l) }
+.nav-phase[data-phase="cloud"]{ --phase-color:var(--ops-l) }
+.nav-phase[data-phase="cicd"]{  --phase-color:var(--test-l) }
+.nav-phase-sep{
+  color:var(--muted);
+  opacity:.5;
+  font-size:14px;
+  user-select:none;
 }
 
-/* ── Clean Architecture indicator (now nested inside the Code phase) ── */
+/* ── Clean Architecture indicator (right rail) ──
+   Visible by default and during the Code phase. Hidden during the
+   Cloud (Terraform) and CI/CD phases since the rings don't apply
+   there. The topnav phase strip is the single source of truth for
+   which broader area you're in. */
 .onion{
+  position:fixed;
+  top:74px;right:20px;
+  z-index:55;
+  width:172px;
   display:flex;
   flex-direction:column;
-  margin-top:2px;
-  margin-left:6px;
-  padding-left:10px;
-  border-left:2px solid transparent;
-  transition:filter .4s ease, opacity .35s ease;
+  transition:filter .4s ease, opacity .35s ease, transform .35s ease;
 }
-/* When user has scrolled past Code phase, the onion is no longer the
-   relevant frame — fade it but keep the visual reference. */
-.journey:not([data-active-phase="code"]) .onion{
-  opacity:.35;
-  filter:saturate(.4);
+body[data-active-phase="cloud"] .onion,
+body[data-active-phase="cicd"] .onion{
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(8px);
 }
 .onion-title{
+  font-family:'Geist Mono',monospace;
   font-size:9px;font-weight:500;
   letter-spacing:.16em;text-transform:uppercase;
   color:var(--muted);
@@ -729,12 +686,22 @@ nav.topnav{
   border-radius:100px;
 }
 .slide-counter{
+  /* Floated above the dots pill so the [prev | dots | next] flex row
+     stays symmetric. Without this, the counter's ~36px width on the
+     right side made the navbar visually heavier on that side and the
+     arrows looked slightly left-shifted from center. */
+  position:absolute;
+  left:50%;
+  bottom:100%;
+  margin-bottom:8px;
+  transform:translateX(-50%);
   font-family:'Geist Mono',monospace;
   font-size:10px;font-weight:500;
   letter-spacing:.1em;
   color:var(--muted);
   min-width:36px;
   text-align:center;
+  white-space:nowrap;
 }
 
 /* ── Layer intro slide ── */
@@ -2815,6 +2782,10 @@ nav.topnav{
     opacity:1 !important;
   }
   .tw-caret{display:none !important}
+  /* Hide the AWS-topology animated event particles (SMIL animateMotion
+     doesn't honor reduced-motion via CSS; hide the carriers entirely).
+     The static arrows still convey the relationships. */
+  svg [filter="url(#tf2-glow)"]{display:none}
 }
 
 /* ── Typewriter caret (used on overview h3s) ── */
@@ -3444,7 +3415,27 @@ nav.topnav{
     </svg>
     Back
   </a>
-  <span class="nav-title">Architecture · Onion Journey</span>
+  <!-- Horizontal phase strip — three clickable phases (Code · Cloud · CI/CD)
+       that double as a position indicator and a jump-to nav. Inactive
+       phases are muted; the active phase brightens with its accent color.
+       Not styled as tabs — minimal dot+label, separated by · dividers. -->
+  <div class="nav-journey" id="navJourney" data-active-phase="">
+    <button class="nav-phase" type="button" data-phase="code" data-target="domain">
+      <span class="nav-phase-num">01</span>
+      <span class="nav-phase-name">Code</span>
+    </button>
+    <span class="nav-phase-sep" aria-hidden="true">·</span>
+    <button class="nav-phase" type="button" data-phase="cloud" data-target="terraform">
+      <span class="nav-phase-num">02</span>
+      <span class="nav-phase-name">Cloud</span>
+    </button>
+    <span class="nav-phase-sep" aria-hidden="true">·</span>
+    <button class="nav-phase" type="button" data-phase="cicd" disabled>
+      <span class="nav-phase-num">03</span>
+      <span class="nav-phase-name">CI / CD</span>
+      <span class="nav-phase-soon">soon</span>
+    </button>
+  </div>
   <a class="nav-fwd" href="ai-story.html" data-embed-route="ai">
     AI Story
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -3453,37 +3444,10 @@ nav.topnav{
   </a>
 </nav>
 
-<!-- Right-rail Template Journey indicator: 3 phases (Code · Cloud · CI/CD).
-     The onion svg below lives inside the Code phase as its sub-detail,
-     showing which clean-architecture layer is currently active. -->
-<aside class="journey" id="journey" data-active-phase="">
-  <div class="journey-title">Template Journey</div>
-  <ol class="journey-steps">
-    <li class="journey-step" data-phase="code">
-      <span class="journey-step-num">01</span>
-      <div class="journey-step-body">
-        <span class="journey-step-name">Code</span>
-        <span class="journey-step-meta">Clean Architecture · 5 layers · 3 modules</span>
-      </div>
-    </li>
-    <li class="journey-step" data-phase="cloud">
-      <span class="journey-step-num">02</span>
-      <div class="journey-step-body">
-        <span class="journey-step-name">Cloud</span>
-        <span class="journey-step-meta">Terraform · AWS · ECS · Aurora</span>
-      </div>
-    </li>
-    <li class="journey-step" data-phase="cicd">
-      <span class="journey-step-num">03</span>
-      <div class="journey-step-body">
-        <span class="journey-step-name">CI / CD</span>
-        <span class="journey-step-meta">GitHub Actions · OIDC</span>
-        <span class="journey-step-soon">soon</span>
-      </div>
-    </li>
-  </ol>
-
-<!-- Onion architecture indicator: 4 layers + Testing orbit halo -->
+<!-- Onion architecture indicator: 4 layers + Testing orbit halo.
+     Visible only while body[data-active-phase="code"]; hidden during
+     the Cloud (Terraform) and CI/CD phases since the rings don't apply.
+     The topnav phase strip is the broader position indicator. -->
 <aside class="onion" id="onion" data-active="">
   <div class="onion-title">Clean Architecture</div>
   <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -3541,7 +3505,6 @@ nav.topnav{
       <title>Tests · cross-cutting</title>TESTS
     </text>
   </svg>
-</aside>
 </aside>
 
 <!-- Layer transition color flash bar -->
@@ -7297,8 +7260,47 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
         <div class="slide-eyebrow"><span class="pill">01</span><span>Pattern · Module-per-stack</span></div>
         <h3>One module.<br>One <em style="color:var(--ops-l)">Terraform stack</em>.</h3>
         <p class="slide-sub">Every module in <code style="color:var(--ops-l);font-size:14px">src/Modules/</code> has a 1-to-1 Terraform root in <code style="color:var(--ops-l);font-size:14px">terraform/sample-*/</code>. <strong>Adding a module is symmetrical</strong> — one folder appears in src/, one in terraform/, one config file per environment. The module boundary holds from code to cloud.</p>
-        <div class="slide-2col slide-body">
-          <div class="interlude-tree">
+        <!-- LEFT: full terraform/ project tree with sample-orders/ expanded
+             and highlighted (tree-active) so a reader who's also looking at
+             their solution explorer can immediately locate the module the
+             documentation is calling out. Other modules and core stacks stay
+             collapsed for context. RIGHT: the src/Modules/SampleOrders/
+             tree, completing the "code ↔ cloud" 1:1 mapping the slide is
+             making (one folder in src/, one stack in terraform/). -->
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">infra · <span style="color:var(--layer-accent)">terraform/</span></span>
+              <span class="it-zoom-tag">full project</span>
+            </div>
+<pre>terraform/
+├── <span class="tree-folder">terraform-modules/</span>          <span class="tree-cmt"># reusable AWS primitives · 9 child modules</span>
+├── <span class="tree-host">core-shared/</span>                <span class="tree-cmt"># once per AWS account · DNS · OIDC</span>
+├── <span class="tree-host">core-network/</span>               <span class="tree-cmt"># per env · VPC · subnets · NAT</span>
+├── <span class="tree-host">core/</span>                       <span class="tree-cmt"># per env · ECS cluster · ECR</span>
+├── <span class="tree-host">core-database/rds-cluster/</span>  <span class="tree-cmt"># per env · Aurora PostgreSQL</span>
+├── <span class="tree-host">core-migration/migration-run/</span><span class="tree-cmt"># per env · EF Core migrations</span>
+├── <span class="tree-active">sample-orders/</span>             <span class="tree-cmt"># ← THIS module's stack</span>
+│   ├── main.tf                <span class="tree-cmt"># composes domain-module + event-integration</span>
+│   ├── variables.tf           <span class="tree-cmt"># inputs · per-env overrides</span>
+│   ├── outputs.tf             <span class="tree-cmt"># cross-stack exports</span>
+│   ├── data.tf                <span class="tree-cmt"># remote_state lookups</span>
+│   ├── locals.tf              <span class="tree-cmt"># computed values</span>
+│   ├── providers.tf           <span class="tree-cmt"># AWS provider · S3 backend</span>
+│   └── <span class="tree-folder">config/</span>
+│       ├── dev.tfvars         <span class="tree-cmt"># dev environment values</span>
+│       ├── qua.tfvars         <span class="tree-cmt"># quality / staging</span>
+│       └── prod.tfvars        <span class="tree-cmt"># production</span>
+├── <span class="tree-focus">sample-sales/</span>               <span class="tree-cmt"># same shape</span>
+├── <span class="tree-focus">sample-shipments/</span>           <span class="tree-cmt"># same shape</span>
+└── <span class="tree-folder">bootstrap.sh</span>                <span class="tree-cmt"># one human step. ever.</span></pre>
+          </div>
+          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0">
             <div class="it-header">
               <div class="it-traffic">
                 <span style="background:#ff5f56"></span>
@@ -7306,41 +7308,26 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
                 <span style="background:#27c93f"></span>
               </div>
               <span class="it-filename">code · src/Modules/<span style="color:var(--layer-accent)">SampleOrders</span>/</span>
+              <span class="it-zoom-tag">code side</span>
             </div>
 <pre>SampleOrders/
-├── <span class="tree-folder">Domain/</span>
-├── <span class="tree-folder">Application/</span>
-├── <span class="tree-folder">Infrastructure/</span>
+├── <span class="tree-folder">Domain/</span>                <span class="tree-cmt"># entities · events · repo interfaces</span>
+│   ├── Orders/                <span class="tree-cmt"># aggregate root</span>
+│   ├── Customers/             <span class="tree-cmt"># 2nd aggregate</span>
+│   └── ProductsCache/         <span class="tree-cmt"># cross-mod cache</span>
+├── <span class="tree-folder">Application/</span>           <span class="tree-cmt"># commands · queries · handlers</span>
+│   ├── Orders/
+│   └── Customers/
+├── <span class="tree-folder">Infrastructure/</span>        <span class="tree-cmt"># EF Core · Dapper · jobs · DI</span>
 │   ├── Persistence/
-│   ├── EventBus/
-│   ├── Outbox/
-│   └── Inbox/
-├── <span class="tree-folder">Presentation/</span>
+│   ├── EventBus/              <span class="tree-cmt"># SQS subscriber</span>
+│   ├── Outbox/                <span class="tree-cmt"># publish loop</span>
+│   └── Inbox/                 <span class="tree-cmt"># dedupe loop</span>
+├── <span class="tree-folder">Presentation/</span>          <span class="tree-cmt"># endpoints · event handlers</span>
 │   ├── Endpoints/
 │   └── IntegrationEvents/
-├── <span class="tree-folder">IntegrationEvents/</span>
-└── <span class="tree-folder">test/</span></pre>
-          </div>
-          <div class="interlude-tree">
-            <div class="it-header">
-              <div class="it-traffic">
-                <span style="background:#ff5f56"></span>
-                <span style="background:#ffbd2e"></span>
-                <span style="background:#27c93f"></span>
-              </div>
-              <span class="it-filename">infra · terraform/<span style="color:var(--layer-accent)">sample-orders</span>/</span>
-            </div>
-<pre>sample-orders/
-├── main.tf                    <span class="tree-cmt"># calls domain-module + event-integration</span>
-├── variables.tf               <span class="tree-cmt"># inputs · per-env overrides</span>
-├── outputs.tf                 <span class="tree-cmt"># exported for cross-stack reads</span>
-├── data.tf                    <span class="tree-cmt"># remote_state lookups</span>
-├── locals.tf                  <span class="tree-cmt"># computed values</span>
-├── providers.tf               <span class="tree-cmt"># AWS provider · S3 backend</span>
-└── <span class="tree-folder">config/</span>
-    ├── dev.tfvars             <span class="tree-cmt"># dev environment values</span>
-    ├── qua.tfvars             <span class="tree-cmt"># quality / staging</span>
-    └── prod.tfvars            <span class="tree-cmt"># production</span></pre>
+├── <span class="tree-folder">IntegrationEvents/</span>     <span class="tree-cmt"># outgoing event contracts</span>
+└── <span class="tree-folder">test/</span>                  <span class="tree-cmt"># Domain · Application · Integration</span></pre>
           </div>
         </div>
       </article>
@@ -7350,8 +7337,12 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
         <div class="slide-eyebrow"><span class="pill">02</span><span>Pattern · Reusable AWS Primitives</span></div>
         <h3>Nine child modules,<br><em style="color:var(--ops-l)">infinite compositions</em></h3>
         <p class="slide-sub"><code style="color:var(--ops-l);font-size:14px">terraform-modules/</code> holds the AWS primitives — ECS, ALB, EventBridge, SQS — as pure child modules with no state of their own. Service stacks compose them via <code style="color:var(--ops-l);font-size:14px">domain-module</code> (HTTP) or <code style="color:var(--ops-l);font-size:14px">worker-module</code> (background). Adding a service means writing <strong>one main.tf that wires composers, not primitives.</strong></p>
-        <div class="slide-2col slide-body">
-          <div class="interlude-tree">
+        <!-- Override the default 1.4fr 1fr grid so both panels are equal in
+             width AND stretch to equal height. The slide-2col default favors
+             a wider tree on the left, but here both panels carry equivalent
+             weight (one tree, one code sample) so they should match. -->
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0">
             <div class="it-header">
               <div class="it-traffic">
                 <span style="background:#ff5f56"></span>
@@ -7377,7 +7368,9 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
               <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
               <span class="code-filename">terraform/sample-orders/main.tf</span>
             </div>
-            <div class="code-body"><span style="color:var(--cat-comment)"># A service stack composes child modules — never raw resources.</span>
+            <!-- Font scaled down to 11.5px to match the .interlude-tree pre on the left,
+                 so the two side-by-side panels read as a balanced pair. -->
+            <div class="code-body" style="font-size:11.5px"><span style="color:var(--cat-comment)"># A service stack composes child modules — never raw resources.</span>
 <span class="kw">module</span> <span class="str">"service"</span> {
   <span class="fn">source</span> = <span class="str">"../terraform-modules/domain-module"</span>
 
@@ -7407,10 +7400,10 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
       <!-- Slide 3: AWS Topology (the SVG) -->
       <article class="slide" data-slide="3">
         <div class="slide-eyebrow"><span class="pill">03</span><span>Pattern · AWS Topology</span></div>
-        <h3>Internet to database,<br>every arrow is a <em style="color:var(--ops-l)">Terraform resource</em></h3>
-        <p class="slide-sub">The same modular boundary in code becomes the deployment topology in AWS. <strong>One ALB</strong> fronts the platform; <strong>three ECS Fargate tasks</strong> run independently; <strong>Aurora PostgreSQL</strong> holds all module schemas in isolation; <strong>EventBridge + SQS</strong> form the lateral plane that carries cross-module integration events. No service-to-service HTTP, ever.</p>
+        <h3>What this Terraform<br>builds in <em style="color:var(--ops-l)">AWS</em></h3>
+        <p class="slide-sub">Run <code style="color:var(--ops-l);font-size:14px">terraform apply</code> and this is the architecture the template produces. <strong>One ALB</strong> fronts three <strong>ECS Fargate tasks</strong> running in parallel. <strong>Each module owns one SQS queue</strong> for inbound integration events, and all three publish to a <strong>single EventBridge bus</strong> that fans out via detail-type filters. <strong>Aurora PostgreSQL</strong> holds every module's schema in isolation. <em style="color:var(--ops-l)">Watch the particles</em> — that's live cross-module event flow: Orders publishes <code style="font-size:13px;color:var(--app-l)">ProductCreated</code>, EventBridge routes to Sales' queue, Sales consumes. Bidirectional, decoupled, durable — every box, queue, and arrow is a Terraform resource.</p>
         <div class="slide-body" style="display:flex;align-items:center;justify-content:center;min-height:0">
-          <svg viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;height:auto;display:block">
+          <svg viewBox="0 0 480 520" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:720px;height:auto;display:block">
             <defs>
               <marker id="tf2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M0,0 L10,5 L0,10 Z" fill="rgba(253,186,116,.7)"/>
@@ -7421,58 +7414,196 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
               <marker id="tf2-arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M0,0 L10,5 L0,10 Z" fill="rgba(167,139,250,.7)"/>
               </marker>
+              <marker id="tf2-arrow-purple-down" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(167,139,250,.65)"/>
+              </marker>
+              <filter id="tf2-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.2"/>
+              </filter>
             </defs>
-            <text x="240" y="22" text-anchor="middle" fill="rgba(255,255,255,.6)" font-family="'Geist Mono',monospace" font-size="10" letter-spacing=".18em">INTERNET</text>
-            <path d="M240 30 L240 52" stroke="rgba(255,255,255,.35)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
-            <g transform="translate(120,58)">
-              <rect width="240" height="40" rx="8" fill="rgba(253,186,116,.08)" stroke="rgba(253,186,116,.55)" stroke-width="1.4"/>
-              <text x="120" y="18" text-anchor="middle" fill="#fdba74" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".06em">APPLICATION LOAD BALANCER</text>
-              <text x="120" y="32" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9.5">:443 HTTPS · TLS 1.3 · circuit breaker</text>
+
+            <!-- Internet -->
+            <text x="240" y="18" text-anchor="middle" fill="rgba(255,255,255,.6)" font-family="'Geist Mono',monospace" font-size="9.5" letter-spacing=".18em">INTERNET</text>
+            <path d="M240 24 L240 46" stroke="rgba(255,255,255,.35)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
+
+            <!-- ALB -->
+            <g transform="translate(120,50)">
+              <rect width="240" height="42" rx="7" fill="rgba(253,186,116,.08)" stroke="rgba(253,186,116,.55)" stroke-width="1.4"/>
+              <text x="120" y="19" text-anchor="middle" fill="#fdba74" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".06em">APPLICATION LOAD BALANCER</text>
+              <text x="120" y="33" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9">:443 HTTPS · TLS 1.3 · circuit breaker</text>
             </g>
-            <path d="M180 102 Q180 130 90 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
-            <path d="M240 102 L240 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
-            <path d="M300 102 Q300 130 390 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
-            <g transform="translate(20,150)">
-              <rect width="140" height="56" rx="8" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
-              <text x="70" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-orders</text>
-              <text x="70" y="34" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8.5" letter-spacing=".1em">ECS FARGATE TASK</text>
-              <text x="70" y="46" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8.5">awsvpc · 1 vCPU · 2GB</text>
+
+            <!-- ALB → 3 services (fan out) — longer fan with more headroom -->
+            <path d="M180 96 Q180 118 82 140" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
+            <path d="M240 96 L240 140" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
+            <path d="M300 96 Q300 118 398 140" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
+
+            <!-- 3 ECS service rects (parallel row) -->
+            <g transform="translate(18,144)">
+              <rect width="128" height="50" rx="7" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
+              <text x="64" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-orders</text>
+              <text x="64" y="32" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".1em">ECS FARGATE TASK</text>
+              <text x="64" y="44" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8">awsvpc · 1 vCPU · 2GB</text>
             </g>
-            <g transform="translate(170,150)">
-              <rect width="140" height="56" rx="8" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
-              <text x="70" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-sales</text>
-              <text x="70" y="34" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8.5" letter-spacing=".1em">ECS FARGATE TASK</text>
-              <text x="70" y="46" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8.5">awsvpc · 1 vCPU · 2GB</text>
+            <g transform="translate(176,144)">
+              <rect width="128" height="50" rx="7" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
+              <text x="64" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-sales</text>
+              <text x="64" y="32" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".1em">ECS FARGATE TASK</text>
+              <text x="64" y="44" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8">awsvpc · 1 vCPU · 2GB</text>
             </g>
-            <g transform="translate(320,150)">
-              <rect width="140" height="56" rx="8" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
-              <text x="70" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-shipments</text>
-              <text x="70" y="34" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8.5" letter-spacing=".1em">ECS FARGATE TASK</text>
-              <text x="70" y="46" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8.5">awsvpc · 1 vCPU · 2GB</text>
+            <g transform="translate(334,144)">
+              <rect width="128" height="50" rx="7" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
+              <text x="64" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-shipments</text>
+              <text x="64" y="32" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".1em">ECS FARGATE TASK</text>
+              <text x="64" y="44" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8">awsvpc · 1 vCPU · 2GB</text>
             </g>
-            <path d="M90 210 Q90 240 200 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
-            <path d="M240 210 L240 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
-            <path d="M390 210 Q390 240 280 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
-            <g transform="translate(150,272)">
-              <rect width="180" height="46" rx="8" fill="rgba(103,232,249,.07)" stroke="rgba(103,232,249,.5)" stroke-width="1.4"/>
-              <text x="90" y="20" text-anchor="middle" fill="#67e8f9" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".06em">AURORA POSTGRESQL</text>
-              <text x="90" y="34" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9">isolated schemas · master pwd in Secrets Manager</text>
+
+            <!-- Per-service columns: PUBLISH on the left, SQS + CONSUME on the right.
+                 Each service publishes DOWN to EventBridge (long arrow on left);
+                 each service consumes UP from its own SQS (short arrow on right). -->
+
+            <!-- PUBLISH arrows (services → EB), solid purple, LEFT side of each column -->
+            <path d="M50 198 L50 308" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow-purple-down)"/>
+            <text x="22" y="252" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".08em" transform="rotate(-90 30 252)">publish</text>
+            <path d="M210 198 L210 308" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow-purple-down)"/>
+            <text x="184" y="252" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".08em" transform="rotate(-90 188 252)">publish</text>
+            <path d="M368 198 L368 308" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow-purple-down)"/>
+            <text x="342" y="252" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".08em" transform="rotate(-90 346 252)">publish</text>
+
+            <!-- 3 SQS queues — one per module, RIGHT side of each column -->
+            <g transform="translate(82,224)">
+              <rect width="64" height="40" rx="5" fill="rgba(167,139,250,.1)" stroke="rgba(167,139,250,.55)" stroke-width="1.3"/>
+              <text x="32" y="15" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="8.5" font-weight="500" letter-spacing=".14em">SQS</text>
+              <text x="32" y="26" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'Geist Mono',monospace" font-size="7" letter-spacing=".06em">orders-queue</text>
+              <text x="32" y="35" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="7">+ DLQ</text>
             </g>
-            <g transform="translate(360,140)">
-              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.55)" stroke-width="1.4"/>
-              <text x="55" y="14" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="9.5" font-weight="500" letter-spacing=".1em">EVENTBRIDGE</text>
-              <text x="55" y="26" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="8">detail-type filter</text>
+            <g transform="translate(240,224)">
+              <rect width="64" height="40" rx="5" fill="rgba(167,139,250,.1)" stroke="rgba(167,139,250,.55)" stroke-width="1.3"/>
+              <text x="32" y="15" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="8.5" font-weight="500" letter-spacing=".14em">SQS</text>
+              <text x="32" y="26" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'Geist Mono',monospace" font-size="7" letter-spacing=".06em">sales-queue</text>
+              <text x="32" y="35" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="7">+ DLQ</text>
             </g>
-            <g transform="translate(360,184)">
-              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.55)" stroke-width="1.4"/>
-              <text x="55" y="14" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="9.5" font-weight="500" letter-spacing=".1em">SQS × 3</text>
-              <text x="55" y="26" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="8">+ DLQ · 5-receive cap</text>
+            <g transform="translate(398,224)">
+              <rect width="64" height="40" rx="5" fill="rgba(167,139,250,.1)" stroke="rgba(167,139,250,.55)" stroke-width="1.3"/>
+              <text x="32" y="15" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="8.5" font-weight="500" letter-spacing=".14em">SQS</text>
+              <text x="32" y="26" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'Geist Mono',monospace" font-size="7" letter-spacing=".06em">ships-queue</text>
+              <text x="32" y="35" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="7">+ DLQ</text>
             </g>
-            <path d="M310 165 Q335 153 360 153" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
-            <text x="312" y="148" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="7.5" letter-spacing=".06em">publish</text>
-            <path d="M360 200 Q335 210 310 195" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
-            <text x="312" y="216" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="7.5" letter-spacing=".06em">consume</text>
-            <text x="240" y="346" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'Geist Mono',monospace" font-size="9" letter-spacing=".1em">EVERY ARROW IS A TERRAFORM RESOURCE</text>
+
+            <!-- ROUTE arrows (EB → SQS), dashed purple — longer arrow with breathing room -->
+            <path d="M114 308 L114 268" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+            <path d="M272 308 L272 268" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+            <path d="M430 308 L430 268" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+
+            <!-- CONSUME arrows (SQS → service), dashed purple — visible gap between SQS and service -->
+            <path d="M114 220 L114 198" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+            <path d="M272 220 L272 198" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+            <path d="M430 220 L430 198" fill="none" stroke="rgba(167,139,250,.55)" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
+
+            <!-- EventBridge bus — taller bar (h=50) for breathing room around the labels -->
+            <g>
+              <rect x="10" y="312" width="460" height="50" rx="8" fill="rgba(167,139,250,.1)" stroke="rgba(167,139,250,.6)" stroke-width="1.5"/>
+              <text x="240" y="333" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".18em">EVENTBRIDGE BUS</text>
+              <text x="240" y="350" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9">detail-type filter · fan-out routes to subscribed SQS queues</text>
+            </g>
+
+            <!-- ANIMATED EVENT FLOWS — particles trace publishing service →
+                 EventBridge midline → consuming service's column. Two staggered
+                 particles per path keep the river continuous. Path Y values
+                 line up with: service bottom (194), EB middle (337), back to
+                 target service bottom (194). -->
+            <path id="tf2-flow-1" d="M50 196 L50 337 L272 337 L272 196" fill="none" stroke="none"/>
+            <path id="tf2-flow-2" d="M210 196 L210 337 L430 337 L430 196" fill="none" stroke="none"/>
+            <path id="tf2-flow-3" d="M368 196 L368 337 L114 337 L114 196" fill="none" stroke="none"/>
+
+            <!-- Flow 1: Orders publishes ProductCreated → routed to Sales -->
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-1"/>
+              </animateMotion>
+            </circle>
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" begin="-2.7s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-1"/>
+              </animateMotion>
+            </circle>
+
+            <!-- Flow 2: Sales publishes OrderPlaced → routed to Shipments -->
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" begin="-1.2s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-2"/>
+              </animateMotion>
+            </circle>
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" begin="-3.9s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-2"/>
+              </animateMotion>
+            </circle>
+
+            <!-- Flow 3: Shipments publishes ShipmentDispatched → routed to Orders -->
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" begin="-2.4s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-3"/>
+              </animateMotion>
+            </circle>
+            <circle r="3.6" fill="#c4b5fd" filter="url(#tf2-glow)" opacity="0.95">
+              <animateMotion dur="5.5s" begin="-5.1s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#tf2-flow-3"/>
+              </animateMotion>
+            </circle>
+
+            <!-- ALB → 3 services data-plane particles (showing inbound HTTP) -->
+            <path id="tf2-http-1" d="M180 94 Q180 118 82 140" fill="none" stroke="none"/>
+            <path id="tf2-http-2" d="M240 94 L240 140" fill="none" stroke="none"/>
+            <path id="tf2-http-3" d="M300 94 Q300 118 398 140" fill="none" stroke="none"/>
+            <circle r="2.6" fill="#fdba74" opacity="0.85" filter="url(#tf2-glow)">
+              <animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#tf2-http-1"/></animateMotion>
+            </circle>
+            <circle r="2.6" fill="#fdba74" opacity="0.85" filter="url(#tf2-glow)">
+              <animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite"><mpath href="#tf2-http-2"/></animateMotion>
+            </circle>
+            <circle r="2.6" fill="#fdba74" opacity="0.85" filter="url(#tf2-glow)">
+              <animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite"><mpath href="#tf2-http-3"/></animateMotion>
+            </circle>
+
+            <!-- Aurora cluster — single PostgreSQL cluster, single database,
+                 with one schema per module providing namespace isolation.
+                 Showing the schemas inside makes per-module ownership visible:
+                 orders writes to its schema, sample to its own, shipments to
+                 its own — same cluster, no cross-module reads. The schema
+                 boxes are intentionally aligned with the service columns
+                 above (centers at x=82, 240, 398) so vertical alignment
+                 implies "this service writes to this schema". The shared
+                 messaging schema (outbox/inbox/audit) is called out below. -->
+            <g transform="translate(10,386)">
+              <!-- Outer cluster boundary — wider headroom for the schema boxes inside -->
+              <rect width="460" height="86" rx="9" fill="rgba(103,232,249,.07)" stroke="rgba(103,232,249,.55)" stroke-width="1.4"/>
+              <text x="230" y="20" text-anchor="middle" fill="#67e8f9" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".14em">AURORA POSTGRESQL CLUSTER</text>
+              <text x="230" y="34" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="8.5">writer + reader · master pwd in Secrets Manager · one database, one schema per module</text>
+              <!-- Three module schemas, each centered under its service column.
+                   Pulled down from the title block for visual breathing room. -->
+              <g transform="translate(10,46)">
+                <rect width="124" height="32" rx="5" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.5)" stroke-width="1.2"/>
+                <text x="62" y="14" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="9" font-weight="500" letter-spacing=".1em">SCHEMA · orders</text>
+                <text x="62" y="25" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="7.5">orders · order_lines · customers</text>
+              </g>
+              <g transform="translate(168,46)">
+                <rect width="124" height="32" rx="5" fill="rgba(147,197,253,.08)" stroke="rgba(147,197,253,.5)" stroke-width="1.2"/>
+                <text x="62" y="14" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="9" font-weight="500" letter-spacing=".1em">SCHEMA · sample</text>
+                <text x="62" y="25" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="7.5">products · catalogs</text>
+              </g>
+              <g transform="translate(326,46)">
+                <rect width="124" height="32" rx="5" fill="rgba(253,186,116,.08)" stroke="rgba(253,186,116,.5)" stroke-width="1.2"/>
+                <text x="62" y="14" text-anchor="middle" fill="#fdba74" font-family="'Geist Mono',monospace" font-size="9" font-weight="500" letter-spacing=".1em">SCHEMA · shipments</text>
+                <text x="62" y="25" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="7.5">shipments · packages · tracking</text>
+              </g>
+            </g>
+
+            <!-- Shared messaging schema badge — sits below the cluster -->
+            <text x="240" y="490" text-anchor="middle" fill="rgba(110,231,183,.7)" font-family="'Geist Mono',monospace" font-size="8" letter-spacing=".12em">+ SHARED SCHEMAS · messaging (outbox · inbox) · audit</text>
+
+            <!-- caption -->
+            <text x="240" y="506" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'Geist Mono',monospace" font-size="8.5" letter-spacing=".14em">EVERY ARROW · EVERY QUEUE · EVERY SCHEMA — ONE TERRAFORM RESOURCE</text>
           </svg>
         </div>
       </article>
@@ -7688,7 +7819,7 @@ ecs_memory            = 2048</div>
 <script>
 // ── Layer detection (which layer is in view) ──
 const onion = document.getElementById('onion');
-const journey = document.getElementById('journey');
+const navJourney = document.getElementById('navJourney');
 const layerFlash = document.getElementById('layer-flash');
 const layerToOnion = {
   'domain': 'domain',
@@ -7706,30 +7837,45 @@ const flashColors = {
   test: 'var(--test-l)',
   ops: 'var(--ops-l)'
 };
-// Map each section to its journey phase. The clean-architecture layers
-// plus the modular-monolith interlude all belong to the "Code" phase
-// (the meta-frame for "your code lives here"). Terraform is "Cloud".
-// CI/CD is reserved for a future layer. Hero and CTA leave the journey
-// inactive so the indicator doesn't claim a phase the user hasn't
-// actually entered.
+// Map each section to its journey phase. Hero starts the Code phase
+// (since the page IS about clean architecture — phase strip should hint
+// from the start). Modular + the 5 layers stay in Code. Terraform = Cloud.
+// CTA holds at Cloud since that's the most recent phase reached.
+// CI/CD is reserved for a future layer.
 const sectionToPhase = {
+  hero: 'code',
   modular: 'code',
   domain: 'code',
   application: 'code',
   infrastructure: 'code',
   presentation: 'code',
   testing: 'code',
-  terraform: 'cloud'
-  // 'cicd' phase will activate when the CI/CD layer is added.
+  terraform: 'cloud',
+  cta: 'cloud'
 };
 function setJourneyPhase(phase){
-  if (!journey) { return; }
-  const current = journey.dataset.activePhase;
+  const current = document.body.dataset.activePhase;
   if (phase === current) { return; }
-  journey.dataset.activePhase = phase || '';
-  // Toggle .active on the matching step row (or none).
-  journey.querySelectorAll('.journey-step').forEach(step => {
-    step.classList.toggle('active', step.dataset.phase === phase);
+  // The body's data attribute drives onion visibility (only visible
+  // during Code phase). The phase strip in the topnav reads it too.
+  document.body.dataset.activePhase = phase || '';
+  if (navJourney) {
+    navJourney.dataset.activePhase = phase || '';
+    navJourney.querySelectorAll('.nav-phase').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.phase === phase);
+    });
+  }
+}
+
+// Wire phase clicks: each phase button scrolls to its target section
+// in the snap-container, smooth-snapping into view.
+if (navJourney) {
+  navJourney.querySelectorAll('.nav-phase[data-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      if (!target) { return; }
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 }
 const sections = document.querySelectorAll('.snap-section');
