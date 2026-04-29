@@ -79,6 +79,8 @@ locals {
         Principal = { Federated = var.github_oidc_provider_arn }
         Action    = "sts:AssumeRoleWithWebIdentity"
         Condition = {
+          # sub wildcard allows all branches/events — tighten per environment before prod
+          # (e.g. "repo:org/repo:ref:refs/heads/main" or "repo:org/repo:environment:prod")
           StringLike = {
             "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}/${var.github_repo}:*"
           }

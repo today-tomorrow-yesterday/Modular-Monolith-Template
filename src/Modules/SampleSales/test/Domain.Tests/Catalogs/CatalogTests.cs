@@ -160,7 +160,7 @@ public sealed class CatalogTests
         var productId = Guid.CreateVersion7();
 
         // Act
-        var result = catalog.AddProduct(productId);
+        var result = catalog.AddProduct(productId, DateTime.UtcNow);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -180,7 +180,7 @@ public sealed class CatalogTests
         var productId = Guid.CreateVersion7();
 
         // Act
-        var result = catalog.AddProduct(productId, customPrice);
+        var result = catalog.AddProduct(productId, DateTime.UtcNow, customPrice);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -195,10 +195,10 @@ public sealed class CatalogTests
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
         var productId = Guid.CreateVersion7();
-        catalog.AddProduct(productId);
+        catalog.AddProduct(productId, DateTime.UtcNow);
 
         // Act
-        var result = catalog.AddProduct(productId);
+        var result = catalog.AddProduct(productId, DateTime.UtcNow);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -212,9 +212,9 @@ public sealed class CatalogTests
         var catalog = Catalog.Create("Summer", null).Value;
 
         // Act
-        catalog.AddProduct(Guid.CreateVersion7());
-        catalog.AddProduct(Guid.CreateVersion7());
-        catalog.AddProduct(Guid.CreateVersion7());
+        catalog.AddProduct(Guid.CreateVersion7(), DateTime.UtcNow);
+        catalog.AddProduct(Guid.CreateVersion7(), DateTime.UtcNow);
+        catalog.AddProduct(Guid.CreateVersion7(), DateTime.UtcNow);
 
         // Assert
         Assert.Equal(3, catalog.Products.Count);
@@ -228,7 +228,7 @@ public sealed class CatalogTests
         // Arrange
         var catalog = Catalog.Create("Summer", null).Value;
         var productId = Guid.CreateVersion7();
-        catalog.AddProduct(productId);
+        catalog.AddProduct(productId, DateTime.UtcNow);
         catalog.ClearDomainEvents();
 
         // Act
@@ -263,8 +263,8 @@ public sealed class CatalogTests
         var catalog = Catalog.Create("Summer", null).Value;
         var productId1 = Guid.CreateVersion7();
         var productId2 = Guid.CreateVersion7();
-        catalog.AddProduct(productId1);
-        catalog.AddProduct(productId2);
+        catalog.AddProduct(productId1, DateTime.UtcNow);
+        catalog.AddProduct(productId2, DateTime.UtcNow);
 
         // Act
         catalog.RemoveProduct(productId1);

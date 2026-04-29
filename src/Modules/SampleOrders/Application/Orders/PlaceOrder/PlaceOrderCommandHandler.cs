@@ -4,6 +4,7 @@ using Modules.SampleOrders.Domain.Orders;
 using Modules.SampleOrders.Domain.ProductsCache;
 using ModularTemplate.Application.Messaging;
 using ModularTemplate.Application.Persistence;
+using ModularTemplate.Domain;
 using ModularTemplate.Domain.Results;
 using ModularTemplate.Domain.ValueObjects;
 
@@ -13,7 +14,8 @@ internal sealed class PlaceOrderCommandHandler(
     IOrderRepository orderRepository,
     ICustomerRepository customerRepository,
     IProductCacheRepository productCacheRepository,
-    IUnitOfWork<ISampleOrdersModule> unitOfWork)
+    IUnitOfWork<ISampleOrdersModule> unitOfWork,
+    IDateTimeProvider dateTimeProvider)
     : ICommandHandler<PlaceOrderCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(
@@ -40,7 +42,7 @@ internal sealed class PlaceOrderCommandHandler(
             return Result.Failure<Guid>(OrderErrors.ProductNotFound);
         }
 
-        var orderResult = Order.Place(customer.Id);
+        var orderResult = Order.Place(customer.Id, dateTimeProvider.UtcNow);
 
         if (orderResult.IsFailure)
         {

@@ -1,3 +1,9 @@
+variable "project_name" {
+  description = "Short project name used in resource tags (e.g. modular-template)"
+  type        = string
+  default     = "modular-template"
+}
+
 variable "environment" {
   description = "Deployment environment (dev, qua, prod)"
   type        = string

@@ -14,20 +14,23 @@ resource "null_resource" "run_migrations" {
   provisioner "local-exec" {
     working_dir = local.repo_root
 
+    # ConnectionStrings__Database is set inline per command so each module
+    # migrates its own Postgres database (sampleorders, samplesales, sampleshipments).
+    # ENCRYPTION_KEY is shared across all three and comes from the environment block.
     command = <<-EOT
-      dotnet ef database update \
+      ConnectionStrings__Database="${local.orders_connection_string}" dotnet ef database update \
         --project src/Modules/SampleOrders/Infrastructure \
         --startup-project src/Api/Host.SampleOrders \
         --no-build \
         --context OrdersDbContext
 
-      dotnet ef database update \
+      ConnectionStrings__Database="${local.sales_connection_string}" dotnet ef database update \
         --project src/Modules/SampleSales/Infrastructure \
         --startup-project src/Api/Host.SampleSales \
         --no-build \
         --context SampleDbContext
 
-      dotnet ef database update \
+      ConnectionStrings__Database="${local.shipments_connection_string}" dotnet ef database update \
         --project src/Modules/SampleShipments/Infrastructure \
         --startup-project src/Api/Host.SampleShipments \
         --no-build \
@@ -35,8 +38,7 @@ resource "null_resource" "run_migrations" {
     EOT
 
     environment = {
-      ENCRYPTION_KEY       = var.encryption_key
-      DB_CONNECTION_STRING = local.connection_string
+      ENCRYPTION_KEY = var.encryption_key
     }
   }
 }

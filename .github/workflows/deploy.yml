@@ -74,7 +74,7 @@ jobs:
 
       - name: Apply
         working-directory: terraform/core-shared
-        run: terraform apply -var-file="config/main.tfvars" -auto-approve
+        run: terraform apply -var-file="config/main.tfvars" -auto-approve -input=false
 
   # ============================================================
   # 2. VPC, subnets, NAT gateways — per environment
@@ -113,7 +113,7 @@ jobs:
 
       - name: Apply
         working-directory: terraform/core-network
-        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve -input=false
 
   # ============================================================
   # 3. Core infrastructure (ECS cluster, ECR repos, log groups)
@@ -152,7 +152,7 @@ jobs:
 
       - name: Apply
         working-directory: terraform/core
-        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve -input=false
 
   # ============================================================
   # 4. Aurora PostgreSQL cluster
@@ -191,7 +191,7 @@ jobs:
 
       - name: Apply
         working-directory: terraform/core-database/rds-cluster
-        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve
+        run: terraform apply -var-file="config/${{ env.ENV }}.tfvars" -auto-approve -input=false
 
   # ============================================================
   # 5. EF Core migrations
@@ -250,7 +250,8 @@ jobs:
             -var-file="config/${{ env.ENV }}.tfvars" \
             -var="encryption_key=${{ secrets.ENCRYPTION_KEY }}" \
             -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
-            -auto-approve
+            -auto-approve \
+            -input=false
 
   # ============================================================
   # 6a. Sample Orders service
@@ -299,7 +300,8 @@ jobs:
             -var-file="config/${{ env.ENV }}.tfvars" \
             -var="container_image=${{ steps.image.outputs.uri }}" \
             -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
-            -auto-approve
+            -auto-approve \
+            -input=false
 
   # ============================================================
   # 6b. Sample Sales service (parallel with 6a)
@@ -348,7 +350,8 @@ jobs:
             -var-file="config/${{ env.ENV }}.tfvars" \
             -var="container_image=${{ steps.image.outputs.uri }}" \
             -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
-            -auto-approve
+            -auto-approve \
+            -input=false
 
   # ============================================================
   # 6c. Sample Shipments service (parallel with 6a, 6b)
@@ -397,4 +400,5 @@ jobs:
             -var-file="config/${{ env.ENV }}.tfvars" \
             -var="container_image=${{ steps.image.outputs.uri }}" \
             -var="state_bucket=${{ env.TF_STATE_BUCKET }}" \
-            -auto-approve
+            -auto-approve \
+            -input=false

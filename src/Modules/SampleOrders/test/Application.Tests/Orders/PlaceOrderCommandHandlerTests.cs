@@ -5,6 +5,7 @@ using Modules.SampleOrders.Domain.Orders;
 using Modules.SampleOrders.Domain.ProductsCache;
 using NSubstitute;
 using ModularTemplate.Application.Persistence;
+using ModularTemplate.Domain;
 using Xunit;
 
 namespace Modules.SampleOrders.Application.Tests.Orders;
@@ -15,13 +16,14 @@ public sealed class PlaceOrderCommandHandlerTests
     private readonly ICustomerRepository _customerRepository = Substitute.For<ICustomerRepository>();
     private readonly IProductCacheRepository _productCacheRepository = Substitute.For<IProductCacheRepository>();
     private readonly IUnitOfWork<ISampleOrdersModule> _unitOfWork = Substitute.For<IUnitOfWork<ISampleOrdersModule>>();
+    private readonly IDateTimeProvider _dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly PlaceOrderCommandHandler _sut;
 
     private static readonly Guid CustomerId = Guid.CreateVersion7();
 
     public PlaceOrderCommandHandlerTests()
     {
-        _sut = new PlaceOrderCommandHandler(_orderRepository, _customerRepository, _productCacheRepository, _unitOfWork);
+        _sut = new PlaceOrderCommandHandler(_orderRepository, _customerRepository, _productCacheRepository, _unitOfWork, _dateTimeProvider);
     }
 
     private static ProductCache CreateActiveProduct(decimal price = 29.99m)

@@ -1,7 +1,7 @@
 name: Deploy Module
 
 on:
-  # Manual trigger - for dev/qua (any branch for dev, development only for qua)
+  # Manual trigger — dev (any branch) or qua (development branch only)
   workflow_dispatch:
     inputs:
       module:
@@ -14,7 +14,7 @@ on:
           - SampleShipments
           - All
       environment:
-        description: 'Target environment (prod not available - auto-deploy only)'
+        description: 'Target environment (prod not available — auto-deploy only)'
         required: true
         type: choice
         options:
@@ -25,17 +25,15 @@ on:
         required: false
         default: 'latest'
 
-  # Auto-deploy after build workflow completes (ensures images exist)
-  workflow_run:
-    workflows: ["Build & Test"]
-    types: [completed]
-    branches: [development, main]
+  # Uncomment once the template is bootstrapped into a real project:
+  # workflow_run:
+  #   workflows: ["Build & Test"]
+  #   types: [completed]
+  #   branches: [development, main]
 
 permissions:
   contents: read
-
-env:
-  ECS_CLUSTER: modular-cluster
+  id-token: write
 
 jobs:
   # ========================================
@@ -63,16 +61,15 @@ jobs:
     needs: [validate]
     if: always() && (needs.validate.result == 'success' || needs.validate.result == 'skipped')
     outputs:
-      modules: ${{ steps.params.outputs.modules }}
-      environment: ${{ steps.params.outputs.environment }}
-      image_tag: ${{ steps.params.outputs.image_tag }}
+      modules:       ${{ steps.params.outputs.modules }}
+      environment:   ${{ steps.params.outputs.environment }}
+      image_tag:     ${{ steps.params.outputs.image_tag }}
       should_deploy: ${{ steps.params.outputs.should_deploy }}
     steps:
       - name: Set deployment parameters
         id: params
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            # Manual trigger - dev (any branch) or qua (development only, validated above)
             if [ "${{ inputs.module }}" == "All" ]; then
               echo 'modules=["SampleOrders","SampleSales","SampleShipments"]' >> $GITHUB_OUTPUT
             else
@@ -83,14 +80,21 @@ jobs:
             echo "should_deploy=true" >> $GITHUB_OUTPUT
 
           elif [ "${{ github.event_name }}" == "workflow_run" ]; then
-            # Auto-deploy after build completes - only if build succeeded
             if [ "${{ github.event.workflow_run.conclusion }}" != "success" ]; then
               echo "::warning::Build workflow did not succeed (conclusion: ${{ github.event.workflow_run.conclusion }}). Skipping deployment."
               echo "should_deploy=false" >> $GITHUB_OUTPUT
               exit 0
             fi
 
-            # Determine environment based on branch
+            # Only auto-deploy when the build was triggered by a push.
+            # A manual workflow_dispatch of the build workflow skips build-images,
+            # so there is no new image to deploy.
+            if [ "${{ github.event.workflow_run.event }}" != "push" ]; then
+              echo "::notice::Build triggered by '${{ github.event.workflow_run.event }}', not a push — skipping auto-deploy."
+              echo "should_deploy=false" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+
             BRANCH="${{ github.event.workflow_run.head_branch }}"
             SHA="${{ github.event.workflow_run.head_sha }}"
 
@@ -114,17 +118,11 @@ jobs:
           fi
 
   # ========================================
-  # Database Migrations (Flyway)
-  # ========================================
-  # Uncomment this job when Flyway is configured
-
-  # ========================================
   # Deploy Modules
   # ========================================
   deploy:
     runs-on: ubuntu-latest
     needs: [setup]
-    # needs: [setup, migrate]  # Uncomment when migrations enabled
     if: needs.setup.outputs.should_deploy == 'true'
     environment: ${{ needs.setup.outputs.environment }}
     strategy:
@@ -136,12 +134,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Login to Amazon ECR
         id: login-ecr
@@ -150,11 +147,21 @@ jobs:
       - name: Set module variables
         id: vars
         run: |
-          MODULE_LOWER=$(echo "${{ matrix.module }}" | tr '[:upper:]' '[:lower:]')
-          echo "service_name=${MODULE_LOWER}-service" >> $GITHUB_OUTPUT
-          echo "task_family=${MODULE_LOWER}-task" >> $GITHUB_OUTPUT
-          echo "container_name=${MODULE_LOWER}-api" >> $GITHUB_OUTPUT
+          ENV="${{ needs.setup.outputs.environment }}"
+          MODULE="${{ matrix.module }}"
+
+          # SampleOrders → sample-orders (for ECS resource names matching Terraform)
+          MODULE_HYPHEN=$(echo "$MODULE" | sed 's/\([a-z]\)\([A-Z]\)/\1-\2/g' | tr '[:upper:]' '[:lower:]')
+
+          # SampleOrders → sampleorders (for ECR image name — no hyphens in repo names)
+          MODULE_LOWER=$(echo "$MODULE" | tr '[:upper:]' '[:lower:]')
+
+          # Terraform names everything as {service_name}-{environment}
+          echo "service_name=${MODULE_HYPHEN}-${ENV}" >> $GITHUB_OUTPUT
+          echo "task_family=${MODULE_HYPHEN}-${ENV}" >> $GITHUB_OUTPUT
+          echo "container_name=${MODULE_HYPHEN}" >> $GITHUB_OUTPUT
           echo "image_name=modular-api-${MODULE_LOWER}" >> $GITHUB_OUTPUT
+          echo "cluster=${{ vars.PROJECT_NAME }}-${ENV}" >> $GITHUB_OUTPUT
 
       - name: Download current task definition
         run: |
@@ -175,7 +182,7 @@ jobs:
         with:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
           service: ${{ steps.vars.outputs.service_name }}
-          cluster: ${{ env.ECS_CLUSTER }}
+          cluster: ${{ steps.vars.outputs.cluster }}
           wait-for-service-stability: true
 
       - name: Deployment summary
@@ -184,6 +191,6 @@ jobs:
           echo "- **Module:** ${{ matrix.module }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment:** ${{ needs.setup.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Image Tag:** ${{ needs.setup.outputs.image_tag }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Cluster:** ${{ env.ECS_CLUSTER }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Cluster:** ${{ steps.vars.outputs.cluster }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Service:** ${{ steps.vars.outputs.service_name }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Trigger:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY

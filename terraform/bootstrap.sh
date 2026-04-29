@@ -222,6 +222,7 @@ info "Setting GitHub secrets and variables..."
 
 REPO_FLAG="--repo ${GITHUB_ORG}/${GITHUB_REPO}"
 
+gh variable set PROJECT_NAME        --body "$PROJECT_NAME"      $REPO_FLAG
 gh variable set AWS_REGION          --body "$AWS_REGION"        $REPO_FLAG
 gh variable set AWS_DEPLOY_ROLE_ARN --body "$DEPLOY_ROLE_ARN"   $REPO_FLAG
 gh variable set TF_STATE_BUCKET     --body "$STATE_BUCKET"      $REPO_FLAG
@@ -253,10 +254,9 @@ echo "${bold}${green}Bootstrap complete!${reset}"
 echo
 echo "Next steps:"
 echo "  1. ${bold}Update nameservers${reset} at your registrar (see above)"
-echo "  2. ${bold}Push your code${reset} to ${GITHUB_ORG}/${GITHUB_REPO}"
-echo "  3. ${bold}Build images${reset}: Actions → Build & Test → Run workflow"
-echo "  4. ${bold}Deploy${reset}: Actions → Deploy → Run workflow → select environment"
-echo
-echo "Deploy order (first time):"
-echo "  The pipeline handles this automatically:"
-echo "  shared → network → core → database → migrations → services"
+echo "  2. ${bold}First-time infra deploy${reset}: Actions → Deploy → Run workflow → select 'dev'"
+echo "     This provisions network, ECS, Aurora, runs EF migrations, and deploys all services."
+echo "  3. ${bold}From then on, push code${reset} — images build and deploy automatically:"
+echo "     push to 'development' → builds images → deploys to dev"
+echo "     push to 'main'        → builds images → deploys to prod"
+echo "     For QUA: Actions → Deploy Module → select 'qua' (must be on development branch)"

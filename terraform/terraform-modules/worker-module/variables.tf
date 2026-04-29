@@ -31,12 +31,6 @@ variable "container_image" {
   type        = string
 }
 
-variable "container_port" {
-  description = "Port the container listens on (used for outbound security group rule)"
-  type        = number
-  default     = 8080
-}
-
 variable "cpu" {
   description = "Task CPU units (256, 512, 1024, 2048, 4096)"
   type        = number

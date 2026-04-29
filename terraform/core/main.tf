@@ -69,9 +69,9 @@ resource "aws_ecr_lifecycle_policy" "services" {
       },
       {
         rulePriority = 2
-        description  = "Keep last 20 images"
+        description  = "Keep last 20 tagged images"
         selection = {
-          tagStatus   = "any"
+          tagStatus   = "tagged"
           countType   = "imageCountMoreThan"
           countNumber = 20
         }

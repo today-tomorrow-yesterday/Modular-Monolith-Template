@@ -21,7 +21,7 @@ public sealed class UpdateOrderStatusCommandHandlerTests
 
     private static Order CreatePendingOrder()
     {
-        return Order.Place(Guid.CreateVersion7()).Value;
+        return Order.Place(Guid.CreateVersion7(), DateTime.UtcNow).Value;
     }
 
     [Fact]

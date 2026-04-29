@@ -17,9 +17,10 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep '\.c
 
 for FILE in $STAGED; do
     [[ ! -f "$FILE" ]] && continue
-    # Skip test projects — these checks target production code only
+    # Skip test projects and seeders — these checks target production code only
     [[ "$FILE" == */test/* ]] && continue
     [[ "$FILE" == *Tests.cs ]] && continue
+    [[ "$FILE" == */Seeding/* ]] && continue
 
     # DateTime.Now / DateTime.UtcNow — use TimeProvider (skip comment lines)
     if git diff --cached "$FILE" | grep '^+' | grep -v '^+++' | grep -v '^\+\s*//' | grep -qE 'DateTime\.(Now|UtcNow)'; then

@@ -3200,11 +3200,16 @@ nav.topnav{
         <div class="slide-eyebrow"><span class="pill">06</span><span>What didn't happen</span></div>
         <h3>The <em>silence</em><br>of the review backlog.</h3>
         <p class="slide-sub">A measure of whether a system works isn't what it produces — it's what it stops producing.</p>
-        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center">
-          <div class="pullquote" style="margin:0">
+        <!-- Two centered text blocks. Use align-self:center on each so flex's
+             default align-items:stretch doesn't fight the elements' max-widths,
+             and rely on parent gap for the rhythm between them — cleaner than
+             the previous inline margin:0 (which broke .pullquote's `margin:0
+             auto` horizontal centering and pinned the quote to the left). -->
+        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:36px">
+          <div class="pullquote" style="align-self:center">
             What <em>didn't</em> happen: no context explanation at the start of the session. No corrections for wrong base classes. No reminder about the GUID strategy. No Swagger issue discovered three days after merge. No formatting cleanup before committing.
           </div>
-          <p style="text-align:center;margin-top:32px;font-size:16px;color:var(--muted2);max-width:680px;margin-left:auto;margin-right:auto;line-height:1.7">
+          <p style="align-self:center;text-align:center;font-size:16px;color:var(--muted2);max-width:680px;line-height:1.7;margin:0">
             The entire session was about the domain — invoice line items, status transitions, the cancellation rule. The only part of this that actually <em>required judgment on this project</em>. Everything mechanical was already encoded.
           </p>
         </div>

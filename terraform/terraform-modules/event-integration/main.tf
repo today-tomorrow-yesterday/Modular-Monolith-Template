@@ -74,4 +74,10 @@ resource "aws_cloudwatch_event_target" "this" {
   event_bus_name = var.event_bus_name
   target_id      = "${var.service_name}-${var.environment}-target"
   arn            = aws_sqs_queue.this.arn
+
+  # If EventBridge fails to deliver to SQS (permissions, queue unavailable),
+  # route to the DLQ instead of silently dropping the event.
+  dead_letter_config {
+    arn = aws_sqs_queue.dlq.arn
+  }
 }

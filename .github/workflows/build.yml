@@ -2,6 +2,11 @@ name: Build & Test
 
 on:
   workflow_dispatch:
+  # Uncomment the triggers below once the template has been bootstrapped into a real project:
+  # push:
+  #   branches: [main, development]
+  # pull_request:
+  #   branches: [main, development]
 
 permissions:
   contents: read
@@ -123,12 +128,15 @@ jobs:
           path: coverage-report
 
   # ========================================
-  # Build Docker Images (main push only)
+  # Build Docker Images (push to main or development only)
   # ========================================
   build-images:
     needs: build-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     strategy:
       matrix:
         module: [SampleOrders, SampleSales, SampleShipments]
@@ -137,12 +145,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Login to Amazon ECR
         id: login-ecr

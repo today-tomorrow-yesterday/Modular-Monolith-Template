@@ -4,7 +4,7 @@ locals {
   db_connection_string = join(";", [
     "Host=${data.terraform_remote_state.database.outputs.cluster_endpoint}",
     "Port=${data.terraform_remote_state.database.outputs.port}",
-    "Database=${data.terraform_remote_state.database.outputs.database_name}",
+    "Database=samplesales",
     "Username=${local.db_secret.username}",
     "Password=${local.db_secret.password}"
   ])
@@ -12,7 +12,7 @@ locals {
   event_bus_arn = data.terraform_remote_state.core.outputs.event_bus_arn
 
   tags = {
-    Project     = "modular-template"
+    Project     = var.project_name
     Environment = var.environment
     Service     = "sample-sales"
     ManagedBy   = "terraform"

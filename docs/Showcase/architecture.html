@@ -207,16 +207,23 @@ nav.topnav{
   color:var(--phase-color);
 }
 .nav-phase.active .nav-phase-num{ color:var(--phase-color); opacity:.7 }
-.nav-phase.active .nav-phase-name{ color:var(--phase-color) }
-/* Subtle underline below the active phase — short, accent-colored,
-   not a tab-bar bottom-border. */
-.nav-phase.active::after{
+.nav-phase.active .nav-phase-name{
+  color:var(--phase-color);
+  /* Active state needs the underline to live on the .nav-phase-name span
+     itself, not the whole button. The button also contains the "01"
+     number prefix, so a button-wide underline would look left-leaning
+     relative to the visually dominant word. Putting the underline on
+     the name span makes it sit exactly under the word that's labelled
+     active. */
+  position:relative;
+}
+.nav-phase.active .nav-phase-name::after{
   content:"";
   position:absolute;
-  left:8px;right:8px;bottom:0;
+  left:0;right:0;bottom:-4px;
   height:1px;
   background:currentColor;
-  opacity:.5;
+  opacity:.55;
 }
 .nav-phase[data-phase="code"]{  --phase-color:var(--app-l) }
 .nav-phase[data-phase="cloud"]{ --phase-color:var(--ops-l) }
@@ -768,6 +775,20 @@ body[data-active-phase="cicd"] .onion{
   font-weight:500;
   background:var(--layer-glow);
   padding:1px 6px;
+  margin:0 -2px;
+  border-radius:3px;
+  box-shadow:inset 2px 0 0 var(--layer-accent);
+}
+/* In-code line highlight — wraps the specific line(s) that prove the
+   slide's claim. Same visual language as tree-active (layer-tinted
+   background + inset accent bar) so the highlighting feels native to
+   the file. Layer-aware: --layer-accent and --layer-glow cascade from
+   the parent .layer, so Domain highlights are purple, Infra cyan,
+   Terraform orange, CI/CD pink — no per-slide color tuning needed. */
+.code-body .code-hl,
+.code-body span.code-hl{
+  background:var(--layer-glow);
+  padding:1px 4px;
   margin:0 -2px;
   border-radius:3px;
   box-shadow:inset 2px 0 0 var(--layer-accent);
@@ -3847,7 +3868,7 @@ body[data-active-phase="cicd"] .onion{
     {
         <span class="kw">if</span> (refOrderId == <span class="tp">Guid</span>.Empty)
         {
-            <span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>&lt;<span class="tp">Shipment</span>&gt;(<span class="tp">ShipmentErrors</span>.OrderNotFound);<span class="tip-dot" data-concept="Result Pattern" data-tip="No exceptions for expected business rule failures. Result.Failure carries a typed Error with code and message. Exceptions cost 100–1000× more (see slide 5)."></span>
+            <span class="code-hl"><span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>&lt;<span class="tp">Shipment</span>&gt;(<span class="tp">ShipmentErrors</span>.OrderNotFound);</span><span class="tip-dot" data-concept="Result Pattern" data-tip="No exceptions for expected business rule failures. Result.Failure carries a typed Error with code and message. Exceptions cost 100–1000× more (see slide 5)."></span>
         }
 
         <span class="kw">var</span> shipment = <span class="kw">new</span> <span class="tp">Shipment</span>
@@ -4426,7 +4447,7 @@ modelBuilder.<span style="color:#f9e2af">Entity</span>&lt;<span style="color:#89
         }
 
         shipments.<span class="fn">Add</span>(result.Value);
-        <span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);
+        <span class="code-hl"><span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);</span>
         <span class="kw">return</span> result.Value.Id;
     }
 }</div>
@@ -7177,7 +7198,11 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
         <span class="num">L6 / 7</span>
         <span>The Cloud</span>
       </div>
-      <h2 class="layer-name">Terraform</h2>
+      <h2 class="layer-name"><svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Terraform" style="display:inline-block;width:0.82em;height:0.82em;vertical-align:-0.13em;margin-right:0.32em;flex-shrink:0"><!--
+        HashiCorp Terraform brand mark — 4 parallelograms in stair pattern,
+        two-tone purple (#5C4EE5 light / #4040B2 dark). Sized in em so it
+        scales with the layer-name font-size clamp(32px,4.5vw,52px).
+      --><path d="M129.2 87.3l49 28.7v57.4l-49-28.7V87.3z" fill="#5C4EE5"/><path d="M55.1 30.5l49 28.7v57.4l-49-28.7V30.5z" fill="#4040B2"/><path d="M104.1 144.7l49 28.7v57.4l-49-28.7v-57.4z" fill="#4040B2"/><path d="M55.1 116.7l49 28.7v-57.4l-49-28.7v57.4z" fill="#5C4EE5"/></svg>Terraform</h2>
       <p class="layer-tagline">Same modular boundary, all the way to AWS. Six patterns turn the codebase into running infrastructure: reusable modules, per-environment configs, and a one-step bootstrap that lifts the whole platform with no static keys in CI.</p>
     </header>
 

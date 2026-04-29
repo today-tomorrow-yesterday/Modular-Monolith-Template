@@ -11,14 +11,17 @@ locals {
     ],
     var.github_oidc_provider_arn == null ? [] : [
       {
-        Effect = "Allow"
-        Principal = {
-          Federated = var.github_oidc_provider_arn
-        }
-        Action = "sts:AssumeRoleWithWebIdentity"
+        Effect    = "Allow"
+        Principal = { Federated = var.github_oidc_provider_arn }
+        Action    = "sts:AssumeRoleWithWebIdentity"
         Condition = {
+          # sub wildcard allows all branches/events — tighten per environment before prod
+          # (e.g. "repo:org/repo:ref:refs/heads/main" or "repo:org/repo:environment:prod")
           StringLike = {
             "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}/${var.github_repo}:*"
+          }
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
         }
       }
@@ -50,11 +53,14 @@ resource "aws_iam_role" "task_execution" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
+        Effect    = "Allow"
+        Principal = { Service = "ecs-tasks.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
         }
-        Action = "sts:AssumeRole"
       }
     ]
   })
@@ -77,11 +83,14 @@ resource "aws_iam_role" "task" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
+        Effect    = "Allow"
+        Principal = { Service = "ecs-tasks.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
         }
-        Action = "sts:AssumeRole"
       }
     ]
   })

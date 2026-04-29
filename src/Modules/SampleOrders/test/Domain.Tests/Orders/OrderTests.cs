@@ -16,7 +16,7 @@ public sealed class OrderTests
     public void Place_returns_success_with_valid_customerId()
     {
         // Arrange & Act
-        var result = Order.Place(ValidCustomerId);
+        var result = Order.Place(ValidCustomerId, DateTime.UtcNow);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -28,7 +28,7 @@ public sealed class OrderTests
     public void Place_returns_failure_when_customerId_is_empty()
     {
         // Arrange & Act
-        var result = Order.Place(Guid.Empty);
+        var result = Order.Place(Guid.Empty, DateTime.UtcNow);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -39,7 +39,7 @@ public sealed class OrderTests
     public void Place_assigns_Id_and_raises_OrderPlacedDomainEvent()
     {
         // Arrange & Act
-        var result = Order.Place(ValidCustomerId);
+        var result = Order.Place(ValidCustomerId, DateTime.UtcNow);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -55,7 +55,7 @@ public sealed class OrderTests
     public void AddProductLine_adds_line_and_raises_event()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.ClearDomainEvents();
         var unitPrice = Money.Create(10.00m).Value;
 
@@ -74,7 +74,7 @@ public sealed class OrderTests
     public void AddProductLine_returns_failure_when_not_pending()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.UpdateStatus(OrderStatus.Confirmed);
         var unitPrice = Money.Create(10.00m).Value;
 
@@ -92,7 +92,7 @@ public sealed class OrderTests
     public void AddProductLine_returns_failure_when_quantity_invalid(int quantity)
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         var unitPrice = Money.Create(10.00m).Value;
 
         // Act
@@ -109,7 +109,7 @@ public sealed class OrderTests
     public void AddCustomLine_adds_line_and_raises_event()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.ClearDomainEvents();
         var unitPrice = Money.Create(25.00m).Value;
 
@@ -130,7 +130,7 @@ public sealed class OrderTests
     public void RemoveLine_removes_existing_line()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         var unitPrice = Money.Create(10.00m).Value;
         order.AddProductLine(1, unitPrice);
         var lineId = order.Lines.First().Id;
@@ -151,7 +151,7 @@ public sealed class OrderTests
     public void RemoveLine_returns_failure_when_line_not_found()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
 
         // Act
         var result = order.RemoveLine(Guid.CreateVersion7());
@@ -167,7 +167,7 @@ public sealed class OrderTests
     public void UpdateStatus_transitions_pending_to_confirmed()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.ClearDomainEvents();
 
         // Act
@@ -185,7 +185,7 @@ public sealed class OrderTests
     public void UpdateStatus_rejects_invalid_transition()
     {
         // Arrange — Pending cannot go directly to Delivered
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
 
         // Act
         var result = order.UpdateStatus(OrderStatus.Delivered);
@@ -199,7 +199,7 @@ public sealed class OrderTests
     public void UpdateStatus_rejects_transition_from_delivered()
     {
         // Arrange — Delivered is a terminal state
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.UpdateStatus(OrderStatus.Confirmed);
         order.UpdateStatus(OrderStatus.Shipped);
         order.UpdateStatus(OrderStatus.Delivered);
@@ -218,7 +218,7 @@ public sealed class OrderTests
     public void SetShippingAddress_on_order_creates_address()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.ClearDomainEvents();
         var address = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
 
@@ -236,7 +236,7 @@ public sealed class OrderTests
     public void SetShippingAddress_on_order_with_existing_address_updates_it()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         var firstAddress = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
         order.SetShippingAddress(firstAddress);
         order.ClearDomainEvents();
@@ -256,7 +256,7 @@ public sealed class OrderTests
     public void SetShippingAddress_raises_ShippingAddressCreatedDomainEvent()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         order.ClearDomainEvents();
         var address = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
 
@@ -273,7 +273,7 @@ public sealed class OrderTests
     public void SetShippingAddress_raises_ShippingAddressChangedDomainEvent()
     {
         // Arrange
-        var order = Order.Place(ValidCustomerId).Value;
+        var order = Order.Place(ValidCustomerId, DateTime.UtcNow).Value;
         var firstAddress = Address.Create("123 Main St", null, "Springfield", "IL", "62701");
         order.SetShippingAddress(firstAddress);
         order.ClearDomainEvents();

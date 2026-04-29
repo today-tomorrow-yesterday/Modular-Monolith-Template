@@ -19,14 +19,14 @@ public sealed class CatalogProduct : Entity
 
     public DateTime AddedAtUtc { get; private set; }
 
-    internal static CatalogProduct Create(Guid catalogId, Guid productId, Money? customPrice = null)
+    internal static CatalogProduct Create(Guid catalogId, Guid productId, DateTime addedAtUtc, Money? customPrice = null)
     {
         return new CatalogProduct
         {
             CatalogId = catalogId,
             ProductId = productId,
             CustomPrice = customPrice,
-            AddedAtUtc = DateTime.UtcNow
+            AddedAtUtc = addedAtUtc
         };
     }
 

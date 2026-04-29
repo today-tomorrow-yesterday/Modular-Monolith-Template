@@ -26,7 +26,7 @@ public sealed class Order : SoftDeletableEntity, IAggregateRoot
 
     // ─── Factory Methods ───────────────────────────────────────────
 
-    public static Result<Order> Place(Guid customerId)
+    public static Result<Order> Place(Guid customerId, DateTime orderedAtUtc)
     {
         if (customerId == Guid.Empty)
         {
@@ -37,7 +37,7 @@ public sealed class Order : SoftDeletableEntity, IAggregateRoot
         {
             CustomerId = customerId,
             Status = OrderStatus.Pending,
-            OrderedAtUtc = DateTime.UtcNow
+            OrderedAtUtc = orderedAtUtc
         };
 
         order.Raise(new OrderPlacedDomainEvent());

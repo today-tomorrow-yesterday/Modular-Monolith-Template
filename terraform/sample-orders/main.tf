@@ -33,12 +33,18 @@ module "domain" {
 
   container_environment = {
     ASPNETCORE_ENVIRONMENT            = var.environment == "prod" ? "Production" : "Development"
-    ConnectionStrings__Database       = local.db_connection_string
     Messaging__EmbConsumer__QueueName = module.event_integration.queue_name
     Messaging__EmbProducer__EventBus  = data.terraform_remote_state.core.outputs.event_bus_name
     AWS_ACCOUNT_ID                    = data.aws_caller_identity.current.account_id
     AWS_DEFAULT_REGION                = data.aws_region.current.name
   }
+
+  container_secrets = [
+    {
+      name      = "ConnectionStrings__Database"
+      valueFrom = aws_secretsmanager_secret.db_connection.arn
+    }
+  ]
 
   sqs_queue_arns = [module.event_integration.queue_arn]
   event_bus_arns = [local.event_bus_arn]

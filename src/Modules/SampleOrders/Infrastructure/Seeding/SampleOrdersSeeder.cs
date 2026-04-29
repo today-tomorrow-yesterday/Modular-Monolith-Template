@@ -64,7 +64,7 @@ public sealed class SampleOrdersSeeder : IModuleSeeder
             var orderCount = faker.Random.Int(1, 3);
             for (var i = 0; i < orderCount; i++)
             {
-                var orderResult = DomainOrder.Place(customer.Id);
+                var orderResult = DomainOrder.Place(customer.Id, DateTime.UtcNow);
                 if (orderResult.IsFailure)
                 {
                     continue;

@@ -61,14 +61,14 @@ public sealed class Catalog : SoftDeletableEntity, IAggregateRoot
         return Result.Success();
     }
 
-    public Result AddProduct(Guid productId, Money? customPrice = null)
+    public Result AddProduct(Guid productId, DateTime addedAtUtc, Money? customPrice = null)
     {
         if (_products.Any(p => p.ProductId == productId))
         {
             return Result.Failure(CatalogErrors.ProductAlreadyInCatalog);
         }
 
-        var catalogProduct = CatalogProduct.Create(Id, productId, customPrice);
+        var catalogProduct = CatalogProduct.Create(Id, productId, addedAtUtc, customPrice);
         _products.Add(catalogProduct);
 
         Raise(new CatalogProductAddedDomainEvent(productId));
