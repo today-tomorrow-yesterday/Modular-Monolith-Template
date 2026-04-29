@@ -7668,7 +7668,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
             <div class="info-card-title" style="color:var(--app-l)">dev.tfvars</div>
             <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "dev"
 instance_class        = "db.t3.medium"
-replica_count         = 0
+reader_count          = 0
 backup_retention_days = 1
 log_retention_days    = 7
 desired_count         = 1
@@ -7679,9 +7679,9 @@ ecs_memory            = 1024</div>
             <div class="info-card-title" style="color:var(--pres-l)">qua.tfvars</div>
             <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "qua"
 instance_class        = "db.t3.medium"
-replica_count         = 0
+reader_count          = 0
 backup_retention_days = 7
-log_retention_days    = 14
+log_retention_days    = 30
 desired_count         = 2
 ecs_cpu               = 512
 ecs_memory            = 1024</div>
@@ -7690,10 +7690,10 @@ ecs_memory            = 1024</div>
             <div class="info-card-title" style="color:var(--test-l)">prod.tfvars</div>
             <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "prod"
 instance_class        = "db.r7g.large"
-replica_count         = 1   <span style="color:var(--cat-comment)"># + autoscale</span>
+reader_count          = 1   <span style="color:var(--cat-comment)"># + autoscale</span>
 backup_retention_days = 30
-log_retention_days    = 30
-desired_count         = 3
+log_retention_days    = 90
+desired_count         = 2
 ecs_cpu               = 1024
 ecs_memory            = 2048</div>
           </div>
@@ -7815,9 +7815,9 @@ ecs_memory            = 2048</div>
 <span class="kw">locals</span> {
   <span class="fn">migration_files</span> = <span class="fn">fileset</span>(<span class="str">"${path.module}/../../../src/Modules"</span>,
                               <span class="str">"**/Migrations/*.cs"</span>)
-  <span class="fn">migration_hash</span>  = <span class="fn">sha256</span>(<span class="fn">join</span>(<span class="str">""</span>, [
+  <span class="fn">migration_hash</span>  = <span class="fn">sha1</span>(<span class="fn">join</span>(<span class="str">""</span>, [
     <span class="kw">for</span> f <span class="kw">in</span> local.migration_files :
-      <span class="fn">filesha256</span>(<span class="str">"${path.module}/../../../src/Modules/${f}"</span>)
+      <span class="fn">filesha1</span>(<span class="str">"${path.module}/../../../src/Modules/${f}"</span>)
   ]))
 }
 
@@ -8002,9 +8002,12 @@ ecs_memory            = 2048</div>
             </div>
             <div class="code-body" style="font-size:11.5px"><span class="fn">build-images</span>:
   needs: build-test
-  if: github.event_name == <span class="str">'push'</span> &amp;&amp;
-      github.ref == <span class="str">'refs/heads/main'</span>
+  if: github.event_name == <span class="str">'push'</span>
   runs-on: ubuntu-latest
+
+  <span class="kw">permissions</span>:
+    id-token: write
+    contents: read
 
   <span class="kw">strategy</span>:
     matrix:
@@ -8013,15 +8016,21 @@ ecs_memory            = 2048</div>
   <span class="kw">steps</span>:
     - uses: actions/checkout@v4
 
-    - <span class="fn">name</span>: Configure AWS credentials
+    - <span class="fn">name</span>: Configure AWS credentials (OIDC)
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: <span class="str">${{ secrets.AWS_ACCESS_KEY_ID }}</span>
-        aws-secret-access-key: <span class="str">${{ secrets.AWS_SECRET_ACCESS_KEY }}</span>
-        aws-region: <span class="str">${{ secrets.AWS_REGION }}</span>
+        role-to-assume: <span class="str">${{ vars.AWS_DEPLOY_ROLE_ARN }}</span>
+        aws-region: <span class="str">${{ vars.AWS_REGION }}</span>
 
-    - <span class="fn">name</span>: Login to ECR
+    - <span class="fn">name</span>: Login to Amazon ECR
+      id: login-ecr
       uses: aws-actions/amazon-ecr-login@v2
+
+    - <span class="fn">name</span>: Set image name
+      id: image-name
+      run: |
+        MODULE_LOWER=$(echo <span class="str">"${{ matrix.module }}"</span> | tr <span class="str">'[:upper:]'</span> <span class="str">'[:lower:]'</span>)
+        echo <span class="str">"name=modular-api-${MODULE_LOWER}"</span> &gt;&gt; $GITHUB_OUTPUT
 
     - <span class="fn">name</span>: Build &amp; push <span class="str">${{ matrix.module }}</span>
       uses: docker/build-push-action@v5
@@ -8029,8 +8038,8 @@ ecs_memory            = 2048</div>
         file: src/Api/Host.<span class="str">${{ matrix.module }}</span>/Dockerfile
         push: true
         tags: |
-          <span class="str">${{ ECR }}/modular-api-${MODULE}:${{ github.sha }}</span>
-          <span class="str">${{ ECR }}/modular-api-${MODULE}:latest</span>
+          <span class="str">${{ steps.login-ecr.outputs.registry }}/${{ steps.image-name.outputs.name }}:${{ github.sha }}</span>
+          <span class="str">${{ steps.login-ecr.outputs.registry }}/${{ steps.image-name.outputs.name }}:latest</span>
         cache-from: type=gha
         cache-to: type=gha,mode=max</div>
           </div>
@@ -8204,7 +8213,7 @@ ecs_memory            = 2048</div>
               <span class="code-filename">deploy.yml · OIDC + environment</span>
             </div>
             <div class="code-body" style="font-size:11.5px"><span class="fn">deploy-database</span>:
-  name: Deploy database [<span class="str">${{ env }}</span>]
+  name: Deploy database [<span class="str">${{ needs.setup.outputs.environment }}</span>]
   needs: [setup, deploy-core]
   runs-on: ubuntu-latest
 
