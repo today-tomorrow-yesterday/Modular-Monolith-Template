@@ -16,8 +16,8 @@ namespace ModularTemplate.IntegrationTests;
 // between tests via Respawn.
 //
 // Database resolution order:
-//   1. TEST_DB_CONNECTION env var (CI or local docker-compose override)
-//   2. Testcontainers — spins up postgres:16-alpine automatically
+//   1. TEST_DB_CONNECTION env var — set this to point at a local Postgres instance
+//   2. Testcontainers — spins up postgres:16-alpine automatically (default)
 //
 // Module fixtures override virtual methods to:
 // - Register fake services (ConfigureTestServices)
@@ -79,11 +79,13 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
     public async Task InitializeAsync()
     {
         // Connection string resolution order:
-        //   1. TEST_DB_CONNECTION env var (CI or explicit override)
-        //   2. appsettings.Development.json in test bin directory (local dev — no Docker needed)
-        //   3. Testcontainers — spins up postgres:16-alpine (CI fallback when Docker is available)
-        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null
-            && ReadAppsettingsConnectionString() is null)
+        //   1. TEST_DB_CONNECTION env var (explicit override — local dev with existing Postgres)
+        //   2. Testcontainers — spins up postgres:16-alpine automatically (default for CI and local)
+        //
+        // Note: appsettings.Development.json from Host projects is intentionally NOT used here.
+        // Those files target a developer's local Postgres and are not reliable in CI where no
+        // Postgres service is running. Set TEST_DB_CONNECTION to opt out of Testcontainers.
+        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null)
         {
             _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
                 .Build();
@@ -156,17 +158,6 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
     // Implementations must be idempotent — use AnyAsync checks with fixed GUIDs.
     protected virtual Task SeedReferenceDataAsync(IServiceScope scope)
         => Task.CompletedTask;
-
-    private static string? ReadAppsettingsConnectionString()
-    {
-        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddJsonFile($"appsettings.{env}.json", optional: true)
-            .Build();
-        return config.GetConnectionString("Database");
-    }
 
     private async Task InitializeRespawnerAsync()
     {
