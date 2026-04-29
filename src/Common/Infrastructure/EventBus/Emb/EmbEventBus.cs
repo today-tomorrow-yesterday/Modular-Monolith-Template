@@ -1,12 +1,12 @@
-using CMH.Common.EMBClient.Contracts;
+﻿using ModularTemplate.Infrastructure.EventBus.EventBridge.Contracts;
 using Microsoft.Extensions.Options;
 using ModularTemplate.Application.EventBus;
 
 namespace ModularTemplate.Infrastructure.EventBus.Emb;
 
 /// <summary>
-/// EMB 2.0 implementation of IEventBus that wraps IEMBProducer
-/// from CMH.Common.EMBClient.
+/// EventBridge consumer library implementation of IEventBus that wraps IEventBridgeProducer
+/// from ModularTemplate.Infrastructure.EventBus.EventBridge.
 /// </summary>
 /// <remarks>
 /// Uses <see cref="EventDetailTypeAttribute"/> to resolve a friendly detail-type
@@ -14,7 +14,7 @@ namespace ModularTemplate.Infrastructure.EventBus.Emb;
 /// for undecorated events.
 /// </remarks>
 internal sealed class EmbEventBus(
-    IEMBProducer producer,
+    IEventBridgeProducer producer,
     IOptions<EmbProducerOptions> settings) : IEventBus
 {
     private readonly EmbProducerOptions _settings = settings.Value;
@@ -24,10 +24,10 @@ internal sealed class EmbEventBus(
     {
         var detailType = IntegrationEvent.GetDetailType(typeof(T));
 
-        var embMessage = new EMBMessage<T>
+        var embMessage = new EventMessage<T>
         {
             Data = integrationEvent,
-            Metadata = new EMBMessageMetadata
+            Metadata = new EventMessageMetadata
             {
                 MessageId = Guid.NewGuid().ToString(),
                 EventType = detailType,

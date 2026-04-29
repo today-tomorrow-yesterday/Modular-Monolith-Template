@@ -35,12 +35,6 @@ variable "hosted_zone_name" {
   type        = string
 }
 
-variable "event_bus_name" {
-  description = "Name of the EventBridge event bus"
-  type        = string
-  default     = "default"
-}
-
 variable "event_subscriptions" {
   description = "EventBridge detail-type values this service subscribes to"
   type        = list(string)

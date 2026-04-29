@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Modules.SampleSales.Application;
@@ -7,6 +7,7 @@ using Modules.SampleSales.Domain.Catalogs;
 using Modules.SampleSales.Domain.OrdersCache;
 using Modules.SampleSales.Domain.Products;
 using Modules.SampleSales.Infrastructure.EventBus;
+using ModularTemplate.Infrastructure.EventBus.Emb;
 using Modules.SampleSales.Infrastructure.Persistence;
 using Modules.SampleSales.Infrastructure.Persistence.Repositories;
 using ModularTemplate.Application.Persistence;
@@ -64,8 +65,13 @@ public static class SampleSalesModule
         services.AddIntegrationEventHandlers(Presentation.AssemblyReference.Assembly);
         services.AddDomainEventHandlers(Application.AssemblyReference.Assembly);
 
-        // SQS polling (disabled in development)
-        services.AddSqsPolling<ProcessSqsJob>(environment);
+        // Option A — EventBridge consumer (EventBridge → SQS via IEventReceiverFactory)
+        // Use when this module's queue is connected to an EventBridge event bus.
+        services.AddEmbConsumerWorker<SampleSalesEmbConsumerWorker>(configuration, environment);
+
+        // Option B — Direct SQS polling (Quartz-based)
+        // Use when this module's queue receives messages directly without EventBridge routing.
+        // services.AddSqsPolling<ProcessSqsJob>(environment);
 
         // Outbox pattern
         services.AddOptions<OutboxOptions>()

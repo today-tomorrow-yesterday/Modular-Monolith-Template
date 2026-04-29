@@ -1,10 +1,11 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Modules.SampleShipments.Domain;
 using Modules.SampleShipments.Domain.OrderCache;
 using Modules.SampleShipments.Domain.Shipments;
 using Modules.SampleShipments.Infrastructure.EventBus;
+using ModularTemplate.Infrastructure.EventBus.Emb;
 using Modules.SampleShipments.Infrastructure.Inbox;
 using Modules.SampleShipments.Infrastructure.Outbox;
 using Modules.SampleShipments.Infrastructure.Persistence;
@@ -59,7 +60,11 @@ public static class SampleShipmentsModule
         services.AddIntegrationEventHandlers(Presentation.AssemblyReference.Assembly);
         services.AddDomainEventHandlers(Application.AssemblyReference.Assembly);
 
-        services.AddSqsPolling<ProcessSqsJob>(environment);
+        // Option A — EventBridge consumer (EventBridge → SQS via IEventReceiverFactory)
+        services.AddEmbConsumerWorker<SampleShipmentsEmbConsumerWorker>(configuration, environment);
+
+        // Option B — Direct SQS polling (Quartz-based)
+        // services.AddSqsPolling<ProcessSqsJob>(environment);
 
         services.AddOptions<OutboxOptions>()
             .Bind(configuration.GetSection("Messaging:Outbox"))

@@ -3,17 +3,13 @@
 namespace ModularTemplate.Infrastructure.EventBus.Aws;
 
 /// <summary>
-/// Represents the envelope structure of an EventBridge event delivered via SQS.
+/// Represents the envelope structure of an EventBridge event delivered directly to SQS
+/// (without going through the EventBridge consumer factory).
 /// </summary>
 /// <remarks>
-/// <para>
-/// When EventBridge delivers events to SQS, they are wrapped in an envelope that contains
-/// metadata about the event such as the source, detail-type, timestamp, and the actual
-/// event payload in the Detail field.
-/// </para>
-/// <para>
-/// The detail-type field uses a hyphen which requires special JSON property mapping.
-/// </para>
+/// Use this when consuming from a raw SQS queue via <see cref="SqsPollingJobBase"/>.
+/// For EventBridge-connected queues routed through EventBridge consumer library, use
+/// <see cref="ModularTemplate.Infrastructure.EventBus.EventBridge.Consumer.IEventReceiverFactory"/> instead.
 /// </remarks>
 internal sealed record EventBridgeEnvelope(
     string Source,

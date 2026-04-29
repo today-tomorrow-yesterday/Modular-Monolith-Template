@@ -1,3 +1,12 @@
+# ─── EventBridge Event Bus ────────────────────────────────────────────────────
+
+resource "aws_cloudwatch_event_bus" "this" {
+  name = "${var.project_name}-${var.environment}"
+  tags = local.tags
+}
+
+# ─── ECS Cluster ──────────────────────────────────────────────────────────────
+
 module "ecs_cluster" {
   source = "../terraform-modules/ecs-cluster"
 

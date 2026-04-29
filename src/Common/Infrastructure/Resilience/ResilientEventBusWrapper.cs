@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.CircuitBreaker;
@@ -25,7 +25,7 @@ namespace ModularTemplate.Infrastructure.Resilience;
 ///   <item>Per-attempt timeout — bounds each individual publish attempt</item>
 /// </list>
 /// <para>
-/// Call chain: IEventBus (this wrapper) → EmbEventBus → IEMBProducer → AWS EventBridge
+/// Call chain: IEventBus (this wrapper) → EmbEventBus → IEventBridgeProducer → AWS EventBridge
 /// </para>
 /// <para>
 /// Configuration is provided via <see cref="ResilienceOptions"/> in appsettings (section: "Resilience").

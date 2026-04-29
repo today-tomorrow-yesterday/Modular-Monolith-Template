@@ -1,31 +1,30 @@
-// Placeholder types for CMH.Common.EMBClient.Producer.
-// Delete this file and add the real NuGet package when available.
+﻿// Placeholder types for ModularTemplate.Infrastructure.EventBus.EventBridge.Producer.
+// Delete this file and add the real producer source code when available.
 
-using CMH.Common.EMBClient.Contracts;
+using ModularTemplate.Infrastructure.EventBus.EventBridge.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace CMH.Common.EMBClient.Producer;
+namespace ModularTemplate.Infrastructure.EventBus.EventBridge.Producer;
 
-public class EMBProducerConfigurationOptions { }
+public class EventBridgeProducerConfigurationOptions { }
 
-public static class EMBProducerExtensions
+public static class EventBridgeProducerExtensions
 {
     public static IServiceCollection AddEmbProducer(
         this IServiceCollection services, string costCenter, string eventBus)
     {
-        // Registers a no-op producer. Replace with real package for production.
-        services.AddSingleton<IEMBProducer, StubEMBProducer>();
+        services.AddSingleton<IEventBridgeProducer, StubEventBridgeProducer>();
         return services;
     }
 }
 
-internal sealed class StubEMBProducer(ILogger<StubEMBProducer> logger) : IEMBProducer
+internal sealed class StubEventBridgeProducer(ILogger<StubEventBridgeProducer> logger) : IEventBridgeProducer
 {
-    public Task SendEventAsync<T>(string source, string detailType, EMBMessage<T> message)
+    public Task SendEventAsync<T>(string source, string detailType, EventMessage<T> message)
     {
         logger.LogWarning(
-            "StubEMBProducer: Would publish {DetailType} to {Source}. Install CMH.Common.EMBClient for real publishing.",
+            "StubEventBridgeProducer: Would publish {DetailType} from {Source}. Replace stub with real producer source.",
             detailType, source);
         return Task.CompletedTask;
     }

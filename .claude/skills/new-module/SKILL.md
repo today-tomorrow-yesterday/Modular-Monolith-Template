@@ -238,7 +238,7 @@ public static class {Module}Module
         services.AddIntegrationEventHandlers(Presentation.AssemblyReference.Assembly);
         services.AddDomainEventHandlers(Application.AssemblyReference.Assembly);
 
-        services.AddSqsPolling<ProcessSqsJob>(environment);
+        services.AddEmbConsumerWorker<{Module}EmbConsumerWorker>(configuration, environment);
 
         services.AddOptions<OutboxOptions>()
             .Bind(configuration.GetSection("Messaging:Outbox"))
@@ -329,30 +329,48 @@ internal sealed class ProcessInboxJob(
 }
 ```
 
-**File:** `src/Modules/{Module}/Infrastructure/EventBus/ProcessSqsJob.cs`
+**File:** `src/Modules/{Module}/Infrastructure/EventBus/{Module}EmbConsumerWorker.cs`
 ```csharp
-using Amazon.SQS;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using ModularTemplate.Application.EventBus;
-using ModularTemplate.Application.FeatureManagement;
-using ModularTemplate.Infrastructure.EventBus.Aws;
-using Quartz;
+using ModularTemplate.Infrastructure.EventBus.Emb;
+using ModularTemplate.Infrastructure.EventBus.EventBridge.Consumer;
 
 namespace Modules.{Module}.Infrastructure.EventBus;
 
-[DisallowConcurrentExecution]
-internal sealed class ProcessSqsJob(
-    IAmazonSQS sqsClient,
-    IEventDispatcher eventDispatcher,
-    IOptions<SqsConsumerOptions> options,
-    IFeatureFlagService featureFlagService,
-    ILogger<ProcessSqsJob> logger)
-    : SqsPollingJobBase(sqsClient, eventDispatcher, options, featureFlagService, logger)
+internal sealed class {Module}EmbConsumerWorker(
+    IEventReceiverFactory receiverFactory,
+    IServiceScopeFactory scopeFactory,
+    IOptions<EmbConsumerOptions> options,
+    ILogger<{Module}EmbConsumerWorker> logger)
+    : EmbConsumerWorkerBase(receiverFactory, scopeFactory, options, logger)
 {
-    protected override string ModuleName => "{Module}";
+    protected override void RegisterHandlers(IEventReceiver receiver)
+    {
+        // Register one handler per integration event this module subscribes to.
+        // The string must match [EventDetailType] on the integration event record
+        // AND the event_subscriptions list in terraform/sample-{module-kebab}/variables.tf.
+        // Example:
+        // receiver.RegisterEventHandler<JsonElement>("mt.sampleOrders.orderPlaced", Dispatch);
+    }
 }
 ```
+
+> **Option B — Direct SQS polling (non-EventBridge queues):** If this module consumes a queue that is NOT connected to EventBridge (e.g. a third-party or legacy queue), use `ProcessSqsJob` instead:
+> ```csharp
+> [DisallowConcurrentExecution]
+> internal sealed class ProcessSqsJob(
+>     IAmazonSQS sqsClient, IEventDispatcher eventDispatcher,
+>     IOptions<SqsConsumerOptions> options, IFeatureFlagService featureFlagService,
+>     ILogger<ProcessSqsJob> logger)
+>     : SqsPollingJobBase(sqsClient, eventDispatcher, options, featureFlagService, logger)
+> {
+>     protected override string ModuleName => "{Module}";
+> }
+> ```
+> And swap `AddEmbConsumerWorker` for `AddSqsPolling<ProcessSqsJob>` in the module registration.
 
 ### Test Projects (Unit)
 
@@ -703,7 +721,9 @@ Service = "sample-{module-kebab}"   # was "sample-orders"
 
 **`terraform/sample-{module-kebab}/config/{dev,qua,prod}.tfvars`** — for each environment file:
 - `container_image` — change `modular-api-sampleorders` → `modular-api-{module-lowercase}`
-- `event_subscriptions` — set to the EventBridge `detail-type` values this module subscribes to (the integration events its handlers consume). Example: `["OrderPlaced"]` for a Shipments module that reacts to orders. Look at the module's `Presentation/IntegrationEvents/` folder for the actual subscriptions.
+- `event_subscriptions` — set to the EventBridge `detail-type` values this module subscribes to. **These strings must exactly match the ones registered in `{Module}EmbConsumerWorker.RegisterHandlers()`.** Example: `["mt.sampleOrders.orderPlaced"]`
+
+> The EventBridge bus itself is created by `terraform/core/` — it is shared across all modules and requires no action here.
 
 **Files unchanged:** `data.tf`, `variables.tf`, `outputs.tf`, `providers.tf` — these reference variables only, no module-specific values. Copy as-is.
 
@@ -832,9 +852,10 @@ After the module is scaffolded, use these skills to add features:
 - [ ] `{Module}DbContext` extends `ModuleDbContext<T>` and implements `IUnitOfWork<I{Module}Module>`
 - [ ] `Schemas` class with module schema constant
 - [ ] `{Module}Module` static class with `Add{Module}Module` extension method
-- [ ] `ProcessOutboxJob`, `ProcessInboxJob`, `ProcessSqsJob` created — `[DisallowConcurrentExecution]` inherited from base classes
+- [ ] `ProcessOutboxJob`, `ProcessInboxJob` created — `[DisallowConcurrentExecution]` inherited from base classes
+- [ ] `{Module}EmbConsumerWorker` created extending `EmbConsumerWorkerBase`, handlers registered in `RegisterHandlers()` with detail-type strings matching `event_subscriptions` in tfvars
 - [ ] Both `ProcessOutboxJob` and `ProcessInboxJob` implement `Schema` — required by both abstract base classes
-- [ ] `AddSqsPolling`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
+- [ ] `AddEmbConsumerWorker`, `ConfigureProcessOutboxJob`, `ConfigureProcessInboxJob` in module registration
 - [ ] `{Module}ModuleEndpoints` class implementing `IModuleEndpoints`
 - [ ] All projects (including host) added to solution via `dotnet sln add`
 - [ ] **`.sln` solution-folder grouping verified** — projects appear directly under the `{Module}` folder (and tests under `test/`) with no intermediate `Application`/`Domain`/`Infrastructure`/etc. solution folders, matching SampleOrders/SampleSales
@@ -846,6 +867,6 @@ After the module is scaffolded, use these skills to add features:
 - [ ] **`.github/workflows/build.yml` `matrix.module`** — new module name added (PascalCase, must match host directory)
 - [ ] **`.github/workflows/deploy.yml`** — `deploy-{module-kebab}` job added (mirrors `deploy-sample-orders`, `needs: [setup, run-migrations]`, OIDC auth)
 - [ ] **`.github/workflows/deploy-module.yml`** — module added in three places: manual options list, "All" expansion (manual path), "All" expansion (workflow_run path)
-- [ ] **`terraform/sample-{module-kebab}/`** — directory copied from `sample-orders`, `service_name` / `dns_subdomain` / tags replaced, `event_subscriptions` set to actual integration events this module's handlers consume, `container_image` updated in all three tfvars
+- [ ] **`terraform/sample-{module-kebab}/`** — directory copied from `sample-orders`, `service_name` / `dns_subdomain` / tags replaced, `event_subscriptions` set to the same detail-type strings registered in `{Module}EmbConsumerWorker.RegisterHandlers()`, `container_image` updated in all three tfvars (EventBridge bus is created by `core/` — no action needed here)
 - [ ] **`terraform/core/variables.tf` + `terraform/core/config/dev.tfvars`** — `ecr_repository_names` includes `modular-api-{module-lowercase}` (default in variables.tf and explicit override in dev.tfvars only — qua/prod reuse dev-created repos)
 - [ ] **`terraform/core-migration/migration-run/main.tf`** — third `dotnet ef database update` block added for the new `{Module}DbContext`

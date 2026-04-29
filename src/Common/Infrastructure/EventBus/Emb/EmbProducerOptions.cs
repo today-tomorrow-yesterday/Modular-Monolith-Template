@@ -1,9 +1,9 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace ModularTemplate.Infrastructure.EventBus.Emb;
 
 /// <summary>
-/// Configuration options for the Enterprise Message Bus (EMB 2.0) publisher.
+/// Configuration options for the Enterprise Message Bus (EventBridge consumer library) publisher.
 /// </summary>
 /// <remarks>
 /// Bound to Messaging:EmbProducer. Only used in non-development environments

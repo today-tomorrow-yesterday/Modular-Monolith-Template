@@ -1,0 +1,3733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code knows .NET. It doesn't know your architecture. — uDig</title>
+<script>if(window.self!==window.top){
+  document.documentElement.classList.add('embedded');
+  document.addEventListener('click',function(e){
+    var link=e.target.closest('[data-embed-route]');
+    if(!link)return;
+    e.preventDefault();
+    window.parent.postMessage({type:'route',route:link.dataset.embedRoute},'*');
+  });
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@300,400,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,16,300&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#070b17;
+  --surface:#0d1526;
+  --surface2:#131e33;
+  --surface3:#192640;
+  --rule:#1c2a45;
+  --rule2:#243554;
+  --text:#e4eaf5;
+  --muted:#4e6080;
+  --muted2:#7a93b8;
+
+  --ai:#0891b2;
+  --ai-l:#67e8f9;
+  --ai-glow:rgba(103,232,249,.4);
+  --domain:#7c3aed;
+  --domain-l:#a78bfa;
+  --green:#059669;
+  --green-l:#6ee7b7;
+  --green-glow:rgba(110,231,183,.4);
+  --red-l:#fca5a5;
+  --amber-l:#fcd34d;
+
+  /* Anthropic brand */
+  --claude-brand:#CC785C;
+
+  --cat-bg:#1e1e2e;
+  --cat-text:#cdd6f4;
+  --cat-kw:#cba6f7;
+  --cat-type:#89b4fa;
+  --cat-str:#a6e3a1;
+  --cat-comment:#6c7086;
+  --cat-fn:#f9e2af;
+  --cat-num:#fab387;
+
+  --layer-accent:var(--ai-l);
+  --layer-glow:var(--ai-glow);
+}
+
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'General Sans',ui-sans-serif,system-ui,sans-serif;
+  font-weight:400;
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+
+em{
+  font-family:inherit;
+  font-style:normal;
+  font-weight:500;
+  color:var(--layer-accent);
+  letter-spacing:0;
+}
+/* Display emphasis — Newsreader italic, marketing-tier headlines only */
+.hero h1 em,
+.chapter-name em,
+.slide h3 em,
+.cta h2 em{
+  font-family:'Newsreader',ui-serif,Georgia,serif;
+  font-weight:300;
+  font-style:italic;
+  letter-spacing:.005em;
+}
+.pullquote em{
+  font-family:'Newsreader',ui-serif,Georgia,serif;
+  font-style:italic;
+  font-weight:300;
+}
+strong,b{font-weight:500;color:var(--text)}
+code,kbd{font-family:'Geist Mono',ui-monospace,monospace;font-weight:400}
+
+/* Claude brand */
+.claude-mark{color:var(--claude-brand);font-weight:500}
+.claude-symbol{
+  display:inline-block;
+  height:.85em;
+  width:auto;
+  vertical-align:-.18em;
+  margin:0 .12em 0 .04em;
+}
+h1 .claude-symbol,h2 .claude-symbol,h3 .claude-symbol{
+  height:.78em;
+  vertical-align:-.08em;
+  margin:0 .18em 0 .04em;
+}
+
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px 200px;
+}
+
+/* ── Top nav ── */
+nav.topnav{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  background:rgba(7,11,23,.78);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--rule);
+  padding:0 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:54px;
+}
+.nav-back,.nav-fwd{
+  display:flex;align-items:center;gap:8px;
+  text-decoration:none;
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  color:var(--muted2);
+  letter-spacing:.12em;text-transform:uppercase;
+  transition:color .2s;white-space:nowrap;
+}
+.nav-back:hover,.nav-fwd:hover{color:var(--text)}
+.nav-back svg,.nav-fwd svg{transition:transform .2s}
+.nav-back:hover svg{transform:translateX(-3px)}
+.nav-fwd:hover svg{transform:translateX(3px)}
+.nav-title{
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);
+}
+
+/* ── Snap container ── */
+#snap-container{
+  height:100vh;
+  overflow-y:scroll;
+  overflow-x:hidden;
+  scroll-snap-type:y mandatory;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+}
+#snap-container::-webkit-scrollbar{display:none}
+.snap-section{
+  height:100vh;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ── Hero ── */
+.hero{
+  align-items:center;
+  justify-content:center;
+  padding:64px 48px 32px;
+  text-align:center;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  opacity:.5;
+}
+.hero-bg svg{width:100%;height:100%;opacity:.07}
+.hero-inner{
+  position:relative;z-index:1;
+  max-width:880px;
+  margin:0 auto;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted2);
+  padding:6px 14px;
+  border:1px solid var(--rule2);
+  border-radius:100px;
+  margin-bottom:28px;
+  animation:fadeUp .7s ease both;
+}
+.hero-eyebrow .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--ai-l);
+  animation:pulse 2.4s ease infinite;
+  box-shadow:0 0 8px var(--ai-l);
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+.hero h1{
+  font-family:'General Sans',sans-serif;
+  font-size:clamp(36px,6.5vw,72px);
+  font-weight:400;
+  letter-spacing:-.04em;
+  line-height:1.04;
+  margin-bottom:20px;
+  animation:fadeUp .7s .08s ease both;
+}
+.hero h1 em{color:var(--ai-l)}
+.hero-sub{
+  font-size:17px;
+  color:var(--muted2);
+  max-width:580px;
+  margin:0 auto 32px;
+  line-height:1.7;
+  animation:fadeUp .7s .16s ease both;
+}
+.hero-pills{
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:8px;
+  margin-bottom:32px;
+  animation:fadeUp .7s .24s ease both;
+}
+.pill{
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.08em;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--rule);
+  color:var(--muted2);
+  padding:5px 12px;
+  border-radius:100px;
+}
+.pill strong{color:var(--text);font-weight:500}
+.hero-byline{
+  font-family:'Geist Mono',monospace;
+  font-size:10px;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);
+  margin-top:24px;
+  animation:fadeUp .7s .32s ease both;
+}
+.hero-hint{
+  margin-top:48px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);
+  animation:fadeUp .7s .4s ease both;
+}
+.hero-hint svg{animation:bob 1.8s ease infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ── Section base (chapters) ── */
+.chapter{
+  --layer-accent:var(--ai-l);
+  --layer-color:var(--ai);
+  --layer-glow:var(--ai-glow);
+}
+.chapter[data-color="red"]{--layer-accent:var(--red-l);--layer-glow:rgba(252,165,165,.35)}
+.chapter[data-color="green"]{--layer-accent:var(--green-l);--layer-glow:var(--green-glow)}
+.chapter[data-color="domain"]{--layer-accent:var(--domain-l);--layer-glow:rgba(167,139,250,.4)}
+
+.chapter-amb{
+  position:absolute;
+  width:600px;height:600px;
+  border-radius:50%;
+  filter:blur(140px);
+  pointer-events:none;
+  background:var(--layer-glow);
+  opacity:.4;
+  z-index:0;
+}
+.chapter-amb.tl{left:-200px;top:-100px}
+.chapter-amb.br{right:-200px;bottom:-100px}
+
+.chapter-header{
+  padding:72px 64px 14px;
+  position:relative;z-index:1;
+  flex-shrink:0;
+}
+.chapter-eyebrow{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--layer-accent);
+  margin-bottom:8px;
+}
+.chapter-eyebrow .num{
+  font-size:10px;
+  color:var(--muted);
+  border:1px solid var(--rule2);
+  padding:2px 8px;
+  border-radius:100px;
+}
+.chapter-name{
+  font-family:'General Sans',sans-serif;
+  font-size:clamp(30px,4vw,46px);
+  font-weight:400;
+  letter-spacing:-.03em;
+  line-height:1.05;
+  color:var(--text);
+}
+.chapter-name em{color:var(--layer-accent)}
+.chapter-tagline{
+  font-size:14px;
+  color:var(--muted2);
+  margin-top:8px;
+  max-width:680px;
+}
+
+/* ── Slide track ── */
+.slide-track{
+  flex:1;
+  display:flex;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+  position:relative;z-index:1;
+}
+.slide-track::-webkit-scrollbar{display:none}
+.slide{
+  flex:0 0 100%;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  padding:14px 64px 96px;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:var(--rule2) transparent;
+}
+.slide::-webkit-scrollbar{width:6px}
+.slide::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:3px}
+
+.slide > *{
+  width:100%;
+  max-width:1320px;
+  margin-left:auto;margin-right:auto;
+}
+
+.slide-eyebrow{
+  display:flex;align-items:center;gap:12px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+.slide-eyebrow .pill{
+  background:rgba(103,232,249,.12);
+  border:1px solid rgba(103,232,249,.25);
+  color:var(--layer-accent);
+  padding:3px 10px;
+  border-radius:100px;
+  font-size:10px;
+}
+.slide h3{
+  font-family:'General Sans',sans-serif;
+  font-size:clamp(26px,3.2vw,38px);
+  font-weight:400;
+  letter-spacing:-.02em;
+  line-height:1.08;
+  margin-bottom:10px;
+}
+.slide h3 em{color:var(--layer-accent)}
+.slide-sub{
+  font-size:15px;
+  color:var(--muted2);
+  max-width:720px;
+  line-height:1.65;
+  margin-bottom:20px;
+}
+.slide-body{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ── Slide nav ── */
+.slide-nav{
+  position:absolute;
+  bottom:18px;left:0;right:0;
+  display:flex;align-items:center;justify-content:center;
+  gap:16px;z-index:5;pointer-events:none;
+  padding:0 32px;
+}
+.slide-nav > *{pointer-events:all}
+.slide-arrow{
+  width:42px;height:42px;
+  border-radius:50%;
+  border:1px solid var(--rule2);
+  background:rgba(13,21,38,.85);
+  backdrop-filter:blur(8px);
+  color:var(--muted2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:color .2s, border-color .2s, transform .2s, background .2s;
+}
+.slide-arrow:hover:not(:disabled){
+  color:var(--layer-accent);
+  border-color:var(--layer-accent);
+  transform:translateY(-2px);
+}
+.slide-arrow:disabled{opacity:.25;cursor:not-allowed}
+.slide-arrow:active:not(:disabled){transform:scale(.92)}
+.slide-dots{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(13,21,38,.85);
+  backdrop-filter:blur(8px);
+  border:1px solid var(--rule2);
+  padding:8px 14px;
+  border-radius:100px;
+}
+.slide-dot{
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--rule2);
+  border:none;
+  cursor:pointer;
+  transition:background .25s, width .25s, transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+.slide-dot:hover{background:var(--muted2);transform:scale(1.3)}
+.slide-dot:active{transform:scale(.85)}
+.slide-dot.active{
+  background:var(--layer-accent);
+  width:18px;
+  border-radius:100px;
+}
+.slide-counter{
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  letter-spacing:.1em;
+  color:var(--muted);
+  min-width:36px;
+  text-align:center;
+}
+
+/* ── Intro slide (chapter overview) ── */
+/* Top-aligned so OVERVIEW pill + headline always sit in the same spot,
+   regardless of how much content the intro-grid contains below. */
+.intro-slide{
+  display:flex;flex-direction:column;justify-content:flex-start;
+  text-align:left;
+  padding-top:28px;
+}
+.intro-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:18px;
+  margin-top:36px;
+  max-width:1120px;
+}
+.pillar{
+  padding:22px 22px 20px;
+  border-radius:14px;
+  border:1px solid var(--rule);
+  background:var(--surface);
+  position:relative;overflow:hidden;
+  transition:border-color .25s, transform .25s, box-shadow .25s;
+}
+.pillar::before{
+  content:'';
+  position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--layer-accent);
+  opacity:.7;
+}
+.pillar:hover{
+  transform:translateY(-3px);
+  border-color:var(--layer-accent);
+  box-shadow:0 10px 28px rgba(0,0,0,.35), 0 0 28px var(--layer-glow);
+}
+.pillar-num{
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  letter-spacing:.18em;
+  color:var(--layer-accent);
+  margin-bottom:10px;
+}
+.pillar-name{
+  font-family:'General Sans',sans-serif;
+  font-size:18px;font-weight:500;
+  margin-bottom:8px;
+  line-height:1.25;
+}
+.pillar-desc{
+  font-size:13.5px;color:var(--muted2);
+  line-height:1.6;
+}
+.coming{
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:32px;
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);
+}
+/* Pin .coming to the bottom of every intro slide so it always sits
+   just above the slide-nav, regardless of intro-grid height. */
+.intro-slide .coming{
+  margin-top:auto;
+  padding-top:28px;
+  align-self:flex-start;
+}
+.coming-arrow{
+  display:inline-block;
+  animation:slide-r 1.6s ease infinite;
+}
+@keyframes slide-r{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+
+/* ── Code panel (Catppuccin) ── */
+.code-panel{
+  background:var(--cat-bg);
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.06);
+  overflow:hidden;
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+}
+.code-header{
+  display:flex;align-items:center;
+  padding:10px 14px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.02);
+  gap:8px;flex-shrink:0;
+}
+.traffic{display:flex;gap:6px}
+.traffic span{width:11px;height:11px;border-radius:50%}
+.t-red{background:#ff5f56}
+.t-yellow{background:#ffbd2e}
+.t-green{background:#27c93f}
+.code-filename{
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  color:var(--cat-comment);
+  margin-left:6px;
+}
+.code-tag{
+  margin-left:auto;
+  font-family:'Geist Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;
+  padding:3px 9px;
+  border-radius:4px;
+}
+.code-tag.bad{background:rgba(239,68,68,.15);color:var(--red-l);border:1px solid rgba(239,68,68,.25)}
+.code-tag.good{background:rgba(110,231,183,.15);color:var(--green-l);border:1px solid rgba(110,231,183,.28)}
+.code-body{
+  padding:18px 22px;
+  font-family:'Geist Mono',monospace;
+  font-size:12.5px;
+  line-height:1.75;
+  color:var(--cat-text);
+  overflow:auto;
+  white-space:pre;
+  flex:1;min-height:0;
+}
+.code-body .kw{color:var(--cat-kw)}
+.code-body .tp{color:var(--cat-type)}
+.code-body .st{color:var(--cat-str)}
+.code-body .cm{color:var(--cat-comment)}
+.code-body .fn{color:var(--cat-fn)}
+.code-body .nm{color:var(--cat-num)}
+
+/* Inline highlights */
+.hl-bad{
+  background:rgba(239,68,68,.18);
+  border:1px solid rgba(239,68,68,.45);
+  border-radius:3px;padding:1px 4px;margin:0 -2px;
+}
+.hl-good{
+  background:rgba(110,231,183,.16);
+  border:1px solid rgba(110,231,183,.4);
+  border-radius:3px;padding:1px 4px;margin:0 -2px;
+}
+.hl-key{
+  background:rgba(103,232,249,.14);
+  border:1px solid rgba(103,232,249,.35);
+  border-radius:3px;padding:1px 4px;margin:0 -2px;
+}
+
+/* ── Slide layouts ── */
+.slide-2col{
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  gap:20px;
+  flex:1;min-height:0;
+}
+.col-stack{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto}
+.col-stack::-webkit-scrollbar{width:6px}
+.col-stack::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:3px}
+
+/* ── Info card ── */
+.info-card{
+  padding:14px 16px;
+  border-radius:10px;
+  border:1px solid var(--rule);
+  background:rgba(13,21,38,.6);
+  backdrop-filter:blur(4px);
+  transition:border-color .25s, background .25s, transform .25s, box-shadow .25s;
+}
+.info-card:hover{
+  transform:translateY(-3px);
+  border-color:var(--layer-accent);
+  background:rgba(13,21,38,.85);
+  box-shadow:0 10px 28px rgba(0,0,0,.35), 0 0 24px var(--layer-glow);
+}
+.info-card-title{
+  font-family:'Geist Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--layer-accent);
+  margin-bottom:6px;
+}
+.info-card-text{
+  font-size:13px;color:var(--muted2);line-height:1.6;
+}
+.info-card-text strong{color:var(--text);font-weight:500}
+
+/* ── Compare cards (red/green side-by-side) ── */
+.compare{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  flex:1;min-height:0;
+}
+.compare-card{
+  display:flex;flex-direction:column;
+  border-radius:12px;overflow:hidden;
+  background:var(--cat-bg);
+  min-height:0;
+  border:1px solid;
+}
+.compare-bad{border-color:rgba(239,68,68,.3)}
+.compare-good{border-color:rgba(110,231,183,.3)}
+.compare-head{
+  padding:10px 14px;
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;font-weight:500;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.compare-bad .compare-head{color:var(--red-l);background:rgba(239,68,68,.06)}
+.compare-good .compare-head{color:var(--green-l);background:rgba(5,150,105,.06)}
+.compare-tag{
+  font-family:'Geist Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.12em;text-transform:uppercase;
+  margin-left:auto;
+  padding:2px 8px;border-radius:100px;
+}
+.compare-bad .compare-tag{background:rgba(239,68,68,.15);color:var(--red-l)}
+.compare-good .compare-tag{background:rgba(110,231,183,.15);color:var(--green-l)}
+.compare-body{
+  padding:14px 16px;
+  font-family:'Geist Mono',monospace;
+  font-size:11.5px;
+  line-height:1.7;color:var(--cat-text);
+  overflow:auto;flex:1;min-height:0;white-space:pre;
+}
+.compare-list{
+  padding:14px 16px;
+  flex:1;overflow-y:auto;
+  list-style:none;display:flex;flex-direction:column;gap:8px;
+}
+.compare-list li{
+  font-size:12.5px;color:var(--muted2);line-height:1.55;
+  padding-left:16px;position:relative;
+}
+.compare-list li::before{
+  content:'';position:absolute;left:2px;top:8px;
+  width:5px;height:5px;border-radius:50%;
+}
+.compare-bad .compare-list li::before{background:var(--red-l);opacity:.6}
+.compare-good .compare-list li::before{background:var(--green-l)}
+.compare-list li code{
+  font-family:'Geist Mono',monospace;font-size:11px;
+  background:rgba(255,255,255,.04);padding:1px 5px;border-radius:3px;
+}
+.compare-bad .compare-list li code{color:var(--red-l)}
+.compare-good .compare-list li code{color:var(--green-l)}
+
+/* ── Pull-quote (Newsreader italic) ── */
+.pullquote{
+  font-family:'Newsreader',ui-serif,Georgia,serif;
+  font-style:italic;
+  font-size:clamp(22px,2.4vw,32px);
+  font-weight:300;
+  line-height:1.4;
+  color:var(--text);
+  padding:36px 40px;
+  border-top:1px solid var(--rule2);
+  border-bottom:1px solid var(--rule2);
+  letter-spacing:0;
+  text-align:center;
+  max-width:880px;
+  margin:0 auto;
+}
+.pullquote em{color:var(--layer-accent);font-style:italic}
+
+/* ── Number-feature card ── */
+.num-card{
+  padding:26px 26px 24px;
+  border-radius:16px;
+  border:1px solid var(--rule);
+  background:var(--surface);
+  position:relative;overflow:hidden;
+  transition:border-color .25s, transform .25s, box-shadow .25s;
+  display:flex;
+  flex-direction:column;
+}
+.num-card::before{
+  content:'';
+  position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:var(--layer-accent);
+  box-shadow:0 0 18px var(--layer-glow);
+}
+.num-card:hover{
+  transform:translateY(-3px);
+  border-color:var(--layer-accent);
+  box-shadow:0 10px 28px rgba(0,0,0,.35), 0 0 28px var(--layer-glow);
+}
+.num-card-num{
+  font-family:'General Sans',sans-serif;
+  font-size:clamp(56px, 5.6vw, 84px);
+  font-weight:500;
+  color:var(--layer-accent);
+  letter-spacing:-.045em;
+  line-height:.95;
+  margin-bottom:14px;
+  text-shadow:0 0 32px var(--layer-glow);
+}
+.num-card-title{
+  font-family:'Geist Mono',monospace;
+  font-size:10.5px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--text);margin-bottom:12px;
+}
+.num-card-body{
+  font-size:13.5px;color:var(--muted2);line-height:1.65;
+}
+
+/* 2×2 num-card layout (chapter 2 intro) */
+.intro-grid-2x2{
+  grid-template-columns:repeat(2, 1fr) !important;
+  gap:20px !important;
+  max-width:880px;
+  margin-top:32px;
+}
+/* 5-across num-card layout (manifest intro) */
+.intro-grid-5{
+  grid-template-columns:repeat(5, 1fr) !important;
+  gap:18px !important;
+  max-width:1280px;
+}
+@media(max-width:1100px){
+  .intro-grid-5{grid-template-columns:repeat(3, 1fr) !important}
+}
+@media(max-width:720px){
+  .intro-grid-5{grid-template-columns:repeat(2, 1fr) !important}
+}
+
+/* ── Demo block (command-by-command walkthrough) ── */
+.demo-block{
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:14px;
+  padding:24px 26px;
+  flex:1;min-height:0;
+  overflow-y:auto;
+}
+.demo-step{
+  display:flex;align-items:flex-start;gap:14px;
+  padding-bottom:16px;
+  margin-bottom:16px;
+  border-bottom:1px solid var(--rule);
+}
+.demo-step:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.step-cmd{
+  font-family:'Geist Mono',monospace;
+  font-size:12px;font-weight:500;
+  color:var(--ai-l);
+  background:rgba(103,232,249,.12);
+  border:1px solid rgba(103,232,249,.28);
+  padding:5px 12px;border-radius:6px;
+  white-space:nowrap;flex-shrink:0;
+  margin-top:1px;
+}
+.step-body{flex:1;min-width:0}
+.step-desc{
+  font-size:14px;color:var(--muted2);line-height:1.65;
+}
+
+/* ── Ship table (skills/etc) ── */
+.ship-table{
+  width:100%;border-collapse:separate;border-spacing:0;
+  border:1px solid var(--rule);
+  border-radius:12px;overflow:hidden;
+  font-size:13px;
+}
+.ship-table thead tr{background:rgba(255,255,255,.02)}
+.ship-table thead th{
+  padding:10px 14px;text-align:left;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1px solid var(--rule);
+}
+.ship-table tbody tr{border-bottom:1px solid var(--rule)}
+.ship-table tbody tr:last-child{border-bottom:none}
+.ship-table tbody td{
+  padding:10px 14px;vertical-align:top;
+  font-size:13px;color:var(--muted2);line-height:1.55;
+}
+.ship-table .td-name{
+  font-family:'Geist Mono',monospace;
+  font-size:12px;font-weight:500;
+  color:var(--ai-l);
+  white-space:nowrap;
+}
+.ship-table .td-layer{
+  font-family:'Geist Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;
+}
+.ship-table tbody tr:hover{background:rgba(255,255,255,.02)}
+
+/* ── Ship grid (commands/hooks) ── */
+.ship-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:12px;
+  flex:1;min-height:0;
+  overflow-y:auto;
+  align-content:start;
+}
+.ship-grid::-webkit-scrollbar{width:6px}
+.ship-grid::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:3px}
+
+.ship-card{
+  padding:16px 18px;
+  border-radius:12px;
+  border:1px solid var(--rule);
+  background:var(--surface);
+  position:relative;overflow:hidden;
+  transition:border-color .25s, transform .25s, box-shadow .25s;
+}
+.ship-card::before{
+  content:'';
+  position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--layer-accent);opacity:.7;
+}
+.ship-card:hover{
+  transform:translateY(-2px);
+  border-color:var(--layer-accent);
+  box-shadow:0 6px 18px rgba(0,0,0,.3), 0 0 18px var(--layer-glow);
+}
+.ship-card-name{
+  font-family:'Geist Mono',monospace;
+  font-size:13px;font-weight:500;
+  color:var(--ai-l);
+  margin-bottom:6px;
+}
+.ship-card-title{
+  font-size:13.5px;font-weight:500;
+  color:var(--text);margin-bottom:6px;
+}
+.ship-card-body{
+  font-size:12.5px;color:var(--muted2);line-height:1.55;
+}
+
+/* ── Hook firewall (POC) ─────────────────────────────────
+   "Enforcement without discipline" visualization.
+   Three self-contained cards, one per hook. */
+.hf-frame{
+  display:flex;flex-direction:column;
+  font-family:'Geist Mono',monospace;
+  min-height:0;gap:14px;
+  /* Override .slide-body flex:1 stretch — center vertically instead */
+  flex:0 1 auto;
+  margin-top:auto;
+  margin-bottom:auto;
+  padding:8px 0;
+}
+.hf-header{
+  display:flex;align-items:center;gap:8px;
+  padding:0 4px;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);
+}
+.hf-header .hf-title{color:var(--text);font-weight:500;letter-spacing:.14em}
+.hf-header .hf-live{
+  margin-left:auto;color:#10b981;
+  display:inline-flex;align-items:center;gap:6px;
+  letter-spacing:.16em;
+}
+.hf-header .hf-live::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:#10b981;box-shadow:0 0 8px #10b981;
+  animation:hf-pulse 1.4s ease-in-out infinite;
+}
+@keyframes hf-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hf-body{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  flex:1;min-height:0;
+}
+.hf-station{
+  display:flex;flex-direction:column;
+  border-radius:14px;overflow:hidden;
+  border:1px solid var(--rule);
+  background:#070b17;
+  box-shadow:0 4px 18px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);
+  min-height:0;
+  position:relative;
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.hf-station:hover{
+  transform:translateY(-2px);
+  border-color:var(--rule2);
+  box-shadow:0 8px 28px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.hf-station-head{
+  padding:14px 16px 12px;
+  border-bottom:1px solid var(--rule);
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+}
+.hf-station-num{
+  display:inline-block;
+  font-size:9.5px;color:var(--ai-l);
+  letter-spacing:.22em;font-weight:500;
+  padding:3px 8px;border-radius:100px;
+  background:rgba(103,232,249,.08);
+  border:1px solid rgba(103,232,249,.25);
+  margin-bottom:8px;
+}
+.hf-station-name{
+  font-size:16.5px;color:var(--text);
+  letter-spacing:-.005em;font-weight:500;
+  line-height:1.25;word-break:break-all;
+  margin-bottom:4px;
+}
+.hf-station-trigger{
+  font-size:11px;color:var(--muted);
+  letter-spacing:.04em;line-height:1.55;
+}
+.hf-station-trigger code{
+  background:rgba(255,255,255,.05);padding:1px 5px;border-radius:3px;
+  color:var(--ai-l);font-size:10.5px;
+}
+.hf-station-body{
+  flex:1;padding:12px 16px 14px;
+  display:flex;flex-direction:column;gap:8px;
+  overflow-y:auto;min-height:0;
+  font-size:11.5px;line-height:1.55;
+}
+.hf-station-body::-webkit-scrollbar{width:6px}
+.hf-station-body::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:3px}
+.hf-attempt{
+  display:flex;flex-direction:column;gap:3px;
+  padding:7px 10px;border-radius:6px;
+  border-left:2px solid transparent;
+  background:rgba(255,255,255,.015);
+}
+.hf-attempt.blocked{border-left-color:#ef4444;background:rgba(239,68,68,.05)}
+.hf-attempt.passed{border-left-color:#10b981;background:rgba(16,185,129,.05)}
+.hf-attempt.fmt{border-left-color:#f59e0b;background:rgba(245,158,11,.05)}
+.hf-line{
+  color:var(--text);white-space:pre-wrap;word-break:break-word;
+  font-size:11px;
+}
+.hf-line .hf-comment{color:var(--muted)}
+.hf-line .hf-kw{color:#cba6f7}
+.hf-line .hf-tp{color:#89b4fa}
+.hf-line .hf-fn{color:#f9e2af}
+.hf-line .hf-str{color:#a6e3a1}
+.hf-msg{
+  display:flex;align-items:center;gap:6px;
+  font-size:10px;color:var(--muted2);
+  letter-spacing:.04em;margin-top:1px;
+}
+.hf-msg .hf-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;border-radius:50%;flex-shrink:0;
+  font-size:9px;font-weight:500;
+}
+.hf-attempt.blocked .hf-msg{color:#fca5a5}
+.hf-attempt.blocked .hf-icon{background:#ef4444;color:#fff}
+.hf-attempt.passed .hf-msg{color:#6ee7b7}
+.hf-attempt.passed .hf-icon{background:#10b981;color:#fff}
+.hf-attempt.fmt .hf-msg{color:#fcd34d}
+.hf-attempt.fmt .hf-icon{background:#f59e0b;color:#fff}
+.hf-tally{
+  margin-top:auto;padding:10px 14px;
+  border-top:1px solid var(--rule);
+  background:rgba(255,255,255,.02);
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:10px;letter-spacing:.06em;color:var(--muted);
+}
+.hf-tally strong{color:var(--text);font-weight:500}
+.hf-tally .hf-blocked-count{color:#fca5a5}
+.hf-tally .hf-passed-count{color:#6ee7b7}
+.hf-foot{
+  padding:28px 24px 8px;text-align:center;
+  font-size:clamp(20px,2.4vw,28px);
+  color:var(--text);
+  font-family:'General Sans',sans-serif;
+  font-weight:400;
+  letter-spacing:-.018em;
+  line-height:1.25;
+}
+.hf-foot em{
+  font-family:'Newsreader',ui-serif,Georgia,serif;
+  font-style:italic;color:var(--ai-l);font-weight:300;
+  letter-spacing:.005em;
+}
+@media(max-width:900px){
+  .hf-body{grid-template-columns:1fr}
+  .hf-station{border-right:none;border-bottom:1px solid var(--rule)}
+  .hf-station:last-child{border-bottom:none}
+}
+
+/* ── Cost-comparison table ── */
+.cost-table{
+  width:100%;border-collapse:separate;border-spacing:0;
+  border:1px solid var(--rule);border-radius:12px;
+  overflow:hidden;
+  font-size:13px;
+}
+.cost-table thead{background:rgba(255,255,255,.02)}
+.cost-table thead th{
+  padding:9px 12px;text-align:left;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1px solid var(--rule);
+}
+.cost-table tbody tr{border-bottom:1px solid var(--rule)}
+.cost-table tbody tr:last-child{border-bottom:none}
+.cost-table tbody td{padding:8px 12px;vertical-align:top;line-height:1.5}
+.cost-table .col-q{font-weight:500;color:var(--text);font-size:13px}
+.cost-table .col-bad{color:var(--red-l);font-size:12.5px;line-height:1.55}
+.cost-table .col-good{color:var(--green-l);font-size:12.5px;font-weight:500;line-height:1.55}
+.cost-table code{
+  font-family:'Geist Mono',monospace;font-size:11.5px;
+  background:rgba(255,255,255,.04);padding:1px 5px;border-radius:3px;
+}
+
+/* ── Layer color flash bar ── */
+/* Layer color flash bar — center origin + lowered opacity so it never reads
+   as a second back-button affordance under the topnav. */
+.layer-flash{
+  position:fixed;
+  top:53px;left:0;right:0;
+  height:1px;z-index:59;
+  background:var(--flash-color, var(--ai-l));
+  transform-origin:50% center;
+  transform:scaleX(0);
+  opacity:0;pointer-events:none;
+  filter:drop-shadow(0 0 4px var(--flash-color, var(--ai-l)));
+}
+.layer-flash.flashing{
+  animation:layer-flash 460ms cubic-bezier(.2,.7,.3,1);
+}
+@keyframes layer-flash{
+  0%{transform:scaleX(0);opacity:.6}
+  50%{transform:scaleX(1);opacity:.55}
+  100%{transform:scaleX(1);opacity:0}
+}
+
+/* ── Chapter / slide reveal ── */
+.chapter .chapter-eyebrow,
+.chapter .chapter-name,
+.chapter .chapter-tagline,
+.chapter .slide-track{
+  opacity:0;
+  transform:translateY(16px);
+}
+.chapter[data-revealed="true"] .chapter-eyebrow{
+  animation:stagger-in .55s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.chapter[data-revealed="true"] .chapter-name{
+  animation:stagger-in .55s .08s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.chapter[data-revealed="true"] .chapter-tagline{
+  animation:stagger-in .55s .16s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.chapter[data-revealed="true"] .slide-track{
+  animation:stagger-in .65s .24s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes stagger-in{to{opacity:1;transform:none}}
+
+.slide h3,.slide .slide-sub,.slide .slide-body{
+  opacity:0;transform:translateY(10px);
+  transition:opacity .5s cubic-bezier(.2,.7,.3,1), transform .5s cubic-bezier(.2,.7,.3,1);
+}
+.slide[data-revealed="true"] h3{opacity:1;transform:none;transition-delay:0s}
+.slide[data-revealed="true"] .slide-sub{opacity:1;transform:none;transition-delay:.08s}
+.slide[data-revealed="true"] .slide-body{opacity:1;transform:none;transition-delay:.16s}
+
+.pillar{
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity .5s, transform .5s,
+             border-color .25s, box-shadow .25s;
+}
+.pillar[data-revealed="true"]{opacity:1;transform:none}
+
+/* ── Card entrance (chapter + active-slide cascade) ── */
+.info-card,
+.num-card,
+.compare-card,
+.compare-col,
+.ship-card,
+.code-panel,
+.demo-block,
+.scaffold-viz{
+  opacity:0;
+  transform:translateY(14px);
+  transition:opacity .55s cubic-bezier(.2,.7,.3,1),
+             transform .55s cubic-bezier(.2,.7,.3,1),
+             border-color .25s, background .25s, box-shadow .25s;
+}
+/* When the chapter is revealed, intro-slide cards rise in (the intro is the
+   first thing visible). Non-intro cards inside slide-tracks wait until their
+   slide becomes data-active="true" (see .slide[data-active] block below). */
+.chapter[data-revealed="true"] .intro-slide .info-card,
+.chapter[data-revealed="true"] .intro-slide .num-card,
+.chapter[data-revealed="true"] .intro-slide .compare-card,
+.chapter[data-revealed="true"] .intro-slide .compare-col,
+.chapter[data-revealed="true"] .intro-slide .ship-card,
+.chapter[data-revealed="true"] .intro-slide .code-panel,
+.chapter[data-revealed="true"] .intro-slide .demo-block,
+.chapter[data-revealed="true"] .intro-slide .scaffold-viz{
+  opacity:1;
+  transform:none;
+}
+/* Stagger by nth-child up to 6 inside any reveal container */
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(1),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(1),
+.chapter[data-revealed="true"] .intro-slide .compare-card:nth-child(1),
+.chapter[data-revealed="true"] .intro-slide .compare-col:nth-child(1),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(1),
+.slide[data-active="true"] .info-card:nth-child(1),
+.slide[data-active="true"] .num-card:nth-child(1),
+.slide[data-active="true"] .compare-card:nth-child(1),
+.slide[data-active="true"] .compare-col:nth-child(1),
+.slide[data-active="true"] .ship-card:nth-child(1),
+.slide[data-active="true"] .code-panel:nth-child(1),
+.slide[data-active="true"] .demo-block:nth-child(1),
+.slide[data-active="true"] .scaffold-viz:nth-child(1){ transition-delay:0ms; }
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(2),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(2),
+.chapter[data-revealed="true"] .intro-slide .compare-card:nth-child(2),
+.chapter[data-revealed="true"] .intro-slide .compare-col:nth-child(2),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(2),
+.slide[data-active="true"] .info-card:nth-child(2),
+.slide[data-active="true"] .num-card:nth-child(2),
+.slide[data-active="true"] .compare-card:nth-child(2),
+.slide[data-active="true"] .compare-col:nth-child(2),
+.slide[data-active="true"] .ship-card:nth-child(2){ transition-delay:60ms; }
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(3),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(3),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(3),
+.slide[data-active="true"] .info-card:nth-child(3),
+.slide[data-active="true"] .num-card:nth-child(3),
+.slide[data-active="true"] .ship-card:nth-child(3){ transition-delay:120ms; }
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(4),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(4),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(4),
+.slide[data-active="true"] .info-card:nth-child(4),
+.slide[data-active="true"] .num-card:nth-child(4),
+.slide[data-active="true"] .ship-card:nth-child(4){ transition-delay:180ms; }
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(5),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(5),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(5),
+.slide[data-active="true"] .info-card:nth-child(5),
+.slide[data-active="true"] .num-card:nth-child(5),
+.slide[data-active="true"] .ship-card:nth-child(5){ transition-delay:240ms; }
+.chapter[data-revealed="true"] .intro-slide .info-card:nth-child(6),
+.chapter[data-revealed="true"] .intro-slide .num-card:nth-child(6),
+.chapter[data-revealed="true"] .intro-slide .ship-card:nth-child(6),
+.slide[data-active="true"] .info-card:nth-child(6),
+.slide[data-active="true"] .num-card:nth-child(6),
+.slide[data-active="true"] .ship-card:nth-child(6){ transition-delay:300ms; }
+
+/* When a non-intro slide becomes active, fade-in its inner cards */
+.slide[data-active="true"] .info-card,
+.slide[data-active="true"] .num-card,
+.slide[data-active="true"] .compare-card,
+.slide[data-active="true"] .compare-col,
+.slide[data-active="true"] .ship-card,
+.slide[data-active="true"] .code-panel,
+.slide[data-active="true"] .demo-block,
+.slide[data-active="true"] .scaffold-viz{
+  opacity:1;
+  transform:none;
+}
+
+/* ── Typewriter caret (intro h3) — matches architecture.html .tw-caret ── */
+.tw-caret{
+  display:inline-block;
+  width:.55ch;
+  height:1em;
+  background:var(--layer-accent);
+  box-shadow:0 0 8px var(--layer-glow);
+  margin-left:4px;
+  vertical-align:text-bottom;
+  animation:tw-blink 1.1s step-end infinite;
+  border-radius:1px;
+}
+.tw-caret.tw-caret-done{
+  animation:none;
+  opacity:0;
+  transition:opacity .8s ease;
+}
+@keyframes tw-blink{
+  0%,50%{opacity:1}
+  51%,100%{opacity:0}
+}
+/* While typing, the h3 should not show a stale empty line — keep min-height.
+   Also override the default .slide h3 hide so the caret is visible the moment
+   the chapter scrolls into view (typewriter manages its own appearance). */
+[data-typewriter]{
+  min-height:2.2em;
+  opacity:1 !important;
+  transform:none !important;
+}
+
+/* ── CTA ── */
+.cta{
+  align-items:center;justify-content:center;
+  padding:64px 32px;text-align:center;
+  background:linear-gradient(180deg,transparent,var(--surface) 30%,var(--surface) 70%,transparent);
+}
+.cta-inner{max-width:640px}
+.cta-eyebrow{
+  font-family:'Geist Mono',monospace;
+  font-size:11px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted2);
+  margin-bottom:16px;
+}
+.cta h2{
+  font-family:'General Sans',sans-serif;
+  font-size:clamp(32px,5vw,52px);
+  font-weight:400;
+  letter-spacing:-.03em;line-height:1.1;
+  margin-bottom:18px;
+}
+.cta h2 em{
+  background:linear-gradient(120deg,var(--ai-l),var(--green-l));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.cta p{color:var(--muted2);margin-bottom:36px;line-height:1.7;font-size:16px}
+.cta-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:13px;font-weight:500;
+  letter-spacing:.06em;
+  color:#06202a;
+  background:linear-gradient(135deg,var(--ai-l),#38bdf8);
+  border:none;border-radius:10px;
+  padding:14px 28px;cursor:pointer;text-decoration:none;
+  transition:opacity .2s, transform .2s, box-shadow .2s;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(103,232,249,.25)}
+.btn-secondary{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:13px;font-weight:500;letter-spacing:.06em;
+  color:var(--muted2);
+  background:var(--surface2);
+  border:1px solid var(--rule2);
+  border-radius:10px;
+  padding:14px 28px;cursor:pointer;text-decoration:none;
+  transition:color .2s, border-color .2s, transform .2s;
+}
+.btn-secondary:hover{color:var(--text);transform:translateY(-2px)}
+
+/* ── Keyboard hint ── */
+.kbd-hint{
+  position:fixed;
+  bottom:20px;left:24px;
+  z-index:55;
+  display:flex;align-items:center;gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;color:var(--muted);
+  background:rgba(13,21,38,.85);
+  backdrop-filter:blur(8px);
+  border:1px solid var(--rule2);
+  padding:8px 12px;border-radius:8px;
+  pointer-events:none;opacity:.85;
+  transition:opacity .3s;
+}
+.kbd-hint kbd{
+  font-family:'Geist Mono',monospace;
+  font-size:9px;
+  background:var(--surface3);
+  border:1px solid var(--rule2);
+  border-radius:4px;
+  padding:2px 5px;
+  min-width:16px;text-align:center;display:inline-block;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce){
+  .chapter .chapter-eyebrow,
+  .chapter .chapter-name,
+  .chapter .chapter-tagline,
+  .chapter .slide-track,
+  .slide h3, .slide .slide-sub, .slide .slide-body,
+  .pillar,
+  .info-card, .num-card, .compare-card, .compare-col,
+  .ship-card, .code-panel, .demo-block, .scaffold-viz,
+  .hero-eyebrow, .hero-sub, .hero-pills, .hero-byline, .hero-hint{
+    opacity:1 !important;
+    transform:none !important;
+    animation:none !important;
+    transition:none !important;
+  }
+  .layer-flash.flashing,
+  .hero-eyebrow .dot,
+  .hero-hint svg,
+  .hf-header .hf-live::before{animation:none !important}
+  .info-card:hover, .pillar:hover, .num-card:hover, .ship-card:hover{transform:none !important}
+  .tw-caret{animation:none;opacity:0}
+}
+
+/* ── Comparison: without vs with template (side-by-side) ── */
+.compare-codes{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  flex:1;
+  min-height:0;
+  align-items:stretch;
+}
+.compare-col{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0;
+  min-height:0;
+}
+.compare-banner{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 12px;
+  border-radius:8px;
+  font-family:'Geist Mono',monospace;
+  font-size:10.5px;
+  letter-spacing:.06em;
+  font-weight:500;
+}
+.compare-banner-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:18px;height:18px;
+  border-radius:50%;
+  flex-shrink:0;
+  font-size:11px;
+  font-weight:500;
+}
+.compare-banner-tag{
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  font-size:9.5px;
+  font-weight:500;
+}
+.compare-banner-sep{
+  flex:1;
+  height:1px;
+  background:currentColor;
+  opacity:.18;
+}
+.compare-banner-outcome{
+  font-family:'General Sans','Inter',system-ui,sans-serif;
+  font-style:normal;
+  letter-spacing:.005em;
+  font-size:12px;
+  font-weight:500;
+}
+.compare-banner-bad{
+  color:#fca5a5;
+  background:rgba(239,68,68,.07);
+  border:1px solid rgba(239,68,68,.28);
+}
+.compare-banner-bad .compare-banner-icon{
+  background:rgba(239,68,68,.18);
+  color:#fca5a5;
+}
+.compare-banner-good{
+  color:#86efac;
+  background:rgba(110,231,183,.08);
+  border:1px solid rgba(110,231,183,.32);
+}
+.compare-banner-good .compare-banner-icon{
+  background:rgba(110,231,183,.18);
+  color:#86efac;
+}
+.compare-col .code-panel{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.compare-col .code-body{
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  font-size:11px;
+  line-height:1.55;
+}
+@media(max-width:1400px){
+  .compare-col .code-body{font-size:10.5px;line-height:1.5}
+  .compare-banner{padding:8px 10px;font-size:10px}
+  .compare-banner-outcome{font-size:11px}
+}
+@media(max-width:900px){
+  .compare-codes{grid-template-columns:1fr}
+}
+
+/* ── Scaffold animation (chapter 4 / step 1) ── */
+.scaffold-viz{
+  display:grid;
+  grid-template-columns:minmax(0, 340px) minmax(0, 1fr);
+  gap:14px;
+  flex:1;
+  min-height:0;
+  align-items:stretch;
+}
+
+/* Terminal panel */
+.scaffold-term{
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  min-height:0;
+}
+.scaffold-term-header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 12px;
+  background:var(--surface2);
+  border-bottom:1px solid var(--rule);
+}
+.scaffold-term-title{
+  font-family:'Geist Mono',monospace;
+  font-size:9.5px;
+  color:var(--muted2);
+  letter-spacing:.08em;
+}
+.scaffold-term-body{
+  flex:1;
+  padding:14px 16px;
+  font-family:'Geist Mono',monospace;
+  font-size:12px;
+  line-height:1.65;
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+}
+.scaffold-line{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.scaffold-prompt-mark{
+  color:var(--ai-l);
+  font-weight:500;
+  flex-shrink:0;
+}
+.scaffold-cmd{
+  color:var(--text);
+  white-space:pre;
+}
+.scaffold-caret{
+  display:inline-block;
+  width:7px;
+  height:13px;
+  background:var(--ai-l);
+  vertical-align:middle;
+  margin-left:1px;
+  animation:scf-caret-blink .9s step-end infinite;
+}
+@keyframes scf-caret-blink{ 50%{opacity:0} }
+
+.scaffold-status,
+.scaffold-done{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin-top:14px;
+  font-size:11px;
+  line-height:1.55;
+  opacity:0;
+  transform:translateY(2px);
+  transition:opacity .35s, transform .35s;
+}
+.scaffold-status.visible,
+.scaffold-done.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.scaffold-status-icon{
+  color:var(--ai-l);
+  display:inline-block;
+  flex-shrink:0;
+  animation:scf-spin 1.2s linear infinite;
+}
+@keyframes scf-spin{
+  to{transform:rotate(360deg)}
+}
+.scaffold-status-text{
+  color:var(--muted2);
+}
+.scaffold-done-icon{
+  color:#6ee7b7;
+  flex-shrink:0;
+  font-weight:500;
+  font-size:13px;
+  line-height:1;
+}
+.scaffold-done-text{
+  color:rgba(255,255,255,.78);
+}
+
+/* Solution explorer */
+.scaffold-tree{
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  min-height:0;
+}
+.scaffold-tree-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:8px 14px;
+  background:var(--surface2);
+  border-bottom:1px solid var(--rule);
+}
+.scaffold-tree-title{
+  font-family:'Geist Mono',monospace;
+  font-size:9px;
+  color:var(--muted2);
+  letter-spacing:.18em;
+  font-weight:500;
+}
+.scaffold-tree-sln{
+  font-family:'Geist Mono',monospace;
+  font-size:10px;
+  color:var(--ai-l);
+  opacity:.7;
+}
+.scaffold-tree-body{
+  flex:1;
+  margin:0;
+  padding:14px 18px;
+  font-family:'Geist Mono',monospace;
+  font-size:12.5px;
+  line-height:1.7;
+  color:var(--text);
+  overflow:auto;
+}
+.t-row{
+  display:block;
+  white-space:pre;
+  padding-left:6px;
+  margin-left:-8px;
+  border-left:2px solid transparent;
+  border-radius:1px;
+  transition:background-color .9s ease, border-left-color .9s ease;
+}
+.t-folder{
+  color:var(--ai-l);
+  font-weight:500;
+}
+.t-csproj{
+  color:var(--muted2);
+}
+.t-file{
+  color:rgba(255,255,255,.85);
+}
+.t-row.t-new{
+  opacity:0;
+  transform:translateX(-6px);
+  max-height:0;
+  padding-top:0;
+  padding-bottom:0;
+  overflow:hidden;
+  transition:opacity .3s ease, transform .3s ease, max-height .3s ease,
+             background-color .9s ease, border-left-color .9s ease;
+}
+.t-row.t-new.appeared{
+  opacity:1;
+  transform:translateX(0);
+  max-height:32px;
+}
+.t-row.t-new.highlighted{
+  background:rgba(110,231,183,.10);
+  border-left-color:rgba(110,231,183,.7);
+}
+
+/* ── Claude Code chrome (left panel branding) ── */
+.cc-asterisk{
+  color:var(--claude-brand);
+  font-size:13px;
+  line-height:1;
+  margin-right:6px;
+  display:inline-block;
+  transform:translateY(.5px);
+}
+.scaffold-term-title .cc-brand{
+  color:var(--claude-brand);
+  font-weight:500;
+  letter-spacing:.06em;
+}
+.scaffold-term-title .cc-divider{
+  color:var(--rule2);
+  margin:0 8px;
+  opacity:.9;
+}
+.scaffold-term-title .cc-path{
+  color:var(--muted);
+  letter-spacing:.06em;
+}
+
+/* ── Solution Explorer chrome (right panel) ── */
+.scaffold-tree-title-wrap{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.se-folder-icon{
+  color:var(--muted2);
+  display:inline-flex;
+  align-items:center;
+  flex-shrink:0;
+}
+.scaffold-tree-sln-wrap{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;
+}
+.scaffold-tree-sln-wrap .sln-chevron{
+  color:var(--ai-l);
+  font-size:10px;
+  line-height:1;
+  opacity:.85;
+}
+.scaffold-tree-sln-wrap .sln-name{
+  color:var(--ai-l);
+  font-weight:500;
+  opacity:.95;
+}
+/* Inline glyphs inside tree rows */
+.t-glyph{
+  display:inline-block;
+  width:14px;
+  text-align:center;
+  margin-right:2px;
+  flex-shrink:0;
+}
+.t-folder .t-glyph{ color:var(--ai-l); opacity:.9; }
+.t-file   .t-glyph{ color:rgba(255,255,255,.55); }
+.t-csproj .t-glyph{ color:var(--muted); }
+
+/* ── /verify CLI-only modifier ── */
+.scaffold-viz.scaffold-viz-cli-only{
+  grid-template-columns:1fr;
+}
+.scaffold-viz.scaffold-viz-cli-only .scaffold-tree{
+  display:none;
+}
+.scaffold-phases{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:14px;
+}
+.scaffold-phase{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:'Geist Mono',monospace;
+  font-size:12px;
+  line-height:1.55;
+  opacity:0;
+  transform:translateY(2px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+.scaffold-phase.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.scaffold-phase .ph-check{
+  color:#6ee7b7;
+  font-weight:500;
+  flex-shrink:0;
+  width:14px;
+  text-align:center;
+}
+.scaffold-phase .ph-text{
+  color:rgba(255,255,255,.82);
+}
+.scaffold-phase .ph-meta{
+  color:var(--muted2);
+}
+.scaffold-summary{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px dashed var(--rule);
+  font-family:'Geist Mono',monospace;
+  font-size:12px;
+  opacity:0;
+  transform:translateY(2px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+.scaffold-summary.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.scaffold-summary .sm-check{
+  color:#6ee7b7;
+  font-weight:500;
+}
+.scaffold-summary .sm-text{
+  color:#6ee7b7;
+  font-weight:500;
+}
+
+/* ── Responsive ── */
+@media (prefers-reduced-motion: reduce){
+  .t-row.t-new{transition:none;opacity:1;max-height:32px;transform:none}
+  .scaffold-status-icon,.scaffold-caret{animation:none}
+  .scaffold-phase,.scaffold-summary{transition:none;opacity:1;transform:none}
+}
+@media(max-width:900px){
+  .chapter-header{padding:64px 24px 12px}
+  .slide{padding:8px 24px 80px}
+  .slide-2col, .compare{grid-template-columns:1fr}
+  .kbd-hint{display:none}
+  nav.topnav{padding:0 16px;gap:16px}
+  .scaffold-viz{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Top nav -->
+<nav class="topnav">
+  <a class="nav-back" href="index.html" data-embed-route="landing">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 2L4 7l5 5"/>
+    </svg>
+    Back
+  </a>
+  <span class="nav-title">AI Story · Path 02</span>
+  <a class="nav-fwd" href="architecture.html" data-embed-route="architecture">
+    Architecture
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 2l5 5-5 5"/>
+    </svg>
+  </a>
+</nav>
+
+<div class="layer-flash" id="layer-flash" aria-hidden="true"></div>
+
+<div class="kbd-hint">
+  <span><kbd>↑</kbd><kbd>↓</kbd> chapters</span>
+  <span style="opacity:.4">·</span>
+  <span><kbd>←</kbd><kbd>→</kbd> slides</span>
+</div>
+
+<main id="snap-container">
+
+  <!-- ────────── HERO ────────── -->
+  <section class="snap-section hero" id="hero" data-section="hero">
+    <div class="hero-bg">
+      <svg viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+            <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#67e8f9" stroke-width="0.4"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+        <circle cx="700" cy="400" r="180" fill="none" stroke="#67e8f9" stroke-width="0.6"/>
+        <circle cx="700" cy="400" r="280" fill="none" stroke="#67e8f9" stroke-width="0.4"/>
+        <circle cx="700" cy="400" r="380" fill="none" stroke="#67e8f9" stroke-width="0.3"/>
+      </svg>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-eyebrow">
+        <span class="dot"></span>
+        uDig · Engineering · April 2026
+      </div>
+      <h1><img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> Code knows .NET.<br>It doesn't know <em>your architecture</em>.</h1>
+      <p class="hero-sub">A production .NET modular monolith template that encodes your team's decisions, enforces conventions automatically, and makes AI-assisted development consistent across every session and every developer.</p>
+      <div class="hero-pills">
+        <span class="pill"><strong>27</strong> <span class="claude-mark">Skills</span></span>
+        <span class="pill"><strong>8</strong> <span class="claude-mark">Commands</span></span>
+        <span class="pill"><strong>3</strong> <span class="claude-mark">Hooks</span></span>
+        <span class="pill"><strong>5</strong> Knowledge Docs</span>
+        <span class="pill"><strong>15</strong> MCP Tools</span>
+        <span class="pill"><strong>3</strong> Sample Modules</span>
+        <span class="pill">.NET 10 · DDD · CQRS</span>
+      </div>
+      <div class="hero-byline">By Tre Hill · uDig Engineering</div>
+      <div class="hero-hint">
+        <span>Begin reading</span>
+        <svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M7 2v14M2 11l5 5 5-5"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ────────── CHAPTER 1: WHAT SHIPS (consolidated overview + manifest + deep dives) ────────── -->
+  <section class="snap-section chapter" id="ships" data-section="ships">
+    <div class="chapter-amb tl"></div>
+    <div class="chapter-amb br"></div>
+
+    <header class="chapter-header">
+      <div class="chapter-eyebrow">
+        <span class="num">Ch. 1 / 5</span>
+        <span>What Ships</span>
+      </div>
+      <h2 class="chapter-name">Everything you need.<br><em>Day one.</em></h2>
+      <p class="chapter-tagline">The full payload — 27 <span class="claude-mark">skills</span>, 8 <span class="claude-mark">commands</span>, 3 <span class="claude-mark">hooks</span>, 5 knowledge documents, 15 Roslyn MCP tools. The AI context layer that turns generic <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> into one that knows <em>your</em> architecture. Loaded before the first line.</p>
+    </header>
+
+    <div class="slide-track" data-track="ships">
+
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Overview</span></div>
+        <h3 data-typewriter>Five payload categories,<br>each <em>load-bearing</em>.</h3>
+        <p class="slide-sub">No category alone is enough. <span class="claude-mark">Skills</span> describe rules. <span class="claude-mark">Commands</span> orchestrate workflows. <span class="claude-mark">Hooks</span> enforce automatically. Knowledge explains the <em>why</em>. Roslyn MCP makes navigation 10× cheaper. Together they make <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> an accurate collaborator from session one.</p>
+        <div class="intro-grid intro-grid-5">
+          <div class="num-card">
+            <div class="num-card-num">27</div>
+            <div class="num-card-title">Architecture <span class="claude-mark">skills</span></div>
+            <div class="num-card-body">Codebase-specific patterns — not generic .NET. Domain modeling, EF Core, endpoints, integration events, caching, testing. Loaded before the first line.</div>
+          </div>
+          <div class="num-card">
+            <div class="num-card-num">8</div>
+            <div class="num-card-title">Workflow <span class="claude-mark">commands</span></div>
+            <div class="num-card-body">High-level slash <span class="claude-mark">commands</span> that orchestrate multi-step workflows into single invocations. Each maps to a <span class="claude-mark">skill</span>.</div>
+          </div>
+          <div class="num-card">
+            <div class="num-card-num">3</div>
+            <div class="num-card-title">Automation <span class="claude-mark">hooks</span></div>
+            <div class="num-card-body">Auto-format every <code>.cs</code> edit. Block destructive bash. Pre-commit anti-pattern scan. Enforcement without discipline.</div>
+          </div>
+          <div class="num-card">
+            <div class="num-card-num">5</div>
+            <div class="num-card-title">Knowledge documents</div>
+            <div class="num-card-body">ADRs, anti-patterns, package recommendations, Roslyn tool guide. Loaded on demand when the topic comes up.</div>
+          </div>
+          <div class="num-card">
+            <div class="num-card-num">15</div>
+            <div class="num-card-title">Roslyn MCP tools</div>
+            <div class="num-card-body">Semantic code intelligence at 30–150 tokens vs 500–2,000+ for file reads. Auto-registered via <code>.mcp.json</code>.</div>
+          </div>
+        </div>
+        <div class="coming"><span class="coming-arrow">→</span>Open each layer in turn</div>
+      </article>
+
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Where each piece lives</span></div>
+        <h3>The whole system,<br><em>one map</em>.</h3>
+        <p class="slide-sub"><span class="claude-mark">Skills</span> in <code>.claude/skills/</code>, <span class="claude-mark">commands</span> in <code>.claude/commands/</code>, <span class="claude-mark">hooks</span> in <code>.claude/hooks/</code>, knowledge in <code>.claude/knowledge/</code>, MCP config at <code>.mcp.json</code> repo root. Spatial map first, deep dives next.</p>
+        <div class="slide-body">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">.claude / · the AI context layer</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px;line-height:1.65"><span class="cm">// repo root</span>
+.<span class="kw">/</span>
+├── <span class="hl-key">CLAUDE.md</span>                         <span class="cm"># Architectural contract — loaded every session</span>
+├── <span class="hl-key">.mcp.json</span>                         <span class="cm"># Registers the Roslyn Navigator MCP for every dev</span>
+│
+├── .claude<span class="kw">/</span>
+│   ├── <span class="kw">skills/</span>                       <span class="cm"># 27 skills, organized by layer</span>
+│   │   ├── new-module/SKILL.md
+│   │   ├── domain-modeling/SKILL.md
+│   │   ├── ef-core-patterns/SKILL.md
+│   │   ├── caching/SKILL.md
+│   │   └── ...
+│   │
+│   ├── <span class="kw">commands/</span>                     <span class="cm"># 8 workflow commands</span>
+│   │   ├── new-module.md
+│   │   ├── verify.md
+│   │   ├── migration.md
+│   │   ├── health-check.md
+│   │   └── ...
+│   │
+│   ├── <span class="kw">hooks/</span>                        <span class="cm"># 3 automation hooks (shell scripts)</span>
+│   │   ├── post-edit-format.sh        <span class="cm"># auto-format every Claude .cs edit</span>
+│   │   ├── pre-bash-guard.sh          <span class="cm"># block destructive git/rm before exec</span>
+│   │   └── pre-commit-antipattern.sh  <span class="cm"># scan staged diff for 5 anti-patterns</span>
+│   │
+│   ├── <span class="kw">knowledge/</span>                    <span class="cm"># 5 reference docs (ADRs + anti-patterns)</span>
+│   │   ├── adr-result-over-exceptions.md
+│   │   ├── adr-ef-core-with-dapper.md
+│   │   ├── common-antipatterns.md
+│   │   ├── package-recommendations.md
+│   │   └── roslyn-navigator.md
+│   │
+│   └── <span class="kw">handoff.md</span>                    <span class="cm"># Session continuity — read at start, written at end</span>
+│
+└── src<span class="kw">/</span>                               <span class="cm"># The architecture itself — see Architecture story</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Layer · 27 <span class="claude-mark">Skills</span></span></div>
+        <h3>Decisions encoded,<br><em>loaded</em> before generation.</h3>
+        <p class="slide-sub">Each <span class="claude-mark">skill</span> is a structured markdown document <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> reads before performing a specific task. Not generic .NET best practices — the exact conventions, decision rules, and code patterns for <em>this</em> codebase. Organized by layer.</p>
+        <div class="slide-body" style="overflow-y:auto;min-height:0">
+          <div style="border:1px solid var(--rule);border-radius:12px;overflow:hidden">
+            <table class="ship-table" style="border:none;border-radius:0">
+              <thead><tr><th style="width:32%">Skill</th><th style="width:18%">Layer</th><th>What it encodes</th></tr></thead>
+              <tbody>
+                <tr><td class="td-name">/new-module</td><td class="td-layer">Architecture</td><td>Complete bounded context scaffold — five projects, DbContext, DI registration, outbox/inbox jobs, host wiring</td></tr>
+                <tr><td class="td-name">/module-architecture</td><td class="td-layer">Architecture</td><td>Layer boundaries, what can reference what, integration events, boundaries that must never be crossed</td></tr>
+                <tr><td class="td-name">/conventions</td><td class="td-layer">Architecture</td><td>Sealed classes, primary constructors, <code>Guid.CreateVersion7()</code>, snake_case columns, integration event naming</td></tr>
+                <tr><td class="td-name">/domain-modeling</td><td class="td-layer">Domain</td><td>Aggregates, child entities, value objects, private constructors, <code>Result&lt;T&gt; Create()</code>, domain events via <code>Raise()</code></td></tr>
+                <tr><td class="td-name">/integration-event</td><td class="td-layer">Domain</td><td>Cross-module event contracts, <code>Guid {EntityName}Id</code> naming, outbox publish, inbox dedup</td></tr>
+                <tr><td class="td-name">/error-handling</td><td class="td-layer">Domain</td><td>Error code convention, static fields for fixed errors, pipeline behavior converting exceptions to <code>Result.Failure</code></td></tr>
+                <tr><td class="td-name">/soft-delete</td><td class="td-layer">Domain</td><td>Global EF query filter, the Dapper gotcha (filters don't apply, must add manually)</td></tr>
+                <tr><td class="td-name">/endpoint</td><td class="td-layer">Application</td><td>Minimal API patterns, required <code>.WithName()</code>, <code>.MapToApiVersion()</code>, all three <code>result.Match()</code> patterns</td></tr>
+                <tr><td class="td-name">/caching</td><td class="td-layer">Application</td><td>Cache-aside via <code>ICacheService</code>, key convention, AsyncLocal write guard</td></tr>
+                <tr><td class="td-name">/dapper-queries</td><td class="td-layer">Application</td><td>When to use Dapper vs EF Core, shared <code>IDbConnection</code>, manual soft-delete filter</td></tr>
+                <tr><td class="td-name">/migration-workflow</td><td class="td-layer">Application</td><td>Add → review SQL for destructive ops → confirm → apply. Nothing runs unreviewed.</td></tr>
+                <tr><td class="td-name">/outbox-inbox</td><td class="td-layer">Application</td><td>Atomic outbox publish, inbox dedup via unique key, Quartz.NET job registration</td></tr>
+                <tr><td class="td-name">/ef-core-patterns</td><td class="td-layer">Infrastructure</td><td>Full EF config — <code>ValueGeneratedNever()</code>, <code>VersionedJsonConverter&lt;T&gt;</code>, soft-delete filter, <code>[SensitiveData]</code></td></tr>
+                <tr><td class="td-name">/cross-module-cache</td><td class="td-layer">Infrastructure</td><td><code>ICacheProjection</code> pattern, <code>{entity}_cache</code> tables, <code>Ref{Entity}Id</code> FK, projection updates via integration events</td></tr>
+                <tr><td class="td-name">/modern-csharp</td><td class="td-layer">Cross-cutting</td><td>C# 12–14: primary constructors, collection expressions, <code>required</code> members, pattern matching on Result</td></tr>
+                <tr><td class="td-name">/resilience</td><td class="td-layer">Cross-cutting</td><td>Polly v8 decorator, pipeline order (timeout → retry → breaker → attempt timeout), <code>ResilientEventBusWrapper</code></td></tr>
+                <tr><td class="td-name">/authentication</td><td class="td-layer">Cross-cutting</td><td>JWT Bearer, permission-based authorization, <code>PermissionAuthorizationPolicyProvider</code>, claims in handlers</td></tr>
+                <tr><td class="td-name">/httpclient-factory</td><td class="td-layer">Cross-cutting</td><td>Typed HTTP clients via <code>AddHttpClient&lt;I,T&gt;()</code>, <code>AddStandardResilienceHandler()</code>, mapping to <code>Result&lt;T&gt;</code></td></tr>
+                <tr><td class="td-name">/logging-observability</td><td class="td-layer">Cross-cutting</td><td>Serilog templates with named properties, log levels by scenario, OpenTelemetry attributes, what never to log</td></tr>
+                <tr><td class="td-name">/testing-integration</td><td class="td-layer">Testing</td><td><code>WebApplicationFactory</code>, seeding, EF state assertions, Respawn cleanup between tests</td></tr>
+                <tr><td class="td-name">/testing-event-flow</td><td class="td-layer">Testing</td><td>End-to-end: command → domain event → integration event → subscriber. Cross-module path verified.</td></tr>
+                <tr><td class="td-name">/verification</td><td class="td-layer">Workflow</td><td>Five-phase pre-commit gate: build, domain tests, application tests, integration tests, convention scan</td></tr>
+                <tr><td class="td-name">/code-review-checklist</td><td class="td-layer">Workflow</td><td>Six-dimension review: Correctness, Security, Performance, Maintainability, Testing, Conventions</td></tr>
+                <tr><td class="td-name">/security-scan</td><td class="td-layer">Workflow</td><td>Six-layer audit: vulnerable packages, secrets, OWASP Top 10, auth/authz, CORS, sensitive data</td></tr>
+                <tr><td class="td-name">/health-check</td><td class="td-layer">Workflow</td><td>Eight-dimension Green/Yellow/Red report card via Roslyn MCP — coverage, anti-patterns, dead code, diagnostics</td></tr>
+                <tr><td class="td-name">/session-management</td><td class="td-layer">Workflow</td><td>Read <code>.claude/handoff.md</code> at start, write a new handoff at end. Context survives session boundary.</td></tr>
+                <tr><td class="td-name">/autonomous-loops</td><td class="td-layer">Workflow</td><td>Bounded build-fix loops: max 5 iterations, exit on no progress or new failures. Never spin forever.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>Layer · 8 <span class="claude-mark">Commands</span></span></div>
+        <h3>Multi-step workflows,<br><em>single words</em>.</h3>
+        <p class="slide-sub">High-level slash <span class="claude-mark">commands</span> that orchestrate complex processes. Each maps to a <span class="claude-mark">skill</span> and wraps a repeatable workflow into a single invocation.</p>
+        <div class="slide-body" style="overflow-y:auto;min-height:0">
+          <div style="border:1px solid var(--rule);border-radius:12px;overflow:hidden">
+            <table class="ship-table" style="border:none;border-radius:0">
+              <thead><tr><th style="width:28%">Command</th><th style="width:18%">Category</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td class="td-name">/new-module {Name}</td><td class="td-layer">Scaffold</td><td>Five projects with correct references, <code>BillingDbContext</code>, DI registration, <code>ProcessOutboxJob</code>, host wiring. Structurally complete before the first domain class exists.</td></tr>
+                <tr><td class="td-name">/verify</td><td class="td-layer">Quality Gate</td><td>Five phases: build, domain tests, application tests, integration tests, convention scan. Checks for <code>Guid.NewGuid()</code>, missing <code>.WithName()</code>, JSONB anti-patterns. Run before every PR.</td></tr>
+                <tr><td class="td-name">/migration {name}</td><td class="td-layer">Migration</td><td>Add → review the generated SQL for destructive ops (column drops, renames, missing indexes) → confirm → apply. No EF migration runs unreviewed.</td></tr>
+                <tr><td class="td-name">/health-check</td><td class="td-layer">Audit</td><td>Eight-dimension Green/Yellow/Red across coverage gaps, anti-patterns, dead code, module boundaries, diagnostics, circular deps. Useful for sprint reviews and pre-release audits.</td></tr>
+                <tr><td class="td-name">/security-scan</td><td class="td-layer">Audit</td><td>Six-layer audit: vulnerable NuGet packages, hardcoded secrets, OWASP Top 10, auth/authz config, CORS and security headers, sensitive data handling. Severity-rated findings.</td></tr>
+                <tr><td class="td-name">/build-fix</td><td class="td-layer">Recovery</td><td>Max 5 iterations resolving build errors and failing tests. Exits if no progress between iterations (stuck) or new failures appear (regression). Escalates instead of spinning.</td></tr>
+                <tr><td class="td-name">/session-start</td><td class="td-layer">Session</td><td>Reads <code>.claude/handoff.md</code> from the previous session: in-progress items, decisions made, things to watch out for. Eliminates the re-explanation tax.</td></tr>
+                <tr><td class="td-name">/wrap-up</td><td class="td-layer">Session</td><td>Writes a new handoff: completed work, in-progress items, architectural decisions made this session, open questions, what next session should tackle first.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="4">
+        <div class="slide-eyebrow"><span class="pill">04</span><span>Layer · 3 <span class="claude-mark">Hooks</span></span></div>
+        <h3>Enforcement<br>without <em>discipline</em>.</h3>
+        <p class="slide-sub">Three shell <span class="claude-mark">hooks</span> install once into the developer's local environment. They enforce quality automatically — no step to remember, no discipline required, applies to AI sessions and human commits alike. <em>Watch them work.</em></p>
+        <div class="hf-frame slide-body">
+          <div class="hf-body">
+            <!-- HOOK 1: post-edit-format.sh -->
+            <div class="hf-station">
+              <div class="hf-station-head">
+                <span class="hf-station-num">HOOK 01</span>
+                <div class="hf-station-name">post-edit-format.sh</div>
+                <div class="hf-station-trigger">Trigger: <code>PostToolUse</code> · every <code>.cs</code> file Edit/Write</div>
+              </div>
+              <div class="hf-station-body">
+                <div class="hf-attempt fmt">
+                  <div class="hf-line"><span class="hf-comment">// Claude writes Shipment.cs</span>
+<span class="hf-kw">if</span> (x &gt; <span class="hf-tp">0</span>){<span class="hf-kw">return</span> <span class="hf-kw">true</span>;}</div>
+                  <div class="hf-msg"><span class="hf-icon">✎</span>auto-formatted · 8ms</div>
+                  <div class="hf-line"><span class="hf-kw">if</span> (x &gt; <span class="hf-tp">0</span>)
+{
+    <span class="hf-kw">return</span> <span class="hf-kw">true</span>;
+}</div>
+                </div>
+                <div class="hf-attempt fmt">
+                  <div class="hf-line"><span class="hf-comment">// Claude edits ShipmentRepository.cs</span>
+<span class="hf-kw">var</span> q=<span class="hf-fn">db</span>.Shipments.<span class="hf-fn">Where</span>(s=&gt;s.Id==id);</div>
+                  <div class="hf-msg"><span class="hf-icon">✎</span>auto-formatted · spaces normalized</div>
+                </div>
+                <div class="hf-attempt passed">
+                  <div class="hf-line"><span class="hf-comment">// Already formatted</span>
+<span class="hf-kw">return</span> result.<span class="hf-fn">Match</span>(<span class="hf-tp">Ok</span>, <span class="hf-tp">Problem</span>);</div>
+                  <div class="hf-msg"><span class="hf-icon">✓</span>no changes needed</div>
+                </div>
+              </div>
+              <div class="hf-tally">
+                <span><strong>3</strong> Edits intercepted</span>
+                <span class="hf-passed-count">0 manual format steps</span>
+              </div>
+            </div>
+
+            <!-- HOOK 2: pre-bash-guard.sh -->
+            <div class="hf-station">
+              <div class="hf-station-head">
+                <span class="hf-station-num">HOOK 02</span>
+                <div class="hf-station-name">pre-bash-guard.sh</div>
+                <div class="hf-station-trigger">Trigger: <code>PreToolUse</code> · before any <code>Bash</code> tool call</div>
+              </div>
+              <div class="hf-station-body">
+                <div class="hf-attempt blocked">
+                  <div class="hf-line">$ git push --force origin main</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>destructive · confirm? [y/N]</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line">$ git reset --hard HEAD~3</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>destructive · would orphan 3 commits</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line">$ rm -rf /Users/dev/work</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>blocked · path outside safe dirs</div>
+                </div>
+                <div class="hf-attempt passed">
+                  <div class="hf-line">$ rm -rf ./bin ./obj</div>
+                  <div class="hf-msg"><span class="hf-icon">✓</span>safe path · permitted</div>
+                </div>
+              </div>
+              <div class="hf-tally">
+                <span class="hf-blocked-count"><strong>3</strong> destructive blocked</span>
+                <span class="hf-passed-count">1 safe passed</span>
+              </div>
+            </div>
+
+            <!-- HOOK 3: pre-commit-antipattern.sh -->
+            <div class="hf-station">
+              <div class="hf-station-head">
+                <span class="hf-station-num">HOOK 03</span>
+                <div class="hf-station-name">pre-commit-antipattern.sh</div>
+                <div class="hf-station-trigger">Trigger: <code>git commit</code> · scans staged <code>.cs</code> diffs</div>
+              </div>
+              <div class="hf-station-body">
+                <div class="hf-attempt blocked">
+                  <div class="hf-line"><span class="hf-kw">var</span> id = <span class="hf-tp">Guid</span>.<span class="hf-fn">NewGuid</span>();</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>use <code style="font-size:10px;color:#fca5a5">Guid.CreateVersion7()</code> — time-ordered</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line"><span class="hf-tp">DateTime</span>.UtcNow.<span class="hf-fn">AddDays</span>(<span class="hf-tp">7</span>)</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>inject <code style="font-size:10px;color:#fca5a5">TimeProvider</code> — testable clock</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line"><span class="hf-kw">async void</span> <span class="hf-fn">HandleAsync</span>()</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span><code style="font-size:10px;color:#fca5a5">async void</code> — exceptions swallowed</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line"><span class="hf-kw">var</span> r = client.<span class="hf-fn">GetAsync</span>(url).Result;</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>sync-over-async — deadlock risk</div>
+                </div>
+                <div class="hf-attempt blocked">
+                  <div class="hf-line"><span class="hf-kw">var</span> http = <span class="hf-kw">new</span> <span class="hf-tp">HttpClient</span>();</div>
+                  <div class="hf-msg"><span class="hf-icon">✕</span>register typed client via <code style="font-size:10px;color:#fca5a5">IHttpClientFactory</code></div>
+                </div>
+                <div class="hf-attempt passed">
+                  <div class="hf-line"><span class="hf-kw">var</span> id = <span class="hf-tp">Guid</span>.<span class="hf-fn">CreateVersion7</span>();</div>
+                  <div class="hf-msg"><span class="hf-icon">✓</span>passed · time-ordered GUID</div>
+                </div>
+              </div>
+              <div class="hf-tally">
+                <span class="hf-blocked-count"><strong>5</strong> violations · commit rejected</span>
+                <span class="hf-passed-count">1 ✓</span>
+              </div>
+            </div>
+          </div>
+          <div class="hf-foot">
+            These rules are not in your head. <em>They're in the build.</em>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="5">
+        <div class="slide-eyebrow"><span class="pill">05</span><span>Layer · 5 Knowledge documents</span></div>
+        <h3>The reasoning,<br>not just the rule.</h3>
+        <p class="slide-sub">Knowledge documents explain <em>why</em> decisions were made and <em>what</em> mistakes to avoid. Loaded automatically when the topic comes up. Live in <code>.claude/knowledge/</code>.</p>
+        <div class="ship-grid slide-body">
+          <div class="ship-card">
+            <div class="ship-card-name">package-recommendations.md</div>
+            <div class="ship-card-title">Approved packages with rationale</div>
+            <div class="ship-card-body">Every package — what it does, why chosen over alternatives, when NOT to use it. <strong>MediatR locked at v12.x</strong> (v13+ is commercial). Newtonsoft.Json present only for <code>VersionedJsonConverter</code>. HybridCache explicitly excluded.</div>
+          </div>
+          <div class="ship-card">
+            <div class="ship-card-name">adr-result-over-exceptions.md</div>
+            <div class="ship-card-title">ADR · Result over throw</div>
+            <div class="ship-card-body">Two failure categories (expected vs unexpected). Why exceptions cost 100–1000× more than returning a value. How <code>ExceptionHandlingPipelineBehavior</code> converts <code>EntityNotFoundException</code> to <code>Result.Failure</code> — handlers never null-check.</div>
+          </div>
+          <div class="ship-card">
+            <div class="ship-card-name">adr-ef-core-with-dapper.md</div>
+            <div class="ship-card-title">ADR · EF + Dapper boundary</div>
+            <div class="ship-card-body">EF Core for writes and simple LINQ. Dapper for CTEs, window functions, cross-table aggregations. Shared <code>IDbConnection</code>. <strong>Soft-delete Dapper gotcha</strong> — global filters don't apply, must add <code>AND deleted_at IS NULL</code> manually.</div>
+          </div>
+          <div class="ship-card">
+            <div class="ship-card-name">common-antipatterns.md</div>
+            <div class="ship-card-title">15 anti-patterns with fixes</div>
+            <div class="ship-card-body">Each with a wrong example, a right example, and the reason. <code>Guid.NewGuid()</code>, <code>async void</code>, sync-over-async, <code>new HttpClient()</code>, <code>DateTime.Now</code>, throwing for business failures, broad <code>catch Exception</code>, missing <code>.Include()</code>, and more.</div>
+          </div>
+          <div class="ship-card">
+            <div class="ship-card-name">roslyn-navigator.md</div>
+            <div class="ship-card-title">15 MCP tools, full reference</div>
+            <div class="ship-card-body">Every Roslyn Navigator tool with token cost table, known false positives (EF config classes, integration event handlers, <code>[SensitiveData]</code>), and workflow recipes — pre-refactor audit, interface-change impact, architecture health check.</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="6">
+        <div class="slide-eyebrow"><span class="pill">06</span><span>Layer · 15 Roslyn MCP Tools</span></div>
+        <h3>Semantic intelligence.<br><em>10× cheaper</em> navigation.</h3>
+        <p class="slide-sub">The Roslyn Navigator MCP server connects <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> directly to the .NET compiler's semantic model — the same engine that powers Visual Studio IntelliSense. Not grep. Not file parsing. Real type understanding, in real time, at a fraction of the token cost.</p>
+        <div class="slide-body" style="overflow-y:auto;min-height:0">
+          <table class="cost-table">
+            <thead><tr><th style="width:30%">Question</th><th style="width:35%">File reads</th><th>Roslyn MCP</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="col-q">What implements <code>ICommandHandler</code>?</td>
+                <td class="col-bad">Open every handler file to check — <strong>500–2,000 tokens each</strong></td>
+                <td class="col-good"><code>find_implementations</code> — <strong>30–80 tokens</strong>, all handlers returned</td>
+              </tr>
+              <tr>
+                <td class="col-q">Who calls <code>Order.Create()</code>?</td>
+                <td class="col-bad">Grep → open each match → read context — <strong>1,000+ tokens</strong></td>
+                <td class="col-good"><code>find_callers</code> — <strong>30–100 tokens</strong>, every call site with line numbers</td>
+              </tr>
+              <tr>
+                <td class="col-q">Any <code>Guid.NewGuid()</code> in the solution?</td>
+                <td class="col-bad">Regex grep — misses generated code, hits comments, false positives</td>
+                <td class="col-good"><code>detect_antipatterns</code> — semantic detection, <strong>60 tokens</strong>, zero false positives</td>
+              </tr>
+              <tr>
+                <td class="col-q">Any cross-module boundary violations?</td>
+                <td class="col-bad">Manually inspect all project references — <strong>hours</strong></td>
+                <td class="col-good"><code>detect_circular_dependencies</code> — full module audit, <strong>150 tokens</strong></td>
+              </tr>
+              <tr>
+                <td class="col-q">What's <code>Order</code>'s full inheritance chain?</td>
+                <td class="col-bad">Read entity file → base files → their bases — recursive reads</td>
+                <td class="col-good"><code>get_type_hierarchy</code> — full chain + interfaces, <strong>40 tokens</strong></td>
+              </tr>
+              <tr>
+                <td class="col-q">Which handlers have no test coverage?</td>
+                <td class="col-bad">Compare test file names against handler files manually</td>
+                <td class="col-good"><code>get_test_coverage_map</code> — structural gap report, <strong>50 tokens</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:18px;padding:16px 20px;border-radius:10px;border:1px solid rgba(103,232,249,.2);background:rgba(103,232,249,.06);font-size:14px;color:var(--muted2);line-height:1.6">
+            <strong style="color:var(--ai-l)">One install, then automatic for every developer.</strong> <code style="font-family:'Geist Mono',monospace;color:var(--ai-l)">dotnet tool install -g CWM.RoslynNavigator</code> — once per machine. The <code style="font-family:'Geist Mono',monospace;color:var(--ai-l)">.mcp.json</code> at the repo root registers it for everyone who clones. <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> starts using it immediately.
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="ships">
+      <button class="slide-arrow prev" data-action="prev"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="slide-dots" data-dots="ships"></div>
+      <span class="slide-counter" data-counter="ships">1 / 7</span>
+      <button class="slide-arrow next" data-action="next"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ────────── CHAPTER 2: THE PROBLEM ────────── -->
+  <section class="snap-section chapter" id="problem" data-section="problem" data-color="red">
+    <div class="chapter-amb tl"></div>
+    <div class="chapter-amb br"></div>
+
+    <header class="chapter-header">
+      <div class="chapter-eyebrow">
+        <span class="num">Ch. 2 / 5</span>
+        <span>The Problem</span>
+      </div>
+      <h2 class="chapter-name">Every session starts <em>from zero</em>.</h2>
+      <p class="chapter-tagline"><img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> is powerful. It's also stateless. Without context, it forgets every architectural decision your team has made — every session, every developer, every time.</p>
+    </header>
+
+    <div class="slide-track" data-track="problem">
+
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Overview</span></div>
+        <h3 data-typewriter>What <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> forgets,<br>session after session.</h3>
+        <p class="slide-sub">It compiles, it's idiomatic .NET, it survives review if no one's paying close attention — and it gradually drifts your codebase away from the design your team built.</p>
+        <div class="intro-grid">
+          <div class="pillar">
+            <div class="pillar-num">01</div>
+            <div class="pillar-name">Stateless by design</div>
+            <div class="pillar-desc">Every session is a clean slate. Conventions, decisions, naming patterns — gone the moment the chat closes.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">02</div>
+            <div class="pillar-name">Drift accumulates silently</div>
+            <div class="pillar-desc">Small misalignments compound. By month three, the codebase has two ways to do everything — and nobody remembers why.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">03</div>
+            <div class="pillar-name">Reviewers become the firewall</div>
+            <div class="pillar-desc">Architecture enforcement falls to human attention. Slow, expensive, error-prone — and the same comments appear PR after PR.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">04</div>
+            <div class="pillar-name">Re-explanation tax</div>
+            <div class="pillar-desc">Tokens spent restating context at the start of every session. Less budget left for the actual work.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">05</div>
+            <div class="pillar-name">Onboarding goes backward</div>
+            <div class="pillar-desc">Junior devs lack the conventions to catch wrong AI output. They ship the drift faster than the team can review it.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">06</div>
+            <div class="pillar-name">Generic .NET ≠ your .NET</div>
+            <div class="pillar-desc">Idiomatic public-internet patterns. Wrong for your specific architecture, every time, by default.</div>
+          </div>
+        </div>
+        <div class="coming"><span class="coming-arrow">→</span>Scroll right · the cost of forgetting</div>
+      </article>
+
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Without vs With</span></div>
+        <h3>Two teams. Same model.<br>Different <em>review backlogs</em>.</h3>
+        <p class="slide-sub">The teams getting consistent output from AI aren't using better models. They've solved the context problem.</p>
+        <div class="compare slide-body">
+          <div class="compare-card compare-bad">
+            <div class="compare-head">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M5 5l4 4M9 5l-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Without the template
+              <span class="compare-tag">drift</span>
+            </div>
+            <ul class="compare-list">
+              <li>Re-explain architecture conventions at the start of every session</li>
+              <li>Catch <code>Guid.NewGuid()</code>, wrong base classes, and missing metadata in PR review</li>
+              <li>Spend hours scaffolding a new module by hand</li>
+              <li>Apply a migration without reviewing the generated SQL first</li>
+              <li>Read 500–2,000 token files to find a single type definition</li>
+              <li><code>DateTime.Now</code> and <code>async void</code> slip through to git</li>
+              <li>New developer uses <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> and introduces drift on day two</li>
+            </ul>
+          </div>
+          <div class="compare-card compare-good">
+            <div class="compare-head">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M4 7l2 2 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              With the template
+              <span class="compare-tag">contained</span>
+            </div>
+            <ul class="compare-list">
+              <li><code>CLAUDE.md</code> loads your architecture into every session automatically</li>
+              <li>Convention scan runs before code leaves <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" />'s hands</li>
+              <li><code>/new-module Billing</code> — complete module, correctly structured, in one <span class="claude-mark">command</span></li>
+              <li><code>/migration</code> reviews SQL before applying — destructive changes surface first</li>
+              <li>Roslyn MCP queries cost 30–150 tokens — <strong>~10× cheaper</strong> than file reads</li>
+              <li>Pre-commit <span class="claude-mark">hook</span> blocks 5 anti-pattern categories on every staged diff</li>
+              <li>New developer gets senior-level architectural context from the first session</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Same prompt · with vs without</span></div>
+        <h3>One prompt.<br>Different <em>context</em>. Different <em>code</em>.</h3>
+        <p class="slide-sub">Same model, same prompt for an <code>Invoice</code> aggregate. Left was generated <em>without</em> project context. Right was generated <em>with</em> the template's <span class="claude-mark">skills</span> loaded. <strong>No corrections in either case</strong> — just different rules in scope.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;min-height:0">
+          <div class="compare-codes">
+            <!-- LEFT: without template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-bad">
+                <span class="compare-banner-icon">✕</span>
+                <span class="compare-banner-tag">without template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">six review comments — drift</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Invoice.cs</span>
+                  <span class="code-tag bad">wrong</span>
+                </div>
+                <div class="code-body"><span class="kw">public class</span> <span class="tp">Invoice</span>
+{
+    <span class="kw">public</span> <span class="tp">Guid</span> Id { <span class="kw">get</span>; <span class="kw">set</span>; } = <span class="hl-bad"><span class="tp">Guid</span>.<span class="fn">NewGuid</span>()</span>;
+    <span class="kw">public decimal</span> Amount { <span class="kw">get</span>; <span class="kw">set</span>; }
+    <span class="kw">public</span> <span class="hl-bad"><span class="kw">string</span> Status</span> { <span class="kw">get</span>; <span class="kw">set</span>; } = <span class="st">"Pending"</span>;
+
+    <span class="kw">public void</span> <span class="fn">Cancel</span>()
+    {
+        <span class="kw">if</span> (Status == <span class="st">"Paid"</span>)
+            <span class="hl-bad"><span class="kw">throw new</span> <span class="tp">InvalidOperationException</span>(<span class="st">"…"</span>)</span>;
+        Status = <span class="st">"Cancelled"</span>;
+    }
+}
+
+<span class="kw">public class</span> <span class="tp">CreateInvoiceHandler</span>
+    : <span class="tp">IRequestHandler</span>&lt;<span class="tp">CreateInvoiceCommand</span>, <span class="tp">Guid</span>&gt;
+{
+    <span class="kw">private readonly</span> <span class="hl-bad"><span class="tp">ApplicationDbContext</span> _db</span>;
+
+    <span class="kw">public async</span> <span class="tp">Task</span>&lt;<span class="tp">Guid</span>&gt; <span class="fn">Handle</span>(<span class="tp">CreateInvoiceCommand</span> cmd, <span class="tp">CancellationToken</span> ct)
+    {
+        <span class="kw">var</span> invoice = <span class="hl-bad"><span class="kw">new</span> <span class="tp">Invoice</span> { Amount = cmd.Amount }</span>;
+        _db.Invoices.<span class="fn">Add</span>(invoice);
+        <span class="kw">await</span> _db.<span class="fn">SaveChangesAsync</span>(ct);
+        <span class="kw">return</span> invoice.Id;
+    }
+}</div>
+              </div>
+            </div>
+
+            <!-- RIGHT: with template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-good">
+                <span class="compare-banner-icon">✓</span>
+                <span class="compare-banner-tag">with template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">first generation — no corrections</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Invoice.cs</span>
+                  <span class="code-tag good">right</span>
+                </div>
+                <div class="code-body"><span class="kw">public sealed class</span> <span class="tp">Invoice</span> : <span class="hl-good"><span class="tp">SoftDeletableEntity</span>, <span class="tp">IAggregateRoot</span></span>
+{
+    <span class="hl-good"><span class="kw">private</span> <span class="tp">Invoice</span>() { }</span>
+
+    <span class="kw">public decimal</span> Amount { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="hl-good"><span class="tp">InvoiceStatus</span> Status</span> { <span class="kw">get</span>; <span class="kw">private set</span>; }
+
+    <span class="kw">public static</span> <span class="hl-good"><span class="tp">Result</span>&lt;<span class="tp">Invoice</span>&gt;</span> <span class="fn">Create</span>(<span class="tp">Guid</span> customerId, <span class="kw">decimal</span> amount)
+    {
+        <span class="kw">if</span> (amount &lt;= <span class="nm">0</span>)
+            <span class="hl-good"><span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>&lt;<span class="tp">Invoice</span>&gt;(<span class="tp">InvoiceErrors</span>.AmountMustBePositive)</span>;
+
+        <span class="kw">var</span> invoice = <span class="kw">new</span> <span class="tp">Invoice</span>
+        {
+            Id = <span class="hl-good"><span class="tp">Guid</span>.<span class="fn">CreateVersion7</span>()</span>,
+            Amount = amount,
+            Status = <span class="tp">InvoiceStatus</span>.Pending
+        };
+        invoice.<span class="hl-good"><span class="fn">Raise</span>(<span class="kw">new</span> <span class="tp">InvoiceCreatedDomainEvent</span>(invoice.Id, customerId))</span>;
+        <span class="kw">return</span> invoice;
+    }
+
+    <span class="kw">public</span> <span class="hl-good"><span class="tp">Result</span></span> <span class="fn">Cancel</span>()
+    {
+        <span class="kw">if</span> (Status == <span class="tp">InvoiceStatus</span>.Paid)
+            <span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>(<span class="tp">InvoiceErrors</span>.CannotCancelPaidInvoice);
+        Status = <span class="tp">InvoiceStatus</span>.Cancelled;
+        <span class="fn">Raise</span>(<span class="kw">new</span> <span class="tp">InvoiceCancelledDomainEvent</span>(Id));
+        <span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Success</span>();
+    }
+}
+
+<span class="kw">internal sealed class</span> <span class="tp">CreateInvoiceCommandHandler</span>(
+    <span class="hl-good"><span class="tp">IInvoiceRepository</span></span> invoiceRepository,
+    <span class="hl-good"><span class="tp">IUnitOfWork</span>&lt;<span class="tp">IBillingModule</span>&gt;</span> uow)
+    : <span class="tp">ICommandHandler</span>&lt;<span class="tp">CreateInvoiceCommand</span>, <span class="tp">Guid</span>&gt;
+{ <span class="cm">/* … */</span> }</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>The principle</span></div>
+        <h3>Strict architecture.<br><em>Consistent</em> AI.</h3>
+        <p class="slide-sub">AI produces consistent output when the rules are consistent. A codebase that applies decisions case-by-case gives an AI nothing reliable to follow. There's no rule to encode if there's no rule being followed.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center;gap:32px">
+          <div class="pullquote">
+            <em>The architecture has to be strict enough to describe in writing</em> before AI can be consistent enough to follow it.
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:980px;margin:0 auto;width:100%">
+            <div class="info-card">
+              <div class="info-card-title">Architecture tests</div>
+              <div class="info-card-text"><strong>30+ rules</strong> auto-discover every module by namespace and apply automatically. Add a module, every rule applies — zero test code changes.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title">Five interceptors, one transaction</div>
+              <div class="info-card-text">Soft delete, audit fields, audit trail, cache guard, outbox — all run inside <code>SaveChangesAsync</code>, with no domain code involved.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title">Compile-time module isolation</div>
+              <div class="info-card-text">Cross-module references fail the build. <code>.csproj</code> only points at integration-event contracts — never another module's Domain or Application.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="problem">
+      <button class="slide-arrow prev" data-action="prev"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="slide-dots" data-dots="problem"></div>
+      <span class="slide-counter" data-counter="problem">1 / 4</span>
+      <button class="slide-arrow next" data-action="next"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ────────── CHAPTER 3: WHAT GETS ENCODED ────────── -->
+  <section class="snap-section chapter" id="encoded" data-section="encoded">
+    <div class="chapter-amb tl"></div>
+    <div class="chapter-amb br"></div>
+
+    <header class="chapter-header">
+      <div class="chapter-eyebrow">
+        <span class="num">Ch. 3 / 5</span>
+        <span>What Gets Encoded</span>
+      </div>
+      <h2 class="chapter-name">The mistakes that<br><em>stop showing up</em> in review.</h2>
+      <p class="chapter-tagline">The structural mistakes <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> makes without context aren't random — they're predictable, repeatable, and catchable. Once encoded, they stop being review comments and become baseline.</p>
+    </header>
+
+    <div class="slide-track" data-track="encoded">
+
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Overview</span></div>
+        <h3 data-typewriter>Four anti-patterns,<br>each <em>load-bearing</em>.</h3>
+        <p class="slide-sub">Generic <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> can't know your specific architecture. Each of these is something only someone who works in the codebase would catch. Encoding them moves them out of review.</p>
+        <div class="intro-grid">
+          <div class="pillar"><div class="pillar-num">01</div><div class="pillar-name">Integration event IDs</div><div class="pillar-desc"><code>Guid Id</code> → <code>Guid {Entity}Id</code>. Cross-module contracts can't change once consumers serialize against them.</div></div>
+          <div class="pillar"><div class="pillar-num">02</div><div class="pillar-name">Entity classification</div><div class="pillar-desc"><code>IAggregateRoot</code> vs <code>ICacheProjection</code>. Modules don't own borrowed data and shouldn't raise events on it.</div></div>
+          <div class="pillar"><div class="pillar-num">03</div><div class="pillar-name">JSONB persistence</div><div class="pillar-desc"><code>OwnsOne</code>/<code>ToJson</code> looks correct but breaks. <code>VersionedJsonConverter&lt;T&gt;</code> is the schema-safe choice.</div></div>
+          <div class="pillar"><div class="pillar-num">04</div><div class="pillar-name">Endpoint metadata</div><div class="pillar-desc">Missing <code>.WithName()</code> compiles fine, breaks Swagger silently. Non-negotiable on every endpoint.</div></div>
+          <div class="pillar"><div class="pillar-num">05</div><div class="pillar-name">Cross-module isolation</div><div class="pillar-desc">No direct service calls. No shared <code>DbContext</code>. Modules communicate through integration events only.</div></div>
+          <div class="pillar"><div class="pillar-num">06</div><div class="pillar-name">Module structure</div><div class="pillar-desc">Same five-folder shape, every bounded context, every time. Domain · Application · Infrastructure · Presentation · IntegrationEvents.</div></div>
+        </div>
+        <div class="coming"><span class="coming-arrow">→</span>Cross-module isolation, in code</div>
+      </article>
+
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Mistake · Cross-module coupling</span></div>
+        <h3>Modules talk through<br><em>contracts</em>, not handshakes.</h3>
+        <p class="slide-sub">Generic <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> wires modules with direct service calls — Orders calls <code>IBillingService.CreateInvoice()</code> and the build breaks the next time Billing changes. The template encodes the only legal path: <strong>integration events through the outbox</strong>. Cross-module method calls won't even compile.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;min-height:0">
+          <div class="compare-codes">
+            <!-- LEFT: without template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-bad">
+                <span class="compare-banner-icon">✕</span>
+                <span class="compare-banner-tag">without template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">coupled — Orders can't compile without Billing</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Orders/PlaceOrderHandler.cs</span>
+                  <span class="code-tag bad">coupled</span>
+                </div>
+                <div class="code-body"><span class="cm">// Orders takes a direct dependency on Billing</span>
+<span class="kw">internal sealed class</span> <span class="tp">PlaceOrderHandler</span>(
+    <span class="tp">IOrderRepository</span> orders,
+    <span class="hl-bad"><span class="tp">IBillingService</span> billing</span>,
+    <span class="tp">IUnitOfWork</span> uow)
+    : <span class="tp">ICommandHandler</span>&lt;<span class="tp">PlaceOrderCommand</span>, <span class="tp">Guid</span>&gt;
+{
+    <span class="kw">public async</span> <span class="tp">Task</span>&lt;<span class="tp">Result</span>&lt;<span class="tp">Guid</span>&gt;&gt; <span class="fn">Handle</span>(
+        <span class="tp">PlaceOrderCommand</span> cmd, <span class="tp">CancellationToken</span> ct)
+    {
+        <span class="kw">var</span> order = <span class="tp">Order</span>.<span class="fn">Create</span>(cmd.CustomerId, cmd.Total).Value;
+        orders.<span class="fn">Add</span>(order);
+
+        <span class="cm">// Direct call into another module's internals</span>
+        <span class="hl-bad"><span class="kw">await</span> billing.<span class="fn">CreateInvoiceAsync</span>(
+            order.Id, order.Total, ct)</span>;
+
+        <span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);
+        <span class="kw">return</span> order.Id;
+    }
+}
+<span class="cm">// Orders.csproj → Billing.Application.csproj — drift.</span></div>
+              </div>
+            </div>
+
+            <!-- RIGHT: with template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-good">
+                <span class="compare-banner-icon">✓</span>
+                <span class="compare-banner-tag">with template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">isolated — modules ship independently</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Orders/PlaceOrderHandler.cs</span>
+                  <span class="code-tag good">isolated</span>
+                </div>
+                <div class="code-body"><span class="cm">// Orders knows nothing about Billing</span>
+<span class="kw">internal sealed class</span> <span class="tp">PlaceOrderHandler</span>(
+    <span class="tp">IOrderRepository</span> orders,
+    <span class="hl-good"><span class="tp">IUnitOfWork</span>&lt;<span class="tp">IOrdersModule</span>&gt;</span> uow)
+    : <span class="tp">ICommandHandler</span>&lt;<span class="tp">PlaceOrderCommand</span>, <span class="tp">Guid</span>&gt;
+{
+    <span class="kw">public async</span> <span class="tp">Task</span>&lt;<span class="tp">Result</span>&lt;<span class="tp">Guid</span>&gt;&gt; <span class="fn">Handle</span>(
+        <span class="tp">PlaceOrderCommand</span> cmd, <span class="tp">CancellationToken</span> ct)
+    {
+        <span class="kw">var</span> order = <span class="tp">Order</span>.<span class="fn">Create</span>(cmd.CustomerId, cmd.Total).Value;
+        <span class="hl-good">order.<span class="fn">Raise</span>(<span class="kw">new</span> <span class="tp">OrderPlacedDomainEvent</span>(
+            order.Id, order.CustomerId, order.Total))</span>;
+
+        orders.<span class="fn">Add</span>(order);
+        <span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);   <span class="cm">// outbox row created</span>
+        <span class="kw">return</span> order.Id;
+    }
+}
+
+<span class="cm">// Billing subscribes via outbox → IEventBus → inbox.</span>
+<span class="cm">// Orders.csproj → only IntegrationEvents contracts.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Mistake · Integration event IDs</span></div>
+        <h3>Cross-module contracts<br>that <em>can't change</em>.</h3>
+        <p class="slide-sub">Generic <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> names them <code>Guid Id</code> or guesses at a type. Once a consumer serializes against the contract, the field name is permanent. The template enforces <code>Guid {EntityName}Id</code> from the first integration event written.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;min-height:0">
+          <div class="compare-codes">
+            <!-- LEFT: without template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-bad">
+                <span class="compare-banner-icon">✕</span>
+                <span class="compare-banner-tag">without template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">brittle — name is forever, meaning is unclear</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">OrderPlacedEvent.cs</span>
+                  <span class="code-tag bad">brittle</span>
+                </div>
+                <div class="code-body"><span class="cm">// Cross-module contract — name is forever</span>
+<span class="kw">public record</span> <span class="tp">OrderPlacedEvent</span>(
+    <span class="hl-bad"><span class="tp">Guid</span> Id</span>,
+    <span class="kw">decimal</span> Total,
+    <span class="tp">DateTime</span> PlacedAt
+);
+
+<span class="cm">// Subscriber in another module:</span>
+<span class="kw">public class</span> <span class="tp">BillingHandler</span>
+{
+    <span class="kw">void</span> <span class="fn">Handle</span>(<span class="tp">OrderPlacedEvent</span> evt)
+    {
+        <span class="cm">// Is evt.Id the order? The customer?</span>
+        <span class="cm">// The event itself? You're guessing.</span>
+        <span class="kw">var</span> orderId = evt.<span class="hl-bad">Id</span>;
+    }
+}</div>
+              </div>
+            </div>
+
+            <!-- RIGHT: with template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-good">
+                <span class="compare-banner-icon">✓</span>
+                <span class="compare-banner-tag">with template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">explicit — every ID is named for what it is</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">OrderPlacedIntegrationEvent.cs</span>
+                  <span class="code-tag good">explicit</span>
+                </div>
+                <div class="code-body"><span class="cm">// Convention: Guid {EntityName}Id, never just Id</span>
+<span class="kw">public sealed record</span> <span class="tp">OrderPlacedIntegrationEvent</span>(
+    <span class="tp">Guid</span> Id,
+    <span class="tp">DateTime</span> OccurredOnUtc,
+    <span class="hl-good"><span class="tp">Guid</span> OrderId</span>,
+    <span class="hl-good"><span class="tp">Guid</span> CustomerId</span>,
+    <span class="kw">decimal</span> Total
+) : <span class="tp">IntegrationEvent</span>(Id, OccurredOnUtc);
+
+<span class="cm">// Subscriber — every reference is unambiguous:</span>
+<span class="kw">var</span> orderId    = evt.<span class="hl-good">OrderId</span>;
+<span class="kw">var</span> customerId = evt.<span class="hl-good">CustomerId</span>;
+<span class="kw">var</span> eventId    = evt.Id;</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>Mistake · Cache vs aggregate</span></div>
+        <h3>Cache projections aren't<br><em>aggregate roots</em>.</h3>
+        <p class="slide-sub">Local read-copies of another module's data <em>look</em> like aggregates. Without context, <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> marks them <code>IAggregateRoot</code>. The module doesn't own that data and shouldn't raise domain events on it. The template encodes the distinction.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;min-height:0">
+          <div class="compare-codes">
+            <!-- LEFT: without template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-bad">
+                <span class="compare-banner-icon">✕</span>
+                <span class="compare-banner-tag">without template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">wrong base — module raises events on borrowed data</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Shipments/OrderCache.cs</span>
+                  <span class="code-tag bad">wrong base</span>
+                </div>
+                <div class="code-body"><span class="cm">// Local copy of Order data inside Shipments module</span>
+<span class="kw">public sealed class</span> <span class="tp">OrderCache</span>
+    : <span class="hl-bad"><span class="tp">SoftDeletableEntity</span>, <span class="tp">IAggregateRoot</span></span>
+{
+    <span class="kw">public</span> <span class="tp">Guid</span> Id { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="tp">Guid</span> CustomerId { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="kw">decimal</span> Total { <span class="kw">get</span>; <span class="kw">private set</span>; }
+
+    <span class="cm">// Now Shipments thinks it OWNS this data</span>
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">Update</span>(<span class="kw">decimal</span> total)
+    {
+        Total = total;
+        <span class="hl-bad"><span class="fn">Raise</span>(<span class="kw">new</span> <span class="tp">OrderTotalChangedEvent</span>(Id))</span>;
+        <span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Success</span>();
+    }
+}</div>
+              </div>
+            </div>
+
+            <!-- RIGHT: with template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-good">
+                <span class="compare-banner-icon">✓</span>
+                <span class="compare-banner-tag">with template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">borrowed — read-only mirror, updated by events only</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">Shipments/OrderCache.cs</span>
+                  <span class="code-tag good">correct interface</span>
+                </div>
+                <div class="code-body"><span class="cm">// Cache projections marked explicitly</span>
+<span class="kw">public sealed class</span> <span class="tp">OrderCache</span>
+    : <span class="tp">Entity</span>, <span class="hl-good"><span class="tp">ICacheProjection</span></span>
+{
+    <span class="kw">public</span> <span class="tp">Guid</span> Id { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="hl-good"><span class="tp">Guid</span> RefOrderId</span> { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="tp">Guid</span> CustomerId { <span class="kw">get</span>; <span class="kw">private set</span>; }
+    <span class="kw">public</span> <span class="kw">decimal</span> Total { <span class="kw">get</span>; <span class="kw">private set</span>; }
+
+    <span class="cm">// Updates only via integration events</span>
+    <span class="hl-good"><span class="kw">internal void</span> <span class="fn">UpdateFromEvent</span>(<span class="kw">decimal</span> total)
+        =&gt; Total = total;</span>
+
+    <span class="cm">// no Raise() — Shipments doesn't own this</span>
+}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="4">
+        <div class="slide-eyebrow"><span class="pill">04</span><span>Mistake · Endpoint metadata</span></div>
+        <h3>The silent Swagger break.</h3>
+        <p class="slide-sub">A minimal API endpoint without <code>.WithName("UniqueOperationId")</code> compiles cleanly and fails silently. Swagger groups endpoints incorrectly. No error, no warning, wrong documentation generated. The template makes it non-negotiable.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;min-height:0">
+          <div class="compare-codes">
+            <!-- LEFT: without template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-bad">
+                <span class="compare-banner-icon">✕</span>
+                <span class="compare-banner-tag">without template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">silent — compiles, breaks OpenAPI</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">CreateInvoiceEndpoint.cs</span>
+                  <span class="code-tag bad">silent break</span>
+                </div>
+                <div class="code-body"><span class="kw">internal sealed class</span> <span class="tp">CreateInvoiceEndpoint</span>
+    : <span class="tp">IEndpoint</span>
+{
+    <span class="kw">public void</span> <span class="fn">MapEndpoint</span>(<span class="tp">RouteGroupBuilder</span> group)
+    {
+        group.<span class="fn">MapPost</span>(<span class="st">"/"</span>, <span class="fn">CreateInvoiceAsync</span>);
+
+        <span class="cm">// ⚠ no .WithName</span>
+        <span class="cm">// ⚠ no .MapToApiVersion</span>
+        <span class="cm">// ⚠ no .Produces&lt;T&gt;</span>
+        <span class="cm">// Compiles cleanly. Breaks OpenAPI.</span>
+    }
+}
+
+<span class="cm">// Swagger groups this with the wrong tag</span>
+<span class="cm">// or generates a duplicate operationId.</span>
+<span class="cm">// You discover it AFTER a client integrates.</span></div>
+              </div>
+            </div>
+
+            <!-- RIGHT: with template -->
+            <div class="compare-col">
+              <div class="compare-banner compare-banner-good">
+                <span class="compare-banner-icon">✓</span>
+                <span class="compare-banner-tag">with template</span>
+                <span class="compare-banner-sep"></span>
+                <span class="compare-banner-outcome">contractual — every endpoint, every time</span>
+              </div>
+              <div class="code-panel">
+                <div class="code-header">
+                  <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                  <span class="code-filename">CreateInvoiceEndpoint.cs</span>
+                  <span class="code-tag good">contractual</span>
+                </div>
+                <div class="code-body"><span class="kw">internal sealed class</span> <span class="tp">CreateInvoiceEndpoint</span>
+    : <span class="tp">IEndpoint</span>
+{
+    <span class="kw">public void</span> <span class="fn">MapEndpoint</span>(<span class="tp">RouteGroupBuilder</span> group)
+    {
+        group.<span class="fn">MapPost</span>(<span class="st">"/"</span>, <span class="fn">CreateInvoiceAsync</span>)
+            .<span class="hl-good"><span class="fn">WithName</span>(<span class="st">"CreateInvoice"</span>)</span>
+            .<span class="hl-good"><span class="fn">WithSummary</span>(<span class="st">"Create a new invoice"</span>)</span>
+            .<span class="hl-good"><span class="fn">MapToApiVersion</span>(<span class="kw">new</span> <span class="tp">ApiVersion</span>(<span class="nm">1</span>, <span class="nm">0</span>))</span>
+            .<span class="hl-good"><span class="fn">Produces</span>&lt;<span class="tp">ApiEnvelope</span>&lt;<span class="tp">CreateInvoiceResponse</span>&gt;&gt;(<span class="nm">201</span>)</span>
+            .<span class="fn">ProducesValidationProblem</span>()
+            .<span class="fn">RequireAuthorization</span>();
+    }
+}
+
+<span class="cm">// Three required calls. Skill enforces them.</span>
+<span class="cm">// Swagger gets the right operationId, every time.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="encoded">
+      <button class="slide-arrow prev" data-action="prev"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="slide-dots" data-dots="encoded"></div>
+      <span class="slide-counter" data-counter="encoded">1 / 5</span>
+      <button class="slide-arrow next" data-action="next"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ────────── CHAPTER 4: WALKTHROUGH ────────── -->
+  <section class="snap-section chapter" id="walkthrough" data-section="walkthrough" data-color="green">
+    <div class="chapter-amb tl"></div>
+    <div class="chapter-amb br"></div>
+
+    <header class="chapter-header">
+      <div class="chapter-eyebrow">
+        <span class="num">Ch. 4 / 5</span>
+        <span>Walkthrough</span>
+      </div>
+      <h2 class="chapter-name">From zero to<br><em>reviewable PR</em>.</h2>
+      <p class="chapter-tagline">A new billing module — invoices, line items, status transitions, cross-module event to notify orders. Five <span class="claude-mark">commands</span>. No corrections. No re-explanations. Just judgment about the domain.</p>
+    </header>
+
+    <div class="slide-track" data-track="walkthrough">
+
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Overview</span></div>
+        <h3 data-typewriter>Five <span class="claude-mark">commands</span>.<br>One reviewable PR.</h3>
+        <p class="slide-sub">What <em>didn't</em> happen: no context explanation at the start, no corrections for wrong base classes, no reminder about GUID strategy, no Swagger issue discovered three days after merge, no formatting cleanup before committing. The session was about the domain — the only part that required judgment.</p>
+        <div class="intro-grid">
+          <div class="pillar"><div class="pillar-num">01</div><div class="pillar-name">/new-module Billing</div><div class="pillar-desc">Five projects, references, DbContext, outbox/inbox jobs, host wiring — one <span class="claude-mark">command</span>.</div></div>
+          <div class="pillar"><div class="pillar-num">02</div><div class="pillar-name">/domain-modeling</div><div class="pillar-desc">Invoice aggregate with all conventions correct on first generation. No corrections.</div></div>
+          <div class="pillar"><div class="pillar-num">03</div><div class="pillar-name">/integration-event</div><div class="pillar-desc">Cross-module contract with <code>Guid InvoiceId</code> — naming right before consumers exist.</div></div>
+          <div class="pillar"><div class="pillar-num">04</div><div class="pillar-name">/endpoint POST /invoices</div><div class="pillar-desc">Endpoint trio + DTOs + command/handler/validator. <code>.WithName</code>, <code>.MapToApiVersion</code>, <code>.Produces&lt;ApiEnvelope&lt;T&gt;&gt;</code> — all enforced.</div></div>
+          <div class="pillar"><div class="pillar-num">05</div><div class="pillar-name">/verify</div><div class="pillar-desc">Build · domain tests · application tests · integration tests · convention scan. All green.</div></div>
+        </div>
+        <div class="coming"><span class="coming-arrow">→</span>Open the session, <span class="claude-mark">command</span> by <span class="claude-mark">command</span></div>
+      </article>
+
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Step 1 · Scaffold</span></div>
+        <h3>Five projects,<br><em>correctly wired</em>, in one <span class="claude-mark">command</span>.</h3>
+        <p class="slide-sub">The structural skeleton is the part you don't want a junior — or a tired senior — to do by hand. Project references, DbContext registration, outbox/inbox jobs, host wiring. <strong>Mistakes here surface as confusing build errors three days later.</strong> The <span class="claude-mark">skill</span> encodes the right scaffold once — every module after it is correct on the first try.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="scaffold-viz" id="scaffold-viz-new-module"
+               data-cmd="/new-module Billing"
+               data-status="scaffolding 7 projects (5 layers + 2 test) · wiring references · registering DbContext…"
+               data-done="7 projects · references wired · BillingDbContext + ProcessOutbox/InboxJob · BillingModule registered · Domain.Tests + Application.Tests scaffolded">
+            <!-- LEFT: Claude Code CLI -->
+            <div class="scaffold-term">
+              <div class="scaffold-term-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="cc-asterisk">✻</span>
+                <span class="scaffold-term-title">
+                  <span class="cc-brand">Claude Code</span><span class="cc-divider">·</span><span class="cc-path">~/Modular-Template</span>
+                </span>
+              </div>
+              <div class="scaffold-term-body">
+                <div class="scaffold-line">
+                  <span class="scaffold-prompt-mark">›</span>
+                  <span class="scaffold-cmd"></span>
+                  <span class="scaffold-caret"></span>
+                </div>
+                <div class="scaffold-status">
+                  <span class="scaffold-status-icon">◐</span>
+                  <span class="scaffold-status-text"></span>
+                </div>
+                <div class="scaffold-done">
+                  <span class="scaffold-done-icon">✓</span>
+                  <span class="scaffold-done-text"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: VS Code Solution Explorer -->
+            <div class="scaffold-tree">
+              <div class="scaffold-tree-header">
+                <span class="scaffold-tree-title-wrap">
+                  <span class="se-folder-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1.5 4.5h4l1.5 1.5h7.5v7a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8.5z"/>
+                    </svg>
+                  </span>
+                  <span class="scaffold-tree-title">SOLUTION EXPLORER</span>
+                </span>
+                <span class="scaffold-tree-sln-wrap">
+                  <span class="sln-chevron">▾</span>
+                  <span class="sln-name">Modular-Template.sln</span>
+                </span>
+              </div>
+              <div class="scaffold-tree-body">
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>src/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▸</span><span>  Common/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  Modules/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▸</span><span>    SampleOrders/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▸</span><span>    SampleSales/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>    Billing/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>      Domain/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>      Application/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>      Infrastructure/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        BillingDbContext.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        BillingModule.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        ProcessOutboxJob.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        ProcessInboxJob.cs</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>      Presentation/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>      IntegrationEvents/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>      test/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>        Billing.Domain.Tests/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▸</span><span>        Billing.Application.Tests/</span></div>
+                <div class="t-row t-new t-csproj"><span class="t-glyph">→</span><span>      7 .csproj files · references wired · xUnit + NSubstitute pre-loaded</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pullquote" style="margin-top:0">
+            The scaffold is right because it was generated from a <span class="claude-mark">skill</span> that <em>knows</em> the right scaffold. Not from a template that approximates it.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Step 2 · Domain</span></div>
+        <h3>Domain modeling,<br><em>first generation</em>, no corrections.</h3>
+        <p class="slide-sub">Invoice aggregate. Every architectural decision your team made about aggregates, encoded into the <span class="claude-mark">skill</span>, applied here. <code>sealed</code> · <code>Guid.CreateVersion7()</code> · <code>Result&lt;T&gt;</code> factories · domain events raised in-place. None of it required a correction.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="scaffold-viz" id="scaffold-viz-domain"
+               data-cmd="/domain-modeling Invoice"
+               data-status="scaffolding aggregate · value objects · errors · domain events…"
+               data-done="Invoice aggregate + InvoiceStatus enum + InvoiceErrors + 2 domain events + IInvoiceRepository · zero corrections">
+            <!-- LEFT: Claude Code CLI -->
+            <div class="scaffold-term">
+              <div class="scaffold-term-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="cc-asterisk">✻</span>
+                <span class="scaffold-term-title">
+                  <span class="cc-brand">Claude Code</span><span class="cc-divider">·</span><span class="cc-path">~/Modular-Template</span>
+                </span>
+              </div>
+              <div class="scaffold-term-body">
+                <div class="scaffold-line">
+                  <span class="scaffold-prompt-mark">›</span>
+                  <span class="scaffold-cmd"></span>
+                  <span class="scaffold-caret"></span>
+                </div>
+                <div class="scaffold-status">
+                  <span class="scaffold-status-icon">◐</span>
+                  <span class="scaffold-status-text"></span>
+                </div>
+                <div class="scaffold-done">
+                  <span class="scaffold-done-icon">✓</span>
+                  <span class="scaffold-done-text"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: VS Code Solution Explorer -->
+            <div class="scaffold-tree">
+              <div class="scaffold-tree-header">
+                <span class="scaffold-tree-title-wrap">
+                  <span class="se-folder-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1.5 4.5h4l1.5 1.5h7.5v7a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8.5z"/>
+                    </svg>
+                  </span>
+                  <span class="scaffold-tree-title">SOLUTION EXPLORER</span>
+                </span>
+                <span class="scaffold-tree-sln-wrap">
+                  <span class="sln-chevron">▾</span>
+                  <span class="sln-name">Modular-Template.sln</span>
+                </span>
+              </div>
+              <div class="scaffold-tree-body">
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>src/Modules/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  Billing/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>    Domain/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>      Invoices/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        Invoice.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        InvoiceStatus.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        InvoiceErrors.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        InvoiceCreatedDomainEvent.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        InvoiceCancelledDomainEvent.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        IInvoiceRepository.cs</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pullquote" style="margin-top:0">
+            The aggregate is right because the <span class="claude-mark">skill</span> knows the shape, <em>not the words</em>.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>Step 3 · Integration Event</span></div>
+        <h3>Cross-module contracts,<br><em>named correctly</em> on line one.</h3>
+        <p class="slide-sub">Cross-module contract correct from line one. <code>Guid InvoiceId</code>, never <code>Guid Id</code>. The record carries IDs and primitives only — <em>no domain types leak</em>. The producer's domain event handler publishes via <code>IEventBus</code>; the consumer's inbox dedup is wired automatically.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="scaffold-viz" id="scaffold-viz-integration"
+               data-cmd="/integration-event InvoiceCreated"
+               data-status="scaffolding contract · domain event handler · publish wiring…"
+               data-done="InvoiceCreatedIntegrationEvent + handler in Application · IEventBus.Publish on commit · inbox dedup ready">
+            <!-- LEFT: Claude Code CLI -->
+            <div class="scaffold-term">
+              <div class="scaffold-term-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="cc-asterisk">✻</span>
+                <span class="scaffold-term-title">
+                  <span class="cc-brand">Claude Code</span><span class="cc-divider">·</span><span class="cc-path">~/Modular-Template</span>
+                </span>
+              </div>
+              <div class="scaffold-term-body">
+                <div class="scaffold-line">
+                  <span class="scaffold-prompt-mark">›</span>
+                  <span class="scaffold-cmd"></span>
+                  <span class="scaffold-caret"></span>
+                </div>
+                <div class="scaffold-status">
+                  <span class="scaffold-status-icon">◐</span>
+                  <span class="scaffold-status-text"></span>
+                </div>
+                <div class="scaffold-done">
+                  <span class="scaffold-done-icon">✓</span>
+                  <span class="scaffold-done-text"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: VS Code Solution Explorer -->
+            <div class="scaffold-tree">
+              <div class="scaffold-tree-header">
+                <span class="scaffold-tree-title-wrap">
+                  <span class="se-folder-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1.5 4.5h4l1.5 1.5h7.5v7a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8.5z"/>
+                    </svg>
+                  </span>
+                  <span class="scaffold-tree-title">SOLUTION EXPLORER</span>
+                </span>
+                <span class="scaffold-tree-sln-wrap">
+                  <span class="sln-chevron">▾</span>
+                  <span class="sln-name">Modular-Template.sln</span>
+                </span>
+              </div>
+              <div class="scaffold-tree-body">
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>src/Modules/Billing/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  IntegrationEvents/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>    InvoiceCreatedIntegrationEvent.cs</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  Application/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>    Invoices/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>      EventHandlers/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>        InvoiceCreatedDomainEventHandler.cs</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pullquote" style="margin-top:0">
+            Naming a cross-module contract <em>right from line one</em> is worth a thousand "rename in v2" debates.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="4">
+        <div class="slide-eyebrow"><span class="pill">04</span><span>Step 4 · Endpoint</span></div>
+        <h3>Endpoint metadata,<br><em>three required calls</em>, every time.</h3>
+        <p class="slide-sub"><code>.WithName("CreateInvoice")</code>, <code>.MapToApiVersion(...)</code>, <code>.Produces&lt;ApiEnvelope&lt;T&gt;&gt;()</code>. Three required calls. The <span class="claude-mark">skill</span> enforces them. Swagger gets the right operationId <em>every time</em>.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="scaffold-viz" id="scaffold-viz-endpoint"
+               data-cmd="/endpoint POST /invoices"
+               data-status="scaffolding endpoint · request DTO · response DTO · command + handler + validator…"
+               data-done="CreateInvoiceEndpoint with .WithName + .MapToApiVersion + .Produces · request/response DTOs · CreateInvoiceCommand + handler + validator">
+            <!-- LEFT: Claude Code CLI -->
+            <div class="scaffold-term">
+              <div class="scaffold-term-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="cc-asterisk">✻</span>
+                <span class="scaffold-term-title">
+                  <span class="cc-brand">Claude Code</span><span class="cc-divider">·</span><span class="cc-path">~/Modular-Template</span>
+                </span>
+              </div>
+              <div class="scaffold-term-body">
+                <div class="scaffold-line">
+                  <span class="scaffold-prompt-mark">›</span>
+                  <span class="scaffold-cmd"></span>
+                  <span class="scaffold-caret"></span>
+                </div>
+                <div class="scaffold-status">
+                  <span class="scaffold-status-icon">◐</span>
+                  <span class="scaffold-status-text"></span>
+                </div>
+                <div class="scaffold-done">
+                  <span class="scaffold-done-icon">✓</span>
+                  <span class="scaffold-done-text"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: VS Code Solution Explorer -->
+            <div class="scaffold-tree">
+              <div class="scaffold-tree-header">
+                <span class="scaffold-tree-title-wrap">
+                  <span class="se-folder-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1.5 4.5h4l1.5 1.5h7.5v7a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8.5z"/>
+                    </svg>
+                  </span>
+                  <span class="scaffold-tree-title">SOLUTION EXPLORER</span>
+                </span>
+                <span class="scaffold-tree-sln-wrap">
+                  <span class="sln-chevron">▾</span>
+                  <span class="sln-name">Modular-Template.sln</span>
+                </span>
+              </div>
+              <div class="scaffold-tree-body">
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>src/Modules/Billing/</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  Presentation/Endpoints/V1/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>    Invoices/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceEndpoint.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceRequest.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceResponse.cs</span></div>
+                <div class="t-row t-folder"><span class="t-glyph">▾</span><span>  Application/Invoices/</span></div>
+                <div class="t-row t-new t-folder"><span class="t-glyph">▾</span><span>    Commands/CreateInvoice/</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceCommand.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceCommandHandler.cs</span></div>
+                <div class="t-row t-new t-file"><span class="t-glyph">·</span><span>      CreateInvoiceCommandValidator.cs</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pullquote" style="margin-top:0">
+            <code>.WithName</code> isn't a style preference. It's <em>the operationId</em> downstream tooling depends on.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="5">
+        <div class="slide-eyebrow"><span class="pill">05</span><span>Step 5 · Verify</span></div>
+        <h3>Five-phase pre-commit gate,<br><em>green across the board</em>.</h3>
+        <p class="slide-sub">Build · domain tests · application tests · integration tests · convention scan. The <span class="claude-mark">skill</span> runs all five before the PR opens. <em>Everything clean</em> before a reviewer ever sees it.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:14px;min-height:0">
+          <div class="scaffold-viz scaffold-viz-cli-only" id="scaffold-viz-verify"
+               data-cmd="/verify"
+               data-status="running build · domain · application · integration · convention scan…"
+               data-done="all five phases green · ready to commit">
+            <!-- LEFT (only): Claude Code CLI -->
+            <div class="scaffold-term">
+              <div class="scaffold-term-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="cc-asterisk">✻</span>
+                <span class="scaffold-term-title">
+                  <span class="cc-brand">Claude Code</span><span class="cc-divider">·</span><span class="cc-path">~/Modular-Template</span>
+                </span>
+              </div>
+              <div class="scaffold-term-body">
+                <div class="scaffold-line">
+                  <span class="scaffold-prompt-mark">›</span>
+                  <span class="scaffold-cmd"></span>
+                  <span class="scaffold-caret"></span>
+                </div>
+                <div class="scaffold-phases">
+                  <div class="scaffold-phase" data-phase="build">
+                    <span class="ph-check">✓</span>
+                    <span class="ph-text">Build</span>
+                    <span class="ph-meta">(0 errors, 0 warnings)</span>
+                  </div>
+                  <div class="scaffold-phase" data-phase="domain">
+                    <span class="ph-check">✓</span>
+                    <span class="ph-text">Domain tests</span>
+                    <span class="ph-meta">(47 passed in 0.8s)</span>
+                  </div>
+                  <div class="scaffold-phase" data-phase="application">
+                    <span class="ph-check">✓</span>
+                    <span class="ph-text">Application tests</span>
+                    <span class="ph-meta">(62 passed in 1.2s)</span>
+                  </div>
+                  <div class="scaffold-phase" data-phase="integration">
+                    <span class="ph-check">✓</span>
+                    <span class="ph-text">Integration tests</span>
+                    <span class="ph-meta">(24 passed in 4.6s)</span>
+                  </div>
+                  <div class="scaffold-phase" data-phase="convention">
+                    <span class="ph-check">✓</span>
+                    <span class="ph-text">Convention scan</span>
+                    <span class="ph-meta">(0 antipatterns, 0 drift)</span>
+                  </div>
+                </div>
+                <div class="scaffold-summary">
+                  <span class="sm-check">✓</span>
+                  <span class="sm-text">All gates green · ready to commit</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pullquote" style="margin-top:0">
+            Convention drift doesn't make it past the gate. <em>The reviewer reads the design</em>, not the lint.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="6">
+        <div class="slide-eyebrow"><span class="pill">06</span><span>What didn't happen</span></div>
+        <h3>The <em>silence</em><br>of the review backlog.</h3>
+        <p class="slide-sub">A measure of whether a system works isn't what it produces — it's what it stops producing.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center">
+          <div class="pullquote" style="margin:0">
+            What <em>didn't</em> happen: no context explanation at the start of the session. No corrections for wrong base classes. No reminder about the GUID strategy. No Swagger issue discovered three days after merge. No formatting cleanup before committing.
+          </div>
+          <p style="text-align:center;margin-top:32px;font-size:16px;color:var(--muted2);max-width:680px;margin-left:auto;margin-right:auto;line-height:1.7">
+            The entire session was about the domain — invoice line items, status transitions, the cancellation rule. The only part of this that actually <em>required judgment on this project</em>. Everything mechanical was already encoded.
+          </p>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="walkthrough">
+      <button class="slide-arrow prev" data-action="prev"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="slide-dots" data-dots="walkthrough"></div>
+      <span class="slide-counter" data-counter="walkthrough">1 / 7</span>
+      <button class="slide-arrow next" data-action="next"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ────────── CHAPTER 5: MONTH THREE ────────── -->
+  <section class="snap-section chapter" id="month-three" data-section="month-three" data-color="green">
+    <div class="chapter-amb tl"></div>
+    <div class="chapter-amb br"></div>
+
+    <header class="chapter-header">
+      <div class="chapter-eyebrow">
+        <span class="num">Ch. 5 / 5</span>
+        <span>Month Three</span>
+      </div>
+      <h2 class="chapter-name">Month three<br><em>beats</em> month one.</h2>
+      <p class="chapter-tagline">Most project documentation degrades. This setup works in the opposite direction. Every refined convention updates the relevant <span class="claude-mark">skill</span> and takes effect immediately across the entire team.</p>
+    </header>
+
+    <div class="slide-track" data-track="month-three">
+
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Overview</span></div>
+        <h3 data-typewriter>Three aligned layers.<br>One <em>compounding</em> system.</h3>
+        <p class="slide-sub"><span class="claude-mark">Skills</span> describe the rules. Architecture tests enforce them. <span class="claude-mark">Hooks</span> catch what slips past at commit time. The flywheel compounds because nothing drifts.</p>
+        <div class="intro-grid">
+          <div class="pillar"><div class="pillar-num">01</div><div class="pillar-name"><span class="claude-mark">Skills</span> evolve</div><div class="pillar-desc">Every new class of mistake found in review gets added. The mistake stops recurring — for any developer, any session.</div></div>
+          <div class="pillar"><div class="pillar-num">02</div><div class="pillar-name">Tests enforce</div><div class="pillar-desc">If <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> ignores a <span class="claude-mark">skill</span> and produces a non-sealed aggregate, the convention test catches it at build time. CI is the firewall.</div></div>
+          <div class="pillar"><div class="pillar-num">03</div><div class="pillar-name"><span class="claude-mark">Hooks</span> block</div><div class="pillar-desc">Pre-commit <span class="claude-mark">hook</span> catches <code>DateTime.UtcNow</code>, <code>Guid.NewGuid()</code>, <code>async void</code> on every staged diff — for AI sessions <em>and</em> human commits.</div></div>
+          <div class="pillar"><div class="pillar-num">04</div><div class="pillar-name">Onboarding compresses</div><div class="pillar-desc">A developer joining mid-project opens <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> Code and gets the same architectural context as your most experienced engineer from session one.</div></div>
+        </div>
+        <div class="coming"><span class="coming-arrow">→</span>The proof we ran on ourselves</div>
+      </article>
+
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>The validation we ran on ourselves</span></div>
+        <h3>SampleShipments,<br>scaffolded <em>blind</em>.</h3>
+        <p class="slide-sub">We tested the system on ourselves: spec written, <span class="claude-mark">skills</span> loaded, module generated without corrections or hand-holding. Then we audited the output against the <span class="claude-mark">skills</span> line by line.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center;gap:24px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+            <div class="num-card">
+              <div class="num-card-num">9</div>
+              <div class="num-card-title">Gaps found</div>
+              <div class="num-card-body">Not broken code — architecturally wrong decisions that compiled cleanly and would have passed casual review.</div>
+            </div>
+            <div class="num-card">
+              <div class="num-card-num">1</div>
+              <div class="num-card-title">Session to fix</div>
+              <div class="num-card-body">All nine fixed in a single session. <span class="claude-mark">Skills</span> updated. Architecture tests added where they were missing.</div>
+            </div>
+            <div class="num-card">
+              <div class="num-card-num">∞</div>
+              <div class="num-card-title">Future modules</div>
+              <div class="num-card-body">The next module <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /> generates will get all nine of those things correct on the first attempt. The flywheel turned.</div>
+            </div>
+          </div>
+          <div class="pullquote">
+            What makes this uniquely stable is that the architecture tests enforce <em>exactly what the <span class="claude-mark">skills</span> describe</em>. Three aligned layers — AI context, architecture tests, commit-time guards — checking the same constraints.
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>The maintenance contract</span></div>
+        <h3>Treat <span class="claude-mark">skills</span> like code.</h3>
+        <p class="slide-sub">A <span class="claude-mark">skill</span> describing how the project worked six months ago produces confidently wrong output — which is worse than no <span class="claude-mark">skill</span> at all. The flywheel only compounds if someone owns it.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;justify-content:center;gap:24px">
+          <div style="padding:24px 28px;border-radius:12px;border-left:3px solid var(--amber-l);background:rgba(252,211,77,.06);max-width:840px;margin:0 auto;width:100%">
+            <div style="font-family:'Geist Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--amber-l);margin-bottom:10px">⚠ Keep it maintained</div>
+            <div style="font-size:15px;color:var(--text);line-height:1.65">When a convention changes, the skill changes with it. When a new error pattern surfaces in review, it gets added to the relevant skill. When the team picks a different caching strategy, the <code>/caching</code> skill is updated before the code lands. <strong>Someone needs to own them.</strong> Treat skills like shared code — they live in version control alongside the codebase, they're reviewed in PRs, they're a first-class deliverable.</div>
+          </div>
+          <div class="pullquote">
+            <em>The AI becomes a more accurate collaborator in month three than in month one.</em> Not because the model improved. Because the context around it grew.
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="month-three">
+      <button class="slide-arrow prev" data-action="prev"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="slide-dots" data-dots="month-three"></div>
+      <span class="slide-counter" data-counter="month-three">1 / 3</span>
+      <button class="slide-arrow next" data-action="next"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ────────── CTA ────────── -->
+  <section class="snap-section cta" id="cta" data-section="cta">
+    <div class="cta-inner">
+      <div class="cta-eyebrow">Ready to stop starting from zero</div>
+      <h2>Teach <img class="claude-symbol" src="assets/claude-logo.svg" alt="Claude" /><br><em>your architecture</em>.</h2>
+      <p>The full architecture, 27 <span class="claude-mark">skills</span>, 8 <span class="claude-mark">commands</span>, 3 <span class="claude-mark">hooks</span>, Roslyn MCP integration, and three working sample modules — ready to clone and adapt.</p>
+      <div class="cta-actions">
+        <a class="btn-primary" href="architecture.html">See the architecture →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ── Section detection + layer flash ──
+const layerFlash = document.getElementById('layer-flash');
+const flashColors = {
+  problem: 'var(--red-l)',
+  layers: 'var(--ai-l)',
+  encoded: 'var(--ai-l)',
+  walkthrough: 'var(--green-l)',
+  ships: 'var(--ai-l)',
+  'month-three': 'var(--green-l)'
+};
+let lastKey = null;
+const sections = document.querySelectorAll('.snap-section');
+const sectionObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) { return; }
+    const name = e.target.dataset.section;
+    if (flashColors[name]) {
+      if (name !== lastKey) {
+        layerFlash.style.setProperty('--flash-color', flashColors[name]);
+        layerFlash.classList.remove('flashing');
+        void layerFlash.offsetWidth;
+        layerFlash.classList.add('flashing');
+        lastKey = name;
+      }
+    } else {
+      lastKey = null;
+    }
+  });
+}, { threshold: 0.5, root: document.getElementById('snap-container') });
+sections.forEach(s => sectionObserver.observe(s));
+
+// ── Chapter reveal observer ──
+const chapterRevealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting && !e.target.dataset.revealed) {
+      e.target.dataset.revealed = 'true';
+      chapterRevealObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.35, root: document.getElementById('snap-container') });
+document.querySelectorAll('.chapter').forEach(c => chapterRevealObserver.observe(c));
+
+// ── Pillar reveal ──
+const pillarRevealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting && !e.target.dataset.revealed) {
+      const idx = Array.from(e.target.parentElement.children).indexOf(e.target);
+      setTimeout(() => { e.target.dataset.revealed = 'true'; }, idx * 60);
+      pillarRevealObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.25, root: document.getElementById('snap-container') });
+document.querySelectorAll('.pillar').forEach(p => pillarRevealObserver.observe(p));
+
+// ── Slide navigation per track ──
+const tracks = {};
+document.querySelectorAll('[data-track]').forEach(track => {
+  const layerName = track.dataset.track;
+  const slides = track.querySelectorAll('.slide');
+  const dotsContainer = document.querySelector(`[data-dots="${layerName}"]`);
+  const counter = document.querySelector(`[data-counter="${layerName}"]`);
+  const nav = document.querySelector(`[data-nav="${layerName}"]`);
+  const prevBtn = nav.querySelector('[data-action="prev"]');
+  const nextBtn = nav.querySelector('[data-action="next"]');
+
+  tracks[layerName] = { track, slides, total: slides.length, current: 0 };
+
+  for (let i = 0; i < slides.length; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'slide-dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', `Slide ${i + 1}`);
+    dot.addEventListener('click', () => goToSlide(layerName, i));
+    dotsContainer.appendChild(dot);
+  }
+
+  function updateUI(idx){
+    tracks[layerName].current = idx;
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    dotsContainer.querySelectorAll('.slide-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === idx);
+    });
+    slides.forEach((s, i) => {
+      if (i === idx) { s.dataset.active = 'true'; }
+      else { delete s.dataset.active; }
+    });
+    if (slides.length > 1){
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === slides.length - 1;
+    }
+  }
+
+  function goToSlide(layer, idx){
+    if (idx < 0 || idx >= slides.length) { return; }
+    slides[idx].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    updateUI(idx);
+  }
+
+  prevBtn.addEventListener('click', () => goToSlide(layerName, tracks[layerName].current - 1));
+  nextBtn.addEventListener('click', () => goToSlide(layerName, tracks[layerName].current + 1));
+  updateUI(0);
+
+  let scrollTimeout;
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      const idx = Math.round(track.scrollLeft / track.clientWidth);
+      if (idx !== tracks[layerName].current) { updateUI(idx); }
+    }, 80);
+  });
+
+  tracks[layerName].goToSlide = (idx) => goToSlide(layerName, idx);
+
+  const slideRevealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.intersectionRatio >= 0.55 && !e.target.dataset.revealed) {
+        e.target.dataset.revealed = 'true';
+        slideRevealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: [0.55], root: track });
+  slides.forEach(s => slideRevealObs.observe(s));
+});
+
+// ── Typewriter on chapter intro h3s ──
+(function initTypewriters(){
+  const targets = document.querySelectorAll('h3[data-typewriter]');
+  if (!targets.length) { return; }
+
+  // Honor reduced motion — render the original HTML immediately, no caret.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduce.matches) {
+    targets.forEach(h => { h.dataset.typed = 'true'; });
+    return;
+  }
+
+  // Walk the offline DOM and emit ops with a stable "parentRef" that maps
+  // each offline element to the live element we'll create. Char ops get
+  // parentRef = their parent's offline node; element ops carry the offline
+  // reference so a runtime Map<offlineEl, liveEl> can look up the live parent.
+  function buildOps(srcRoot){
+    const ops = [];
+    function walk(node, parentRef){
+      node.childNodes.forEach(child => {
+        if (child.nodeType === Node.TEXT_NODE) {
+          for (const ch of child.nodeValue) {
+            ops.push({ kind:'char', ch, parentRef });
+          }
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          const tag = child.tagName.toLowerCase();
+          const attrs = {};
+          for (const a of child.attributes) { attrs[a.name] = a.value; }
+          const isSelf = tag === 'br' || tag === 'img';
+          ops.push({
+            kind: isSelf ? 'self' : 'open',
+            tag, attrs, parentRef, offlineRef: child
+          });
+          if (!isSelf) { walk(child, child); }
+        }
+      });
+    }
+    walk(srcRoot, srcRoot);
+    return { ops, srcRoot };
+  }
+
+  const plans = new Map();
+  targets.forEach(h => {
+    h.dataset.originalHtml = h.innerHTML;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = h.innerHTML;
+    const { ops, srcRoot } = buildOps(tmp);
+    h.innerHTML = '';
+    const caret = document.createElement('span');
+    caret.className = 'tw-caret';
+    caret.setAttribute('aria-hidden', 'true');
+    h.appendChild(caret);
+    // Pre-seed the live<->offline map so root lookups resolve to the live h3.
+    const liveByOffline = new Map();
+    liveByOffline.set(srcRoot, h);
+    plans.set(h, { ops, caret, liveByOffline });
+  });
+
+  function moveCaretToEnd(h, caret){
+    if (caret.parentNode !== h || h.lastChild !== caret) {
+      h.appendChild(caret);
+    }
+  }
+
+  function typeOne(h, plan, idx){
+    const { ops, caret, liveByOffline } = plan;
+    if (idx >= ops.length) {
+      moveCaretToEnd(h, caret);
+      setTimeout(() => {
+        if (caret && caret.parentNode) {
+          caret.classList.add('tw-caret-done');
+        }
+      }, 1500);
+      return;
+    }
+    const op = ops[idx];
+    const liveParent = liveByOffline.get(op.parentRef) || h;
+    if (op.kind === 'char') {
+      const last = liveParent.lastChild;
+      if (last && last.nodeType === Node.TEXT_NODE && last !== caret) {
+        last.nodeValue += op.ch;
+      } else {
+        // If we're appending into the h3 itself, keep it before the caret.
+        if (liveParent === h) {
+          h.insertBefore(document.createTextNode(op.ch), caret);
+        } else {
+          liveParent.appendChild(document.createTextNode(op.ch));
+        }
+      }
+      moveCaretToEnd(h, caret);
+      setTimeout(() => typeOne(h, plan, idx + 1), 30);
+    } else {
+      const el = document.createElement(op.tag);
+      for (const [k, v] of Object.entries(op.attrs)) {
+        try { el.setAttribute(k, v); } catch(_){}
+      }
+      if (liveParent === h) {
+        h.insertBefore(el, caret);
+      } else {
+        liveParent.appendChild(el);
+      }
+      if (op.kind === 'open') {
+        liveByOffline.set(op.offlineRef, el);
+      }
+      moveCaretToEnd(h, caret);
+      typeOne(h, plan, idx + 1);
+    }
+  }
+
+  function startTyping(h){
+    if (h.dataset.typed === 'true') { return; }
+    h.dataset.typed = 'true';
+    const plan = plans.get(h);
+    if (!plan) { return; }
+    typeOne(h, plan, 0);
+  }
+
+  const root = document.getElementById('snap-container');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting && e.intersectionRatio >= 0.3) {
+        const h = e.target;
+        if (h.dataset.typed !== 'true') {
+          startTyping(h);
+        }
+        obs.unobserve(h);
+      }
+    });
+  }, { threshold: [0.3], root });
+  targets.forEach(h => obs.observe(h));
+})();
+
+// ── Keyboard nav ──
+function getActiveChapter(){
+  for (const name in tracks) {
+    const sec = document.getElementById(name);
+    if (!sec) { continue; }
+    const r = sec.getBoundingClientRect();
+    if (r.top <= 100 && r.bottom > 100) { return name; }
+  }
+  return null;
+}
+
+function snapToSection(direction){
+  const container = document.getElementById('snap-container');
+  const sectionEls = Array.from(document.querySelectorAll('.snap-section'));
+  const scrollTop = container.scrollTop;
+  const vh = container.clientHeight;
+  const currentIdx = Math.round(scrollTop / vh);
+  const nextIdx = Math.max(0, Math.min(sectionEls.length - 1, currentIdx + direction));
+  sectionEls[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) { return; }
+  if (e.key === 'ArrowDown' || e.key === 'PageDown'){
+    e.preventDefault(); snapToSection(1);
+  } else if (e.key === 'ArrowUp' || e.key === 'PageUp'){
+    e.preventDefault(); snapToSection(-1);
+  } else if (e.key === 'ArrowRight'){
+    const ch = getActiveChapter();
+    if (ch && tracks[ch]){ e.preventDefault(); tracks[ch].goToSlide(tracks[ch].current + 1); }
+  } else if (e.key === 'ArrowLeft'){
+    const ch = getActiveChapter();
+    if (ch && tracks[ch]){ e.preventDefault(); tracks[ch].goToSlide(tracks[ch].current - 1); }
+  } else if (e.key === 'Home'){
+    e.preventDefault();
+    document.getElementById('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+
+// ── Scaffold animation: type command, cascade new files in green ──
+// One observer + animation cycle per .scaffold-viz instance.
+// Each viz reads its own data-cmd / data-status / data-done attributes.
+// Verify-style vizzes (no .scaffold-tree) instead reveal .scaffold-phase rows
+// followed by a .scaffold-summary line.
+(function initScaffoldAnim(){
+  const vizzes = document.querySelectorAll('.scaffold-viz');
+  if (!vizzes.length) { return; }
+  const root = document.getElementById('snap-container');
+
+  vizzes.forEach(viz => {
+    const cmdEl = viz.querySelector('.scaffold-cmd');
+    if (!cmdEl) { return; }
+    const statusEl = viz.querySelector('.scaffold-status');
+    const statusText = viz.querySelector('.scaffold-status-text');
+    const doneEl = viz.querySelector('.scaffold-done');
+    const doneText = viz.querySelector('.scaffold-done-text');
+    const newRows = viz.querySelectorAll('.t-new');
+    const phases = viz.querySelectorAll('.scaffold-phase');
+    const summaryEl = viz.querySelector('.scaffold-summary');
+    const isCliOnly = viz.classList.contains('scaffold-viz-cli-only');
+
+    const command = viz.dataset.cmd || '';
+    if (statusText && viz.dataset.status) { statusText.textContent = viz.dataset.status; }
+    if (doneText && viz.dataset.done) { doneText.textContent = viz.dataset.done; }
+
+    let timeouts = [];
+    let cycleTimer = null;
+    let active = false;
+
+    function clearAll(){
+      timeouts.forEach(t => clearTimeout(t));
+      timeouts = [];
+      if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    }
+    function later(fn, ms){ const t = setTimeout(fn, ms); timeouts.push(t); return t; }
+
+    function reset(){
+      clearAll();
+      cmdEl.textContent = '';
+      if (statusEl) { statusEl.classList.remove('visible'); }
+      if (doneEl) { doneEl.classList.remove('visible'); }
+      newRows.forEach(r => r.classList.remove('appeared', 'highlighted'));
+      phases.forEach(p => p.classList.remove('visible'));
+      if (summaryEl) { summaryEl.classList.remove('visible'); }
+    }
+
+    function runCycle(){
+      reset();
+      // Type the command character-by-character.
+      [...command].forEach((ch, i) => {
+        later(() => { cmdEl.textContent += ch; }, 600 + i * 55);
+      });
+      const typeEnd = 600 + command.length * 55;
+
+      if (isCliOnly) {
+        // /verify-style: reveal each phase line, then the summary.
+        const phaseStart = typeEnd + 600;
+        const phaseStep = 700;
+        phases.forEach((p, i) => {
+          later(() => p.classList.add('visible'), phaseStart + i * phaseStep);
+        });
+        const phaseEnd = phaseStart + phases.length * phaseStep;
+        if (summaryEl) {
+          later(() => summaryEl.classList.add('visible'), phaseEnd + 300);
+        }
+        cycleTimer = setTimeout(() => { if (active) { runCycle(); } }, phaseEnd + 5500);
+      } else {
+        // Standard scaffold: status spinner, then cascade .t-new rows, then done.
+        if (statusEl) {
+          later(() => statusEl.classList.add('visible'), typeEnd + 300);
+        }
+        const cascadeStart = typeEnd + 950;
+        const step = 150;
+        newRows.forEach((row, i) => {
+          later(() => row.classList.add('appeared', 'highlighted'), cascadeStart + i * step);
+        });
+        const cascadeEnd = cascadeStart + newRows.length * step;
+        later(() => {
+          if (statusEl) { statusEl.classList.remove('visible'); }
+          if (doneEl) { doneEl.classList.add('visible'); }
+        }, cascadeEnd + 300);
+        later(() => {
+          newRows.forEach(r => r.classList.remove('highlighted'));
+        }, cascadeEnd + 1800);
+        cycleTimer = setTimeout(() => { if (active) { runCycle(); } }, cascadeEnd + 6500);
+      }
+    }
+
+    const slide = viz.closest('.slide');
+    if (!slide) { return; }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting && !active) {
+          active = true;
+          runCycle();
+        } else if (!e.isIntersecting && active) {
+          active = false;
+          reset();
+        }
+      });
+    }, { threshold: 0.4, root });
+    observer.observe(slide);
+  });
+})();
+
+// Hide kbd hint after first interaction
+let hintHidden = false;
+function hideHint(){
+  if (hintHidden) { return; }
+  const hint = document.querySelector('.kbd-hint');
+  if (hint) { hint.style.opacity = '0'; setTimeout(() => hint.style.display = 'none', 300); }
+  hintHidden = true;
+}
+document.addEventListener('keydown', () => setTimeout(hideHint, 8000));
+document.getElementById('snap-container').addEventListener('scroll', () => setTimeout(hideHint, 12000), { once: true });
+</script>
+</body>
+</html>

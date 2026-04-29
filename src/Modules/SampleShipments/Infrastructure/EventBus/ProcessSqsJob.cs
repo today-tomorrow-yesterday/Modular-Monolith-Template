@@ -4,11 +4,9 @@ using Microsoft.Extensions.Options;
 using ModularTemplate.Application.EventBus;
 using ModularTemplate.Application.FeatureManagement;
 using ModularTemplate.Infrastructure.EventBus.Aws;
-using Quartz;
 
 namespace Modules.SampleShipments.Infrastructure.EventBus;
 
-[DisallowConcurrentExecution]
 internal sealed class ProcessSqsJob(
     IAmazonSQS sqsClient,
     IEventDispatcher eventDispatcher,

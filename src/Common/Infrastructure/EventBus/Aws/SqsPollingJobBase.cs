@@ -1,4 +1,4 @@
-using Amazon.SQS;
+﻿using Amazon.SQS;
 using Amazon.SQS.Model;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -11,26 +11,15 @@ using ModularTemplate.Infrastructure.FeatureManagement;
 namespace ModularTemplate.Infrastructure.EventBus.Aws;
 
 /// <summary>
-/// Base class for Quartz jobs that poll SQS queues for EventBridge events.
+/// Base class for Quartz jobs that poll a raw SQS queue (not connected to EventBridge).
 /// </summary>
 /// <remarks>
-/// <para>
-/// This abstract base class implements the SQS polling logic for receiving events
-/// from EventBridge via SQS. Events are deserialized from the EventBridge envelope
-/// format and dispatched to the appropriate handlers.
-/// </para>
-/// <para>
-/// Successfully processed messages are deleted from the queue. Failed messages are
-/// left in the queue and will become visible again after the visibility timeout,
-/// allowing for automatic retry. After the maximum receive count, SQS will move
-/// messages to the dead-letter queue if configured.
-/// </para>
-/// <para>
-/// Polling can be disabled via the <see cref="InfrastructureFeatures.BackgroundJobs"/> feature flag.
-/// When disabled, messages remain in the SQS queue and will be processed when the feature is re-enabled.
-/// </para>
+/// Use this for queues that receive messages directly — for example from an internal
+/// service-to-service flow that does not route through the EventBridge consumer library event bus.
+///
+/// For EventBridge-connected queues, use <see cref="Emb.EmbConsumerWorkerBase"/> instead,
+/// which handles the EventBridge envelope, large-payload S3 fallback, and distributed tracing.
 /// </remarks>
-
 [DisallowConcurrentExecution]
 public abstract class SqsPollingJobBase(
     IAmazonSQS sqsClient,
@@ -45,15 +34,8 @@ public abstract class SqsPollingJobBase(
     private readonly IFeatureFlagService _featureFlagService = featureFlagService;
     private readonly ILogger _logger = logger;
 
-    /// <summary>
-    /// Gets the name of the module this job processes messages for.
-    /// </summary>
-    /// <remarks>Used for logging and identification purposes.</remarks>
     protected abstract string ModuleName { get; }
 
-    /// <summary>
-    /// Executes the SQS polling job.
-    /// </summary>
     public async Task Execute(IJobExecutionContext context)
     {
         if (!_featureFlagService.IsEnabled(InfrastructureFeatures.BackgroundJobs))
@@ -70,7 +52,7 @@ public abstract class SqsPollingJobBase(
         {
             QueueUrl = _options.SqsQueueUrl,
             MaxNumberOfMessages = _options.MaxMessages,
-            WaitTimeSeconds = 20, // Long polling
+            WaitTimeSeconds = 20,
             VisibilityTimeout = _options.VisibilityTimeoutSeconds
         };
 
@@ -82,10 +64,7 @@ public abstract class SqsPollingJobBase(
             return;
         }
 
-        _logger.LogInformation(
-            "{Module} - Received {Count} messages from SQS queue",
-            ModuleName,
-            response.Messages.Count);
+        _logger.LogInformation("{Module} - Received {Count} messages from SQS queue", ModuleName, response.Messages.Count);
 
         foreach (var message in response.Messages)
         {
@@ -99,10 +78,7 @@ public abstract class SqsPollingJobBase(
     {
         try
         {
-            _logger.LogDebug(
-                "{Module} - Processing message {MessageId}",
-                ModuleName,
-                message.MessageId);
+            _logger.LogDebug("{Module} - Processing message {MessageId}", ModuleName, message.MessageId);
 
             var envelope = JsonConvert.DeserializeObject<EventBridgeEnvelope>(message.Body);
 
@@ -110,34 +86,22 @@ public abstract class SqsPollingJobBase(
             {
                 _logger.LogWarning(
                     "{Module} - Failed to deserialize message {MessageId} as EventBridge envelope",
-                    ModuleName,
-                    message.MessageId);
+                    ModuleName, message.MessageId);
                 return;
             }
 
             await _eventDispatcher.DispatchAsync(envelope.DetailType, envelope.Detail, cancellationToken);
 
-            // Successfully processed - delete the message
-            await _sqsClient.DeleteMessageAsync(
-                _options.SqsQueueUrl,
-                message.ReceiptHandle,
-                cancellationToken);
+            await _sqsClient.DeleteMessageAsync(_options.SqsQueueUrl, message.ReceiptHandle, cancellationToken);
 
-            _logger.LogDebug(
-                "{Module} - Successfully processed and deleted message {MessageId}",
-                ModuleName,
-                message.MessageId);
+            _logger.LogDebug("{Module} - Successfully processed and deleted message {MessageId}", ModuleName, message.MessageId);
         }
         catch (Exception ex)
         {
-            // Log the error but do NOT delete the message
-            // It will become visible again after visibility timeout
-            // SQS will move to DLQ after max receives
             _logger.LogError(
                 ex,
                 "{Module} - Error processing message {MessageId}. Message will be retried after visibility timeout.",
-                ModuleName,
-                message.MessageId);
+                ModuleName, message.MessageId);
         }
     }
 }

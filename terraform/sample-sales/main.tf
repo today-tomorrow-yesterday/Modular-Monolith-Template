@@ -3,7 +3,7 @@ module "event_integration" {
 
   service_name        = "sample-sales"
   environment         = var.environment
-  event_bus_name      = var.event_bus_name
+  event_bus_name      = data.terraform_remote_state.core.outputs.event_bus_name
   event_subscriptions = var.event_subscriptions
   event_source        = var.event_source
 
@@ -32,10 +32,12 @@ module "domain" {
   log_retention_days = var.log_retention_days
 
   container_environment = {
-    ASPNETCORE_ENVIRONMENT = var.environment == "prod" ? "Production" : "Development"
-    DB_CONNECTION_STRING   = local.db_connection_string
-    SQS_QUEUE_URL          = module.event_integration.queue_url
-    EVENT_BUS_NAME         = var.event_bus_name
+    ASPNETCORE_ENVIRONMENT            = var.environment == "prod" ? "Production" : "Development"
+    ConnectionStrings__Database       = local.db_connection_string
+    Messaging__EmbConsumer__QueueName = module.event_integration.queue_name
+    Messaging__EmbProducer__EventBus  = data.terraform_remote_state.core.outputs.event_bus_name
+    AWS_ACCOUNT_ID                    = data.aws_caller_identity.current.account_id
+    AWS_DEFAULT_REGION                = data.aws_region.current.name
   }
 
   sqs_queue_arns = [module.event_integration.queue_arn]
