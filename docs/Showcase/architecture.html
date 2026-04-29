@@ -50,6 +50,9 @@
   --ops:#ea580c;
   --ops-l:#fdba74;
   --ops-glow:rgba(234,88,12,.4);
+  --pipeline:#db2777;
+  --pipeline-l:#f9a8d4;
+  --pipeline-glow:rgba(219,39,119,.4);
 
   /* Anthropic brand */
   --claude-brand:#CC785C;
@@ -217,7 +220,7 @@ nav.topnav{
 }
 .nav-phase[data-phase="code"]{  --phase-color:var(--app-l) }
 .nav-phase[data-phase="cloud"]{ --phase-color:var(--ops-l) }
-.nav-phase[data-phase="cicd"]{  --phase-color:var(--test-l) }
+.nav-phase[data-phase="cicd"]{  --phase-color:var(--pipeline-l) }
 .nav-phase-sep{
   color:var(--muted);
   opacity:.5;
@@ -522,6 +525,7 @@ body[data-active-phase="cicd"] .onion{
 .layer[data-color="pres"]{--layer-accent:var(--pres-l);--layer-color:var(--pres);--layer-glow:var(--pres-glow)}
 .layer[data-color="test"]{--layer-accent:var(--test-l);--layer-color:var(--test);--layer-glow:var(--test-glow)}
 .layer[data-color="ops"]{--layer-accent:var(--ops-l);--layer-color:var(--ops);--layer-glow:var(--ops-glow)}
+.layer[data-color="pipeline"]{--layer-accent:var(--pipeline-l);--layer-color:var(--pipeline);--layer-glow:var(--pipeline-glow)}
 
 .layer-amb{
   position:absolute;
@@ -3430,10 +3434,9 @@ body[data-active-phase="cicd"] .onion{
       <span class="nav-phase-name">Cloud</span>
     </button>
     <span class="nav-phase-sep" aria-hidden="true">·</span>
-    <button class="nav-phase" type="button" data-phase="cicd" disabled>
+    <button class="nav-phase" type="button" data-phase="cicd" data-target="cicd">
       <span class="nav-phase-num">03</span>
       <span class="nav-phase-name">CI / CD</span>
-      <span class="nav-phase-soon">soon</span>
     </button>
   </div>
   <a class="nav-fwd" href="ai-story.html" data-embed-route="ai">
@@ -3714,7 +3717,7 @@ body[data-active-phase="cicd"] .onion{
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L1 / 6</span>
+        <span class="num">L1 / 7</span>
         <span>Innermost · The Rules</span>
       </div>
       <h2 class="layer-name">Domain</h2>
@@ -4292,7 +4295,7 @@ modelBuilder.<span style="color:#f9e2af">Entity</span>&lt;<span style="color:#89
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L2 / 6</span>
+        <span class="num">L2 / 7</span>
         <span>The Orchestrator</span>
       </div>
       <h2 class="layer-name">Application</h2>
@@ -4769,7 +4772,7 @@ modelBuilder.<span style="color:#f9e2af">Entity</span>&lt;<span style="color:#89
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L3 / 6</span>
+        <span class="num">L3 / 7</span>
         <span>The How</span>
       </div>
       <h2 class="layer-name">Infrastructure</h2>
@@ -6017,7 +6020,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L4 / 6</span>
+        <span class="num">L4 / 7</span>
         <span>The Outside</span>
       </div>
       <h2 class="layer-name">Presentation</h2>
@@ -6470,7 +6473,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L5 / 6</span>
+        <span class="num">L5 / 7</span>
         <span>The Proof</span>
       </div>
       <h2 class="layer-name">Testing</h2>
@@ -7171,7 +7174,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 
     <header class="layer-header">
       <div class="layer-eyebrow">
-        <span class="num">L6 / 6</span>
+        <span class="num">L6 / 7</span>
         <span>The Cloud</span>
       </div>
       <h2 class="layer-name">Terraform</h2>
@@ -7260,15 +7263,16 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
         <div class="slide-eyebrow"><span class="pill">01</span><span>Pattern · Module-per-stack</span></div>
         <h3>One module.<br>One <em style="color:var(--ops-l)">Terraform stack</em>.</h3>
         <p class="slide-sub">Every module in <code style="color:var(--ops-l);font-size:14px">src/Modules/</code> has a 1-to-1 Terraform root in <code style="color:var(--ops-l);font-size:14px">terraform/sample-*/</code>. <strong>Adding a module is symmetrical</strong> — one folder appears in src/, one in terraform/, one config file per environment. The module boundary holds from code to cloud.</p>
-        <!-- LEFT: full terraform/ project tree with sample-orders/ expanded
-             and highlighted (tree-active) so a reader who's also looking at
-             their solution explorer can immediately locate the module the
-             documentation is calling out. Other modules and core stacks stay
-             collapsed for context. RIGHT: the src/Modules/SampleOrders/
-             tree, completing the "code ↔ cloud" 1:1 mapping the slide is
-             making (one folder in src/, one stack in terraform/). -->
-        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
-          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0">
+        <!-- Single full-width tree: the entire terraform/ project with
+             sample-orders/ expanded and highlighted in YELLOW so a reader
+             looking at their own solution explorer can locate exactly which
+             folder the documentation is calling out. The previous "code
+             side" panel showing src/Modules/ was redundant — slide 0 already
+             carries the full src/ ↔ terraform/ parallel — so this slide
+             goes single-column for clarity. The yellow highlight overrides
+             the layer's orange accent locally on the active node only. -->
+        <div class="slide-body" style="display:flex;align-items:stretch;justify-content:center;min-height:0">
+          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0;width:100%;max-width:920px">
             <div class="it-header">
               <div class="it-traffic">
                 <span style="background:#ff5f56"></span>
@@ -7285,7 +7289,7 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 ├── <span class="tree-host">core/</span>                       <span class="tree-cmt"># per env · ECS cluster · ECR</span>
 ├── <span class="tree-host">core-database/rds-cluster/</span>  <span class="tree-cmt"># per env · Aurora PostgreSQL</span>
 ├── <span class="tree-host">core-migration/migration-run/</span><span class="tree-cmt"># per env · EF Core migrations</span>
-├── <span class="tree-active">sample-orders/</span>             <span class="tree-cmt"># ← THIS module's stack</span>
+├── <span class="tree-active" style="--layer-accent:#fde047;--layer-glow:rgba(253,224,71,.18)">sample-orders/</span>             <span class="tree-cmt"># ← THIS module's stack</span>
 │   ├── main.tf                <span class="tree-cmt"># composes domain-module + event-integration</span>
 │   ├── variables.tf           <span class="tree-cmt"># inputs · per-env overrides</span>
 │   ├── outputs.tf             <span class="tree-cmt"># cross-stack exports</span>
@@ -7299,35 +7303,6 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 ├── <span class="tree-focus">sample-sales/</span>               <span class="tree-cmt"># same shape</span>
 ├── <span class="tree-focus">sample-shipments/</span>           <span class="tree-cmt"># same shape</span>
 └── <span class="tree-folder">bootstrap.sh</span>                <span class="tree-cmt"># one human step. ever.</span></pre>
-          </div>
-          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0">
-            <div class="it-header">
-              <div class="it-traffic">
-                <span style="background:#ff5f56"></span>
-                <span style="background:#ffbd2e"></span>
-                <span style="background:#27c93f"></span>
-              </div>
-              <span class="it-filename">code · src/Modules/<span style="color:var(--layer-accent)">SampleOrders</span>/</span>
-              <span class="it-zoom-tag">code side</span>
-            </div>
-<pre>SampleOrders/
-├── <span class="tree-folder">Domain/</span>                <span class="tree-cmt"># entities · events · repo interfaces</span>
-│   ├── Orders/                <span class="tree-cmt"># aggregate root</span>
-│   ├── Customers/             <span class="tree-cmt"># 2nd aggregate</span>
-│   └── ProductsCache/         <span class="tree-cmt"># cross-mod cache</span>
-├── <span class="tree-folder">Application/</span>           <span class="tree-cmt"># commands · queries · handlers</span>
-│   ├── Orders/
-│   └── Customers/
-├── <span class="tree-folder">Infrastructure/</span>        <span class="tree-cmt"># EF Core · Dapper · jobs · DI</span>
-│   ├── Persistence/
-│   ├── EventBus/              <span class="tree-cmt"># SQS subscriber</span>
-│   ├── Outbox/                <span class="tree-cmt"># publish loop</span>
-│   └── Inbox/                 <span class="tree-cmt"># dedupe loop</span>
-├── <span class="tree-folder">Presentation/</span>          <span class="tree-cmt"># endpoints · event handlers</span>
-│   ├── Endpoints/
-│   └── IntegrationEvents/
-├── <span class="tree-folder">IntegrationEvents/</span>     <span class="tree-cmt"># outgoing event contracts</span>
-└── <span class="tree-folder">test/</span>                  <span class="tree-cmt"># Domain · Application · Integration</span></pre>
           </div>
         </div>
       </article>
@@ -7802,6 +7777,486 @@ ecs_memory            = 2048</div>
     </div>
   </section>
 
+  <!-- ────────── CI / CD LAYER ────────── -->
+  <section class="snap-section layer" id="cicd" data-section="cicd" data-color="pipeline">
+    <div class="layer-amb tl"></div>
+    <div class="layer-amb br"></div>
+
+    <header class="layer-header">
+      <div class="layer-eyebrow">
+        <span class="num">L7 / 7</span>
+        <span>The Pipeline</span>
+      </div>
+      <h2 class="layer-name">CI / CD</h2>
+      <p class="layer-tagline">Three GitHub Actions workflows take code from commit to running container — no static AWS keys, no console clicks, no manual order-of-operations. <code>build.yml</code> tests and ships images, <code>deploy.yml</code> stands up the whole stack via Terraform, <code>deploy-module.yml</code> auto-redeploys app code on green builds.</p>
+    </header>
+
+    <div class="slide-track" data-track="cicd">
+
+      <!-- Slide 0: Layer overview -->
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Layer overview</span></div>
+        <h3 data-typewriter>Code → image → cloud,<br>without a human <em>in the loop</em></h3>
+        <p class="slide-sub">Three workflows in <code style="color:var(--pipeline-l);font-size:14px">.github/workflows/</code> form the full delivery pipeline. <strong>Build &amp; Test</strong> runs on every PR with coverage feedback; <strong>Deploy</strong> stands up the entire infra stack via Terraform; <strong>Deploy Module</strong> auto-redeploys app code after a green build. <em style="color:var(--pipeline-l)">GitHub OIDC mints AWS credentials per-run</em> — no static keys live in the repo, ever.</p>
+        <div class="lo-split">
+          <div class="interlude-tree">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">ci · <span style="color:var(--layer-accent)">.github/</span></span>
+              <span class="lo-layer-tag">workflows</span>
+            </div>
+<pre>.github/
+├── <span class="tree-folder">workflows/</span>
+│   ├── <span class="tree-active">build.yml</span>             <span class="tree-cmt"># test · coverage · matrix image push</span>
+│   ├── <span class="tree-active">deploy.yml</span>            <span class="tree-cmt"># 7-stage Terraform chain · per-env</span>
+│   └── <span class="tree-active">deploy-module.yml</span>     <span class="tree-cmt"># auto-redeploy on green build</span>
+├── CONTRIBUTING.md            <span class="tree-cmt"># commit prefixes · PR rules</span>
+└── branch-protection-setup.md <span class="tree-cmt"># required checks · review rules</span></pre>
+          </div>
+          <div class="intro-grid">
+            <div class="pillar">
+              <div class="pillar-num">01</div>
+              <div class="pillar-name">Build &amp; Test</div>
+              <div class="pillar-desc">Restore + build + unit/architecture tests. Coverage on PRs with sticky comment + history. Matrix image build + ECR push on main.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">02</div>
+              <div class="pillar-name">Image build matrix</div>
+              <div class="pillar-desc">One job, three modules, in parallel via <code>strategy.matrix</code>. Each pushes to ECR with both <code>:sha</code> and <code>:latest</code>. Buildx + GHA cache.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">03</div>
+              <div class="pillar-name">Deploy chain</div>
+              <div class="pillar-desc">Seven jobs wired with <code>needs:</code>. Core → network → cluster → DB → migrations, then services in parallel. The DAG is the order.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">04</div>
+              <div class="pillar-name">Auto-deploy</div>
+              <div class="pillar-desc"><code>workflow_run</code> trigger fires after Build &amp; Test succeeds. Branch maps to env: <code>development → dev</code>, <code>main → prod</code>.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">05</div>
+              <div class="pillar-name">OIDC + Environments</div>
+              <div class="pillar-desc">No static AWS keys. GitHub Environments hold per-env approvals + variables. Branch validation gates qua deploys.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">06</div>
+              <div class="pillar-name">PR feedback</div>
+              <div class="pillar-desc">Coverage diff posts as a sticky PR comment. Test report from <code>.trx</code> renders inline. History artifacts let you see drift over time.</div>
+            </div>
+          </div>
+        </div>
+        <div class="coming">
+          <span class="coming-arrow">→</span>
+          Scroll right for the patterns
+        </div>
+      </article>
+
+      <!-- Slide 1: Build & Test workflow -->
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Pattern · Build &amp; Test</span></div>
+        <h3>Three jobs,<br>one <em style="color:var(--pipeline-l)">green check</em></h3>
+        <p class="slide-sub"><code style="color:var(--pipeline-l);font-size:14px">build.yml</code> runs on every PR and on <code>workflow_dispatch</code>. <strong>build-test</strong> restores, builds, and runs unit + architecture tests with a TRX report. <strong>coverage</strong> (PRs only) builds with <code>coverlet</code> + ReportGenerator, posts a sticky PR comment, and uploads history artifacts so you can see drift over time. <strong>build-images</strong> (main push only) fan-outs across three modules and pushes Docker images to ECR.</p>
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">.github/workflows/build.yml</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px"><span class="kw">name</span>: Build &amp; Test
+<span class="kw">on</span>: { workflow_dispatch: {} }
+
+<span class="kw">env</span>:
+  DOTNET_VERSION: <span class="str">'10.0.x'</span>
+  ENCRYPTION_KEY: <span class="str">${{ secrets.ENCRYPTION_KEY }}</span>
+
+<span class="kw">jobs</span>:
+  <span class="fn">build-test</span>:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: <span class="str">'10.0.x'</span> }
+
+      - <span class="fn">name</span>: Restore
+        run: dotnet restore ModularTemplate.Api.sln
+      - <span class="fn">name</span>: Build
+        run: dotnet build ... --no-restore -c Release
+      - <span class="fn">name</span>: Unit &amp; Architecture Tests
+        run: |
+          dotnet test ... --no-build -c Release \
+            --filter <span class="str">"Category!=Integration"</span> \
+            --logger <span class="str">"trx;LogFileName=test-results.trx"</span>
+
+      - <span class="fn">name</span>: Test Report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with: { reporter: dotnet-trx, ... }</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">build-test · the gate</div>
+              <div class="info-card-text">Runs on every PR. Filters out <code>Category=Integration</code> tests so the gate only validates pure unit + architecture rules. The TRX is rendered inline by <code>dorny/test-reporter</code>, so test failures show up directly in the PR check, not buried in raw logs.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--app-l)">coverage · only on PRs</div>
+              <div class="info-card-text"><code>needs: build-test</code>. Runs <code>--collect:"XPlat Code Coverage"</code>, builds an HTML + Markdown summary via ReportGenerator, downloads the previous PR's history, posts a sticky PR comment via <code>marocchino/sticky-pull-request-comment</code>, and re-uploads history for the next run.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">build-images · only on main push</div>
+              <div class="info-card-text"><code>needs: build-test</code> + <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code>. Matrix over three modules. <strong>Images go to ECR before any deploy runs</strong> — every release SHA is durable.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 2: Image build matrix -->
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Pattern · Image Build Matrix</span></div>
+        <h3>One job,<br>three <em style="color:var(--pipeline-l)">parallel pushes</em></h3>
+        <p class="slide-sub">The <code style="color:var(--pipeline-l);font-size:14px">build-images</code> job uses <code style="color:var(--pipeline-l);font-size:14px">strategy.matrix</code> to fan out across all three modules in parallel. Each parallel job builds the module's Dockerfile, tags it with both the commit SHA and <code>:latest</code>, and pushes to ECR. <strong>Adding a fourth module is one line</strong> — append it to the matrix.</p>
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">build.yml · build-images job</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px"><span class="fn">build-images</span>:
+  needs: build-test
+  if: github.event_name == <span class="str">'push'</span> &amp;&amp;
+      github.ref == <span class="str">'refs/heads/main'</span>
+  runs-on: ubuntu-latest
+
+  <span class="kw">strategy</span>:
+    matrix:
+      module: [SampleOrders, SampleSales, SampleShipments]
+
+  <span class="kw">steps</span>:
+    - uses: actions/checkout@v4
+
+    - <span class="fn">name</span>: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: <span class="str">${{ secrets.AWS_ACCESS_KEY_ID }}</span>
+        aws-secret-access-key: <span class="str">${{ secrets.AWS_SECRET_ACCESS_KEY }}</span>
+        aws-region: <span class="str">${{ secrets.AWS_REGION }}</span>
+
+    - <span class="fn">name</span>: Login to ECR
+      uses: aws-actions/amazon-ecr-login@v2
+
+    - <span class="fn">name</span>: Build &amp; push <span class="str">${{ matrix.module }}</span>
+      uses: docker/build-push-action@v5
+      with:
+        file: src/Api/Host.<span class="str">${{ matrix.module }}</span>/Dockerfile
+        push: true
+        tags: |
+          <span class="str">${{ ECR }}/modular-api-${MODULE}:${{ github.sha }}</span>
+          <span class="str">${{ ECR }}/modular-api-${MODULE}:latest</span>
+        cache-from: type=gha
+        cache-to: type=gha,mode=max</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">Why a matrix · not three jobs</div>
+              <div class="info-card-text">A matrix is one job definition that GitHub fans out into N parallel runs. Adding a module = adding one string to the array. <strong>No copy-pasted job blocks to drift</strong>; every module gets identical CI behavior by construction.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--app-l)">Two tags per push</div>
+              <div class="info-card-text"><code>:${{ github.sha }}</code> is the durable, deployable identity. <code>:latest</code> is the convenience tag for "use the freshest image" deploys. Deploy workflows take an optional SHA input — <strong>you can roll back by passing a previous SHA</strong>, no rebuild required.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">GHA build cache</div>
+              <div class="info-card-text"><code>cache-from: type=gha</code> + <code>cache-to: type=gha,mode=max</code> persists Docker layers across runs. Subsequent builds skip rebuilding unchanged layers (base image, NuGet restore, etc.) — typical hot builds finish in &lt;90s.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 3: Deploy chain -->
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>Pattern · Deploy Chain</span></div>
+        <h3>Seven jobs.<br>One <em style="color:var(--pipeline-l)">DAG</em>.</h3>
+        <p class="slide-sub"><code style="color:var(--pipeline-l);font-size:14px">deploy.yml</code> stands up the entire stack via Terraform on a <code>workflow_dispatch</code> with environment selector. <strong>The dependency graph IS the order</strong> — each job declares <code>needs:</code> on its predecessors; GitHub Actions resolves the DAG, runs jobs in topological order, and parallelizes where possible. The three service jobs all <code>needs: run-migrations</code>, so they fan out simultaneously once the schema is current.</p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:18px;min-height:0;justify-content:center">
+          <div class="tf-pipeline">
+            <div class="tf-step">
+              <span class="tf-step-tag">01</span>
+              <span class="tf-step-name">setup</span>
+              <span class="tf-step-desc">resolve env + image SHA</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">02</span>
+              <span class="tf-step-name">deploy-shared</span>
+              <span class="tf-step-desc">Route53 · ACM · OIDC</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">03</span>
+              <span class="tf-step-name">deploy-network</span>
+              <span class="tf-step-desc">VPC · subnets · NAT</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">04</span>
+              <span class="tf-step-name">deploy-core</span>
+              <span class="tf-step-desc">ECS · ECR</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">05</span>
+              <span class="tf-step-name">deploy-database</span>
+              <span class="tf-step-desc">Aurora PG</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">06</span>
+              <span class="tf-step-name">run-migrations</span>
+              <span class="tf-step-desc">EF Core schema</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step tf-step-services">
+              <span class="tf-step-tag">07</span>
+              <span class="tf-step-name">3 services</span>
+              <span class="tf-step-desc">parallel matrix</span>
+            </div>
+          </div>
+          <div class="slide-2col" style="grid-template-columns:1fr 1fr;gap:14px">
+            <div class="code-panel">
+              <div class="code-header">
+                <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+                <span class="code-filename">deploy.yml · the needs: chain</span>
+              </div>
+              <div class="code-body" style="font-size:11.5px"><span class="fn">deploy-shared</span>:
+  needs: setup
+
+<span class="fn">deploy-network</span>:
+  needs: [setup, deploy-shared]
+
+<span class="fn">deploy-core</span>:
+  needs: [setup, deploy-network]
+
+<span class="fn">deploy-database</span>:
+  needs: [setup, deploy-core]
+
+<span class="fn">run-migrations</span>:
+  needs: [setup, deploy-database]
+
+<span class="cm"># 3 service jobs — all in parallel</span>
+<span class="fn">deploy-sample-orders</span>:
+  needs: [setup, run-migrations]
+<span class="fn">deploy-sample-sales</span>:
+  needs: [setup, run-migrations]
+<span class="fn">deploy-sample-shipments</span>:
+  needs: [setup, run-migrations]</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">The DAG enforces correctness</div>
+              <div class="info-card-text">A service can't deploy before migrations finish. Migrations can't run before the database exists. The database needs networking. Networking needs the cluster. Each <code>needs:</code> declaration is a precondition <strong>checked by GitHub before the job even queues</strong>. If any predecessor fails, downstream jobs are skipped automatically — no half-deployed states.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 4: Auto-deploy -->
+      <article class="slide" data-slide="4">
+        <div class="slide-eyebrow"><span class="pill">04</span><span>Pattern · Auto-Deploy on Green Build</span></div>
+        <h3>Green build,<br><em style="color:var(--pipeline-l)">automatic deploy</em></h3>
+        <p class="slide-sub"><code style="color:var(--pipeline-l);font-size:14px">deploy-module.yml</code> uses a <code>workflow_run</code> trigger to auto-deploy app code as soon as Build &amp; Test goes green. <strong>The branch determines the environment:</strong> <code>development → dev</code>, <code>main → prod</code>. Only the ECS task definition changes — infra stays put. For staging, a manual <code>workflow_dispatch</code> path with branch validation gates qua deploys.</p>
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">deploy-module.yml · branch routing</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px"><span class="kw">on</span>:
+  <span class="cm"># Manual: dev (any branch) or qua (development only)</span>
+  workflow_dispatch:
+    inputs:
+      module: { type: choice, options: [SampleOrders, SampleSales, SampleShipments, All] }
+      environment: { type: choice, options: [dev, qua] }
+
+  <span class="cm"># Auto-deploy after Build &amp; Test succeeds</span>
+  workflow_run:
+    workflows: [<span class="str">"Build &amp; Test"</span>]
+    types: [completed]
+    branches: [development, main]
+
+<span class="kw">jobs</span>:
+  <span class="fn">setup</span>:
+    runs-on: ubuntu-latest
+    steps:
+      - <span class="fn">name</span>: Set deployment parameters
+        run: |
+          BRANCH=<span class="str">"${{ github.event.workflow_run.head_branch }}"</span>
+
+          <span class="kw">if</span> [ <span class="str">"$BRANCH"</span> == <span class="str">"development"</span> ]; <span class="kw">then</span>
+            echo <span class="str">"environment=dev"</span> &gt;&gt; $GITHUB_OUTPUT
+          <span class="kw">elif</span> [ <span class="str">"$BRANCH"</span> == <span class="str">"main"</span> ]; <span class="kw">then</span>
+            echo <span class="str">"environment=prod"</span> &gt;&gt; $GITHUB_OUTPUT
+          <span class="kw">fi</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">workflow_run · the chained trigger</div>
+              <div class="info-card-text"><code>workflow_run</code> fires when another workflow finishes. The <code>setup</code> job checks the predecessor's conclusion — if it's not <code>success</code>, <code>should_deploy=false</code> and downstream jobs skip with a warning. <strong>A red build never auto-deploys.</strong></div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--app-l)">Branch validation for qua</div>
+              <div class="info-card-text">A <code>validate</code> job runs first on manual dispatches: if <code>environment=qua</code>, the workflow exits with an error unless the source branch is <code>development</code>. Prod is reserved for auto-deploy from main only — there's no manual prod option in the UI.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">App-only redeploy · no Terraform</div>
+              <div class="info-card-text">This workflow doesn't run Terraform. It downloads the current ECS task definition, swaps in the new image tag via <code>amazon-ecs-render-task-definition</code>, and applies via <code>amazon-ecs-deploy-task-definition</code> with <code>wait-for-service-stability: true</code>. <strong>Code-only changes don't churn infra state.</strong></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 5: GitHub Environments + OIDC -->
+      <article class="slide" data-slide="5">
+        <div class="slide-eyebrow"><span class="pill">05</span><span>Pattern · OIDC + Environments</span></div>
+        <h3>No static keys.<br><em style="color:var(--pipeline-l)">Per-env approvals</em>.</h3>
+        <p class="slide-sub">Every deploy job declares <code style="color:var(--pipeline-l);font-size:14px">permissions: id-token: write</code> and <code style="color:var(--pipeline-l);font-size:14px">environment: ${{ env }}</code>. GitHub mints a short-lived OIDC token, AWS exchanges it for time-boxed credentials scoped to that exact repo + environment. <strong>Zero static AWS keys live in the repo or in CI.</strong> The GitHub Environment provides per-env protection rules — required reviewers, wait timers, branch restrictions — so prod can't be deployed without the right approval chain.</p>
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">deploy.yml · OIDC + environment</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px"><span class="fn">deploy-database</span>:
+  name: Deploy database [<span class="str">${{ env }}</span>]
+  needs: [setup, deploy-core]
+  runs-on: ubuntu-latest
+
+  <span class="cm"># Bind this job to a GitHub Environment.
+  # Settings → Environments → dev/qua/prod
+  # govern approvals, wait timers, branch rules.</span>
+  <span class="kw">environment</span>: <span class="str">${{ needs.setup.outputs.environment }}</span>
+
+  <span class="cm"># Permission to mint an OIDC token for AWS.
+  # Without this, Configure AWS Credentials fails.</span>
+  <span class="kw">permissions</span>:
+    id-token: write
+    contents: read
+
+  <span class="kw">steps</span>:
+    - uses: actions/checkout@v4
+
+    - <span class="fn">name</span>: Configure AWS credentials (OIDC)
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        <span class="cm"># No access keys. Just a role ARN.
+        # AWS verifies the GitHub OIDC token,
+        # checks the role's trust policy, and
+        # returns short-lived credentials.</span>
+        role-to-assume: <span class="str">${{ vars.AWS_DEPLOY_ROLE_ARN }}</span>
+        aws-region: <span class="str">${{ env.AWS_REGION }}</span>
+
+    - <span class="fn">name</span>: Apply
+      run: terraform apply -auto-approve</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">OIDC · short-lived by design</div>
+              <div class="info-card-text">The GitHub-issued JWT lives only as long as the workflow run. Even if a workflow log leaks, the credential is already expired. The IAM role's trust policy restricts the token to <code>repo:org/repo:*</code> + audience <code>sts.amazonaws.com</code> — only THIS repo's workflows can assume the role.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--app-l)">Environments · approvals + scopes</div>
+              <div class="info-card-text">Each GitHub Environment owns its own variables (<code>AWS_DEPLOY_ROLE_ARN</code>, env-specific config) and protection rules. Prod can require N reviewers, a wait timer, or restriction to <code>main</code>. <strong>The job blocks until rules are satisfied</strong> — no pull-request hack needed.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">What still lives in secrets</div>
+              <div class="info-card-text">Repo-level <code>secrets.ENCRYPTION_KEY</code> for the app's encrypted columns. AWS access keys appear only in <code>build-images</code> (which is a deliberate compromise — Docker buildx push needs them). Everything that touches Terraform / deploys / ECS uses OIDC.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 6: Coverage + PR feedback -->
+      <article class="slide" data-slide="6">
+        <div class="slide-eyebrow"><span class="pill">06</span><span>Pattern · Coverage + PR Feedback</span></div>
+        <h3>Every PR gets<br>a <em style="color:var(--pipeline-l)">numbers reply</em></h3>
+        <p class="slide-sub">The <code style="color:var(--pipeline-l);font-size:14px">coverage</code> job runs on every PR via <code style="color:var(--pipeline-l);font-size:14px">XPlat Code Coverage</code> + ReportGenerator. <strong>Output goes everywhere it's useful:</strong> a sticky PR comment with the line/branch deltas, a markdown summary in the Actions UI, an HTML report as an artifact, and a history bundle so the next PR can compute drift. <strong>The TRX test report is rendered inline in the check</strong> — failures open right where you expect.</p>
+        <div class="slide-2col slide-body" style="grid-template-columns:1fr 1fr;align-items:stretch">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">build.yml · coverage job</span>
+            </div>
+            <div class="code-body" style="font-size:11.5px"><span class="fn">coverage</span>:
+  needs: build-test
+  if: github.event_name == <span class="str">'pull_request'</span>
+  runs-on: ubuntu-latest
+
+  <span class="kw">steps</span>:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@v4
+
+    - <span class="fn">name</span>: Test with Coverage
+      run: |
+        dotnet test ... \
+          --collect:<span class="str">"XPlat Code Coverage"</span> \
+          --settings ModularTemplate.runsettings \
+          --results-directory ./coverage
+
+    - <span class="fn">name</span>: Download Coverage History
+      uses: dawidd6/action-download-artifact@v3
+      with: { name: coverage-history, ... }
+
+    - <span class="fn">name</span>: Generate Coverage Report
+      uses: danielpalme/ReportGenerator-GitHub-Action@5
+      with:
+        reports: <span class="str">coverage/**/coverage.cobertura.xml</span>
+        targetdir: coverage-report
+        historydir: coverage-history
+        reporttypes: <span class="str">'Html;HtmlSummary;MarkdownSummaryGithub;MarkdownDeltaSummary;Badges;JsonSummary'</span>
+
+    - <span class="fn">name</span>: Coverage PR Comment
+      uses: marocchino/sticky-pull-request-comment@v2
+      with:
+        header: coverage
+        path: coverage-report/SummaryGithub.md
+
+    - <span class="fn">name</span>: Upload Coverage History
+      uses: actions/upload-artifact@v4
+      with: { name: coverage-history, retention-days: 90 }</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--pipeline-l)">Sticky comment · one per PR</div>
+              <div class="info-card-text"><code>marocchino/sticky-pull-request-comment</code> finds an existing comment by <code>header: coverage</code> and updates it instead of posting a new one each push. <strong>The PR has exactly one coverage comment that always reflects the latest run</strong> — no scrolling through twelve outdated reports.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--app-l)">History · drift detection</div>
+              <div class="info-card-text">Each run downloads the previous <code>coverage-history</code> artifact, generates the report with <code>historydir</code> set, then re-uploads the updated history. <strong>The Markdown delta summary shows whether this PR moved the needle up or down</strong> — coverage regressions become visible at PR time, not three sprints later.</div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">TRX · failures inline</div>
+              <div class="info-card-text"><code>dorny/test-reporter</code> reads the TRX file and renders test results as a check on the PR. Click a failed test in the check, jump to the line. <strong>No more "the build is red, who knows why"</strong> — the actual assertion failure is one click from the PR view.</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="cicd">
+      <button class="slide-arrow prev" data-action="prev">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>
+      </button>
+      <div class="slide-dots" data-dots="cicd"></div>
+      <span class="slide-counter" data-counter="cicd">1 / 7</span>
+      <button class="slide-arrow next" data-action="next">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+    </div>
+  </section>
+
   <!-- ────────── CTA ────────── -->
   <section class="snap-section cta" id="cta" data-section="cta">
     <div class="cta-inner">
@@ -7827,7 +8282,8 @@ const layerToOnion = {
   'infrastructure': 'infra',
   'presentation': 'pres',
   'testing': 'test',
-  'terraform': 'ops'
+  'terraform': 'ops',
+  'cicd': 'pipeline'
 };
 const flashColors = {
   domain: 'var(--domain-l)',
@@ -7835,7 +8291,8 @@ const flashColors = {
   infra: 'var(--infra-l)',
   pres: 'var(--pres-l)',
   test: 'var(--test-l)',
-  ops: 'var(--ops-l)'
+  ops: 'var(--ops-l)',
+  pipeline: 'var(--pipeline-l)'
 };
 // Map each section to its journey phase. Hero starts the Code phase
 // (since the page IS about clean architecture — phase strip should hint
@@ -7851,7 +8308,8 @@ const sectionToPhase = {
   presentation: 'code',
   testing: 'code',
   terraform: 'cloud',
-  cta: 'cloud'
+  cicd: 'cicd',
+  cta: 'cicd'
 };
 function setJourneyPhase(phase){
   const current = document.body.dataset.activePhase;
