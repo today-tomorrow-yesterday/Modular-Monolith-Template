@@ -16,13 +16,9 @@ internal sealed class SampleOrdersEmbConsumerWorker(
 {
     protected override void RegisterHandlers(IEventReceiver receiver)
     {
-        // Register a handler for each integration event this module subscribes to.
-        // The detail-type string must match the [EventDetailType] on the integration event record
-        // AND the EventBridge rule pattern that routes events into this module's SQS queue.
-        // Tip: use IntegrationEvent.GetDetailType(typeof(YourEvent)) to read the attribute.
-
-        receiver.RegisterEventHandler<JsonElement>(
-            "mt.sampleSales.productCreated",
-            Dispatch);
+        receiver.RegisterEventHandler<JsonElement>("mt.sampleSales.productCreated", Dispatch);
+        receiver.RegisterEventHandler<JsonElement>("mt.sampleSales.productUpdated", Dispatch);
+        receiver.RegisterEventHandler<JsonElement>("mt.sampleShipments.shipmentDispatched", Dispatch);
+        receiver.RegisterEventHandler<JsonElement>("mt.sampleShipments.shipmentDelivered", Dispatch);
     }
 }

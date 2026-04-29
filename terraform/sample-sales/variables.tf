@@ -36,15 +36,15 @@ variable "hosted_zone_name" {
 }
 
 variable "event_subscriptions" {
-  description = "EventBridge detail-type values this service subscribes to"
+  description = "EventBridge detail-type values this service subscribes to. Must match [EventDetailType] attributes and RegisterHandlers() strings exactly."
   type        = list(string)
-  default     = ["OrderCreated", "OrderUpdated", "OrderCancelled"]
+  default     = ["mt.sampleOrders.orderPlaced", "mt.sampleOrders.orderStatusChanged"]
 }
 
 variable "event_source" {
   description = "EventBridge source filter (null disables source filtering)"
   type        = string
-  default     = "modular-template"
+  default     = null
 }
 
 variable "container_image" {

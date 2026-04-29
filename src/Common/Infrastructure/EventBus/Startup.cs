@@ -39,19 +39,11 @@ public static class Startup
         }
         else
         {
-            // --- SQS Consumer (direct queue polling — Option B) ---
-            services.AddOptions<SqsConsumerOptions>()
-                .Bind(configuration.GetSection(SqsConsumerOptions.SectionName))
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
-
             // --- EventBridge Producer ---
             services.AddOptions<EmbProducerOptions>()
                 .Bind(configuration.GetSection(EmbProducerOptions.SectionName))
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
-
-            services.AddSingleton(new EventBridgeProducerConfigurationOptions());
 
             var embSettings = configuration.GetSection(EmbProducerOptions.SectionName).Get<EmbProducerOptions>()!;
             services.AddEmbProducer(embSettings.CostCenter, embSettings.EventBus);
@@ -80,12 +72,18 @@ public static class Startup
     /// </summary>
     public static IServiceCollection AddSqsPolling<TJob>(
         this IServiceCollection services,
+        IConfiguration configuration,
         IHostEnvironment environment,
         int pollingIntervalSeconds = 5)
         where TJob : class, IJob
     {
         if (!environment.IsDevelopment())
         {
+            services.AddOptions<SqsConsumerOptions>()
+                .Bind(configuration.GetSection(SqsConsumerOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
             services.AddQuartz(q =>
             {
                 var jobKey = new JobKey(typeof(TJob).Name);

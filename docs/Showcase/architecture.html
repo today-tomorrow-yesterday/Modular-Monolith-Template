@@ -164,18 +164,132 @@ nav.topnav{
   color:var(--muted);
 }
 
-/* ── Clean Architecture indicator ── */
-.onion{
+/* ══════════════════════════════════════════════════════════════
+   Template Journey · right-rail position indicator
+   ══════════════════════════════════════════════════════════════
+   Three phases vertically (Code → Cloud → CI/CD). Each phase has
+   a number, name, and metadata. The onion svg sits *inside* the
+   "Code" phase as its sub-detail (which clean-architecture layer
+   you're on). When the active phase changes (e.g., entering the
+   Terraform layer), the onion fades since clean-architecture rings
+   no longer apply — and the corresponding journey row lights up.
+   This widget replaces the standalone .onion in the right rail. */
+.journey{
   position:fixed;
   top:74px;right:20px;
   z-index:55;
-  width:172px;
+  width:200px;
   display:flex;
   flex-direction:column;
-  transition:filter .4s ease;
+  gap:10px;
+  font-family:'Geist Mono',monospace;
+}
+.journey-title{
+  font-size:9px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);
+  text-align:left;
+  padding-bottom:6px;
+  border-bottom:1px solid var(--rule);
+}
+.journey-steps{
+  list-style:none;
+  margin:0;padding:0;
+  display:flex;flex-direction:column;
+  gap:0;
+}
+.journey-step{
+  display:grid;
+  grid-template-columns:auto 1fr;
+  align-items:flex-start;
+  gap:10px;
+  padding:8px 0 8px 10px;
+  border-left:2px solid var(--rule);
+  margin-left:6px;
+  position:relative;
+  opacity:.55;
+  transition:opacity .35s ease, border-left-color .35s ease;
+}
+.journey-step + .journey-step{ border-top:0 }
+.journey-step.active{
+  opacity:1;
+  border-left-color:var(--phase-color, var(--text));
+}
+.journey-step-num{
+  font-size:9px;font-weight:500;
+  letter-spacing:.16em;
+  color:var(--muted);
+  padding-top:2px;
+}
+.journey-step.active .journey-step-num{
+  color:var(--phase-color, var(--text));
+}
+.journey-step-body{
+  display:flex;flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.journey-step-name{
+  font-family:'General Sans',ui-sans-serif,system-ui,sans-serif;
+  font-size:13px;font-weight:500;
+  letter-spacing:-.005em;
+  color:var(--text);
+  line-height:1.15;
+}
+.journey-step.active .journey-step-name{
+  color:var(--phase-color, var(--text));
+}
+.journey-step-meta{
+  font-size:9.5px;
+  color:var(--muted);
+  letter-spacing:.04em;
+  line-height:1.35;
+}
+.journey-step-soon{
+  align-self:flex-start;
+  display:inline-block;
+  margin-top:3px;
+  padding:1px 6px;border-radius:3px;
+  font-size:8px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--rule);
+}
+/* Phase color — set per row via data-phase, picked up via .active --phase-color */
+.journey-step[data-phase="code"]{ --phase-color:var(--app-l) }
+.journey-step[data-phase="cloud"]{ --phase-color:var(--ops-l) }
+.journey-step[data-phase="cicd"]{ --phase-color:var(--test-l) }
+/* The vertical connector between rows is the border-left of each .journey-step.
+   To get a "filled to here" effect on the line, fade the trailing border
+   of inactive steps that come *after* the active one — handled via JS class. */
+.journey[data-active-phase="cloud"] .journey-step[data-phase="code"]{
+  opacity:1;
+  border-left-color:rgba(253,186,116,.45);
+}
+.journey[data-active-phase="cicd"] .journey-step[data-phase="code"],
+.journey[data-active-phase="cicd"] .journey-step[data-phase="cloud"]{
+  opacity:1;
+  border-left-color:rgba(110,231,183,.45);
+}
+
+/* ── Clean Architecture indicator (now nested inside the Code phase) ── */
+.onion{
+  display:flex;
+  flex-direction:column;
+  margin-top:2px;
+  margin-left:6px;
+  padding-left:10px;
+  border-left:2px solid transparent;
+  transition:filter .4s ease, opacity .35s ease;
+}
+/* When user has scrolled past Code phase, the onion is no longer the
+   relevant frame — fade it but keep the visual reference. */
+.journey:not([data-active-phase="code"]) .onion{
+  opacity:.35;
+  filter:saturate(.4);
 }
 .onion-title{
-  font-family:'Geist Mono',monospace;
   font-size:9px;font-weight:500;
   letter-spacing:.16em;text-transform:uppercase;
   color:var(--muted);
@@ -2337,83 +2451,7 @@ nav.topnav{
    row below. Amber accent (--pres-l) ties it to the operational/edge
    color story. */
 
-.tf-interlude h2 em{color:var(--pres-l)}
-.tf-interlude .interlude-eyebrow{
-  color:var(--pres-l);
-  border-color:rgba(252,211,77,.32);
-}
-.tf-interlude .interlude-eyebrow .badge{
-  background:rgba(252,211,77,.18);
-  color:var(--pres-l);
-}
-.tf-interlude .interlude-sub code{
-  font-family:'Geist Mono',monospace;
-  font-size:12.5px;
-  color:var(--pres-l);
-  background:rgba(252,211,77,.08);
-  padding:1px 6px;border-radius:4px;
-}
-
-.tf-pair{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-  margin:18px 0 14px;
-  align-items:stretch;
-  text-align:left;
-}
-.tf-pair .interlude-tree{
-  margin-top:0;
-  padding:10px 14px 12px;
-}
-.tf-pair .interlude-tree pre{
-  font-size:9.5px;
-  line-height:1.55;
-}
-.tf-tag{
-  margin-left:auto;
-  font-family:'Geist Mono',monospace;
-  font-size:9px;font-weight:500;
-  letter-spacing:.16em;text-transform:uppercase;
-  padding:2px 8px;border-radius:4px;
-  background:rgba(252,211,77,.14);
-  color:var(--pres-l);
-}
-
-.tf-topology{
-  background:var(--cat-bg);
-  border:1px solid rgba(255,255,255,.06);
-  border-radius:14px;
-  padding:14px 16px;
-  display:flex;flex-direction:column;
-  min-width:0;min-height:0;
-}
-.tf-topology-head{
-  display:flex;align-items:baseline;gap:12px;
-  padding-bottom:10px;
-  border-bottom:1px solid rgba(255,255,255,.06);
-  margin-bottom:8px;
-}
-.tf-topology-tag{
-  font-family:'Geist Mono',monospace;
-  font-size:9px;font-weight:500;
-  letter-spacing:.18em;text-transform:uppercase;
-  padding:2px 8px;border-radius:4px;
-  background:rgba(252,211,77,.14);
-  color:var(--pres-l);
-}
-.tf-topology-sub{
-  font-family:'General Sans',ui-sans-serif,system-ui,sans-serif;
-  font-size:11px;
-  color:var(--muted2);
-}
-.tf-topology-svg{
-  width:100%;height:auto;display:block;
-  flex:1;min-height:0;
-  max-height:340px;
-}
-
-/* Deploy pipeline — horizontal flow at bottom */
+/* Deploy pipeline — horizontal flow used inside slide 5 */
 .tf-pipeline{
   display:flex;align-items:stretch;justify-content:center;
   gap:6px;
@@ -2432,7 +2470,7 @@ nav.topnav{
   transition:border-color .25s, background .25s;
 }
 .tf-step:hover{
-  border-color:rgba(252,211,77,.4);
+  border-color:rgba(253,186,116,.45);
   background:rgba(13,21,38,.75);
 }
 .tf-step-bootstrap{
@@ -2470,20 +2508,11 @@ nav.topnav{
   display:flex;align-items:center;
   font-family:'Geist Mono',monospace;
   font-size:14px;
-  color:var(--pres-l);
+  color:var(--ops-l);
   flex-shrink:0;
 }
 
-@media(max-width:1100px){
-  .tf-pair{grid-template-columns:1fr; gap:12px}
-  .tf-topology-svg{max-height:280px}
-}
 @media(max-height:820px){
-  .tf-pair{margin:12px 0 10px;gap:10px}
-  .tf-pair .interlude-tree{padding:8px 12px 10px}
-  .tf-pair .interlude-tree pre{font-size:9px;line-height:1.5}
-  .tf-topology{padding:10px 12px}
-  .tf-topology-svg{max-height:280px}
   .tf-step{padding:6px 8px}
   .tf-step-name{font-size:10px}
   .tf-step-desc{font-size:9px}
@@ -3424,6 +3453,36 @@ nav.topnav{
   </a>
 </nav>
 
+<!-- Right-rail Template Journey indicator: 3 phases (Code · Cloud · CI/CD).
+     The onion svg below lives inside the Code phase as its sub-detail,
+     showing which clean-architecture layer is currently active. -->
+<aside class="journey" id="journey" data-active-phase="">
+  <div class="journey-title">Template Journey</div>
+  <ol class="journey-steps">
+    <li class="journey-step" data-phase="code">
+      <span class="journey-step-num">01</span>
+      <div class="journey-step-body">
+        <span class="journey-step-name">Code</span>
+        <span class="journey-step-meta">Clean Architecture · 5 layers · 3 modules</span>
+      </div>
+    </li>
+    <li class="journey-step" data-phase="cloud">
+      <span class="journey-step-num">02</span>
+      <div class="journey-step-body">
+        <span class="journey-step-name">Cloud</span>
+        <span class="journey-step-meta">Terraform · AWS · ECS · Aurora</span>
+      </div>
+    </li>
+    <li class="journey-step" data-phase="cicd">
+      <span class="journey-step-num">03</span>
+      <div class="journey-step-body">
+        <span class="journey-step-name">CI / CD</span>
+        <span class="journey-step-meta">GitHub Actions · OIDC</span>
+        <span class="journey-step-soon">soon</span>
+      </div>
+    </li>
+  </ol>
+
 <!-- Onion architecture indicator: 4 layers + Testing orbit halo -->
 <aside class="onion" id="onion" data-active="">
   <div class="onion-title">Clean Architecture</div>
@@ -3482,6 +3541,7 @@ nav.topnav{
       <title>Tests · cross-cutting</title>TESTS
     </text>
   </svg>
+</aside>
 </aside>
 
 <!-- Layer transition color flash bar -->
@@ -7141,30 +7201,38 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
     </div>
   </section>
 
-  <!-- ────────── INTERLUDE: TERRAFORM / DEPLOYMENT ────────── -->
-  <section class="snap-section interlude tf-interlude" id="terraform" data-section="terraform">
+  <!-- ────────── TERRAFORM LAYER ────────── -->
+  <section class="snap-section layer" id="terraform" data-section="terraform" data-color="ops">
     <div class="layer-amb tl"></div>
     <div class="layer-amb br"></div>
-    <div class="interlude-inner">
-      <div class="interlude-eyebrow tf-eyebrow">
-        <span>From repo to cloud</span>
-        <span class="badge">Operational reality</span>
-      </div>
-      <h2>Same modular boundary,<br>all the way to <em>AWS</em>.</h2>
-      <p class="interlude-sub">Every module in <code>src/Modules/</code> has a 1-to-1 Terraform stack in <code>terraform/sample-*/</code>. <strong>Same shape. Same blast radius. Same deploy cadence.</strong> Reusable child modules in <code>terraform-modules/</code> abstract the AWS primitives — service stacks just compose them. GitHub OIDC for auth — no static AWS keys ever stored in CI.</p>
 
-      <div class="tf-pair">
-        <!-- LEFT: terraform/ folder tree -->
-        <div class="interlude-tree">
-          <div class="it-header">
-            <div class="it-traffic">
-              <span style="background:#ff5f56"></span>
-              <span style="background:#ffbd2e"></span>
-              <span style="background:#27c93f"></span>
+    <header class="layer-header">
+      <div class="layer-eyebrow">
+        <span class="num">L6 / 6</span>
+        <span>The Cloud</span>
+      </div>
+      <h2 class="layer-name">Terraform</h2>
+      <p class="layer-tagline">Same modular boundary, all the way to AWS. Six patterns turn the codebase into running infrastructure: reusable modules, per-environment configs, and a one-step bootstrap that lifts the whole platform with no static keys in CI.</p>
+    </header>
+
+    <div class="slide-track" data-track="terraform">
+
+      <!-- Slide 0: Layer overview -->
+      <article class="slide intro-slide" data-slide="0">
+        <div class="slide-eyebrow"><span class="pill">Layer overview</span></div>
+        <h3 data-typewriter>Same modular boundary,<br>all the way to <em>AWS</em>.</h3>
+        <p class="slide-sub">Every module in <code style="color:var(--ops-l);font-size:14px">src/Modules/</code> has a 1-to-1 stack in <code style="color:var(--ops-l);font-size:14px">terraform/sample-*/</code>. Reusable child modules in <code style="color:var(--ops-l);font-size:14px">terraform-modules/</code> abstract every AWS primitive — service stacks just compose them. <em style="color:var(--ops-l)">Six patterns. One bootstrap. Zero static keys in CI.</em></p>
+        <div class="lo-split">
+          <div class="interlude-tree">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">infra · <span style="color:var(--layer-accent)">terraform/</span></span>
+              <span class="lo-layer-tag">aws</span>
             </div>
-            <span class="it-filename">infra · terraform/</span>
-            <span class="it-zoom-tag tf-tag">aws</span>
-          </div>
 <pre>terraform/
 ├── <span class="tree-folder">terraform-modules/</span>          <span class="tree-cmt"># reusable AWS primitives · no state</span>
 │   ├── ecs-cluster/             <span class="tree-cmt"># Fargate cluster</span>
@@ -7173,61 +7241,197 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 │   ├── ecs-container-definition/<span class="tree-cmt"># container JSON builder</span>
 │   ├── load-balancer/           <span class="tree-cmt"># ALB + listeners + target groups</span>
 │   ├── event-integration/       <span class="tree-cmt"># SQS + DLQ + EventBridge rule</span>
-│   ├── domain-module/           <span class="tree-cmt"># composes ALB + ECS for HTTP services</span>
+│   ├── domain-module/           <span class="tree-cmt"># composes ALB + ECS (HTTP services)</span>
 │   └── worker-module/           <span class="tree-cmt"># ECS service, no ALB (background jobs)</span>
-├── <span class="tree-host">core-shared/</span>                <span class="tree-cmt"># one-time per AWS account</span>
-│                                <span class="tree-cmt"># Route53 · ACM · GitHub OIDC · deploy role</span>
+├── <span class="tree-host">core-shared/</span>                <span class="tree-cmt"># once per AWS account · DNS · ACM · OIDC</span>
 ├── <span class="tree-host">core-network/</span>               <span class="tree-cmt"># per env · VPC · subnets · NAT gateways</span>
 ├── <span class="tree-host">core/</span>                       <span class="tree-cmt"># per env · ECS cluster · ECR repos</span>
 ├── <span class="tree-host">core-database/rds-cluster/</span>  <span class="tree-cmt"># per env · Aurora PostgreSQL 16.9</span>
-├── <span class="tree-host">core-migration/migration-run/</span><span class="tree-cmt"># per env · EF Core migrations · content-hash trigger</span>
+├── <span class="tree-host">core-migration/migration-run/</span><span class="tree-cmt"># EF Core migrations · content-hash trigger</span>
 ├── <span class="tree-focus">sample-orders/</span>              <span class="tree-cmt"># per service · per env</span>
-│   ├── main.tf                  <span class="tree-cmt"># calls domain-module + event-integration</span>
-│   ├── variables.tf  outputs.tf data.tf  providers.tf  locals.tf
-│   └── config/{dev,qua,prod}.tfvars
 ├── <span class="tree-focus">sample-sales/</span>               <span class="tree-cmt"># same shape</span>
 ├── <span class="tree-focus">sample-shipments/</span>           <span class="tree-cmt"># same shape</span>
 └── <span class="tree-folder">bootstrap.sh</span>                <span class="tree-cmt"># one human step. ever.</span></pre>
-        </div>
-
-        <!-- RIGHT: AWS topology SVG -->
-        <div class="tf-topology">
-          <div class="tf-topology-head">
-            <span class="tf-topology-tag">aws topology</span>
-            <span class="tf-topology-sub">what each Terraform stack provisions</span>
           </div>
-          <svg viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" class="tf-topology-svg">
+          <div class="intro-grid">
+            <div class="pillar">
+              <div class="pillar-num">01</div>
+              <div class="pillar-name">Module-per-stack</div>
+              <div class="pillar-desc">One folder in <code>src/Modules/</code>. One stack in <code>terraform/sample-*/</code>. Add a module — both appear together. Same blast radius.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">02</div>
+              <div class="pillar-name">Reusable primitives</div>
+              <div class="pillar-desc">Nine child modules in <code>terraform-modules/</code>. <code>domain-module</code> composes ALB + ECS for HTTP services; <code>worker-module</code> for background jobs.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">03</div>
+              <div class="pillar-name">AWS topology</div>
+              <div class="pillar-desc">Internet → ALB → ECS Fargate → Aurora PostgreSQL. EventBridge + SQS lateral for cross-module events. Every arrow is a Terraform resource.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">04</div>
+              <div class="pillar-name">Per-environment tfvars</div>
+              <div class="pillar-desc"><code>config/{dev,qua,prod}.tfvars</code> per stack. Instance sizes, replicas, retention windows differ. Secrets stay in Secrets Manager.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">05</div>
+              <div class="pillar-name">Deploy pipeline</div>
+              <div class="pillar-desc"><code>bootstrap.sh</code> runs once. GitHub Actions enforces order: five stages sequential, services parallel.</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">06</div>
+              <div class="pillar-name">OIDC + content-hash</div>
+              <div class="pillar-desc">No static AWS keys in CI. GitHub OIDC mints credentials per run. Migration trigger uses content-hash — never <code>timestamp()</code>.</div>
+            </div>
+          </div>
+        </div>
+        <div class="coming">
+          <span class="coming-arrow">→</span>
+          Scroll right for the patterns
+        </div>
+      </article>
+
+      <!-- Slide 1: Module-per-stack 1:1 mapping -->
+      <article class="slide" data-slide="1">
+        <div class="slide-eyebrow"><span class="pill">01</span><span>Pattern · Module-per-stack</span></div>
+        <h3>One module.<br>One <em style="color:var(--ops-l)">Terraform stack</em>.</h3>
+        <p class="slide-sub">Every module in <code style="color:var(--ops-l);font-size:14px">src/Modules/</code> has a 1-to-1 Terraform root in <code style="color:var(--ops-l);font-size:14px">terraform/sample-*/</code>. <strong>Adding a module is symmetrical</strong> — one folder appears in src/, one in terraform/, one config file per environment. The module boundary holds from code to cloud.</p>
+        <div class="slide-2col slide-body">
+          <div class="interlude-tree">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">code · src/Modules/<span style="color:var(--layer-accent)">SampleOrders</span>/</span>
+            </div>
+<pre>SampleOrders/
+├── <span class="tree-folder">Domain/</span>
+├── <span class="tree-folder">Application/</span>
+├── <span class="tree-folder">Infrastructure/</span>
+│   ├── Persistence/
+│   ├── EventBus/
+│   ├── Outbox/
+│   └── Inbox/
+├── <span class="tree-folder">Presentation/</span>
+│   ├── Endpoints/
+│   └── IntegrationEvents/
+├── <span class="tree-folder">IntegrationEvents/</span>
+└── <span class="tree-folder">test/</span></pre>
+          </div>
+          <div class="interlude-tree">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">infra · terraform/<span style="color:var(--layer-accent)">sample-orders</span>/</span>
+            </div>
+<pre>sample-orders/
+├── main.tf                    <span class="tree-cmt"># calls domain-module + event-integration</span>
+├── variables.tf               <span class="tree-cmt"># inputs · per-env overrides</span>
+├── outputs.tf                 <span class="tree-cmt"># exported for cross-stack reads</span>
+├── data.tf                    <span class="tree-cmt"># remote_state lookups</span>
+├── locals.tf                  <span class="tree-cmt"># computed values</span>
+├── providers.tf               <span class="tree-cmt"># AWS provider · S3 backend</span>
+└── <span class="tree-folder">config/</span>
+    ├── dev.tfvars             <span class="tree-cmt"># dev environment values</span>
+    ├── qua.tfvars             <span class="tree-cmt"># quality / staging</span>
+    └── prod.tfvars            <span class="tree-cmt"># production</span></pre>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 2: Reusable AWS primitives (terraform-modules) -->
+      <article class="slide" data-slide="2">
+        <div class="slide-eyebrow"><span class="pill">02</span><span>Pattern · Reusable AWS Primitives</span></div>
+        <h3>Nine child modules,<br><em style="color:var(--ops-l)">infinite compositions</em></h3>
+        <p class="slide-sub"><code style="color:var(--ops-l);font-size:14px">terraform-modules/</code> holds the AWS primitives — ECS, ALB, EventBridge, SQS — as pure child modules with no state of their own. Service stacks compose them via <code style="color:var(--ops-l);font-size:14px">domain-module</code> (HTTP) or <code style="color:var(--ops-l);font-size:14px">worker-module</code> (background). Adding a service means writing <strong>one main.tf that wires composers, not primitives.</strong></p>
+        <div class="slide-2col slide-body">
+          <div class="interlude-tree">
+            <div class="it-header">
+              <div class="it-traffic">
+                <span style="background:#ff5f56"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#27c93f"></span>
+              </div>
+              <span class="it-filename">terraform/<span style="color:var(--layer-accent)">terraform-modules/</span></span>
+            </div>
+<pre>terraform-modules/
+├── ecs-cluster/                  <span class="tree-cmt"># aws_ecs_cluster</span>
+├── ecs-task/                     <span class="tree-cmt"># aws_ecs_task_definition</span>
+├── ecs-service/                  <span class="tree-cmt"># aws_ecs_service · circuit breaker on</span>
+├── ecs-container-definition/     <span class="tree-cmt"># container JSON builder</span>
+├── load-balancer/                <span class="tree-cmt"># aws_lb</span>
+├── load-balancer-listener/       <span class="tree-cmt"># aws_lb_listener (forward · redirect)</span>
+├── load-balancer-target-group/   <span class="tree-cmt"># aws_lb_target_group + attachments</span>
+├── event-integration/            <span class="tree-cmt"># SQS + DLQ + EventBridge rule</span>
+├── <span class="tree-focus">domain-module/</span>                <span class="tree-cmt"># ALB + ECS · HTTP services</span>
+└── <span class="tree-focus">worker-module/</span>                <span class="tree-cmt"># ECS service · no ALB · background jobs</span></pre>
+          </div>
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">terraform/sample-orders/main.tf</span>
+            </div>
+            <div class="code-body"><span style="color:var(--cat-comment)"># A service stack composes child modules — never raw resources.</span>
+<span class="kw">module</span> <span class="str">"service"</span> {
+  <span class="fn">source</span> = <span class="str">"../terraform-modules/domain-module"</span>
+
+  <span class="fn">project</span>          = <span class="str">"modular-template"</span>
+  <span class="fn">service_name</span>     = <span class="str">"sample-orders"</span>
+  <span class="fn">environment</span>      = <span class="kw">var</span>.environment
+  <span class="fn">container_image</span>  = <span class="kw">var</span>.container_image
+  <span class="fn">container_port</span>   = <span class="num">8080</span>
+
+  <span class="fn">vpc_id</span>           = <span class="kw">data</span>.terraform_remote_state.network.outputs.vpc_id
+  <span class="fn">subnet_ids</span>       = <span class="kw">data</span>.terraform_remote_state.network.outputs.private_subnets
+  <span class="fn">cluster_arn</span>      = <span class="kw">data</span>.terraform_remote_state.core.outputs.cluster_arn
+  <span class="fn">db_endpoint</span>      = <span class="kw">data</span>.terraform_remote_state.database.outputs.endpoint
+}
+
+<span class="kw">module</span> <span class="str">"events"</span> {
+  <span class="fn">source</span> = <span class="str">"../terraform-modules/event-integration"</span>
+
+  <span class="fn">service_name</span>        = <span class="str">"sample-orders"</span>
+  <span class="fn">event_subscriptions</span> = [<span class="str">"ProductCreated"</span>, <span class="str">"ProductUpdated"</span>, <span class="str">"ProductDeleted"</span>]
+  <span class="fn">queue_consumer_role</span> = <span class="kw">module</span>.service.task_role_arn
+}</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 3: AWS Topology (the SVG) -->
+      <article class="slide" data-slide="3">
+        <div class="slide-eyebrow"><span class="pill">03</span><span>Pattern · AWS Topology</span></div>
+        <h3>Internet to database,<br>every arrow is a <em style="color:var(--ops-l)">Terraform resource</em></h3>
+        <p class="slide-sub">The same modular boundary in code becomes the deployment topology in AWS. <strong>One ALB</strong> fronts the platform; <strong>three ECS Fargate tasks</strong> run independently; <strong>Aurora PostgreSQL</strong> holds all module schemas in isolation; <strong>EventBridge + SQS</strong> form the lateral plane that carries cross-module integration events. No service-to-service HTTP, ever.</p>
+        <div class="slide-body" style="display:flex;align-items:center;justify-content:center;min-height:0">
+          <svg viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;height:auto;display:block">
             <defs>
-              <marker id="tf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(252,211,77,.6)"/>
+              <marker id="tf2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(253,186,116,.7)"/>
               </marker>
-              <marker id="tf-arrow-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(255,255,255,.3)"/>
+              <marker id="tf2-arrow-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(255,255,255,.35)"/>
               </marker>
-              <marker id="tf-arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(167,139,250,.6)"/>
+              <marker id="tf2-arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 Z" fill="rgba(167,139,250,.7)"/>
               </marker>
             </defs>
-
-            <!-- Internet (top center) -->
-            <g>
-              <text x="240" y="22" text-anchor="middle" fill="rgba(255,255,255,.6)" font-family="'Geist Mono',monospace" font-size="10" letter-spacing=".18em">INTERNET</text>
-              <path d="M240 30 L240 52" stroke="rgba(255,255,255,.3)" stroke-width="1.4" marker-end="url(#tf-arrow-mute)"/>
-            </g>
-
-            <!-- ALB -->
+            <text x="240" y="22" text-anchor="middle" fill="rgba(255,255,255,.6)" font-family="'Geist Mono',monospace" font-size="10" letter-spacing=".18em">INTERNET</text>
+            <path d="M240 30 L240 52" stroke="rgba(255,255,255,.35)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
             <g transform="translate(120,58)">
-              <rect width="240" height="40" rx="8" fill="rgba(252,211,77,.08)" stroke="rgba(252,211,77,.5)" stroke-width="1.4"/>
-              <text x="120" y="18" text-anchor="middle" fill="#fcd34d" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".06em">APPLICATION LOAD BALANCER</text>
+              <rect width="240" height="40" rx="8" fill="rgba(253,186,116,.08)" stroke="rgba(253,186,116,.55)" stroke-width="1.4"/>
+              <text x="120" y="18" text-anchor="middle" fill="#fdba74" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".06em">APPLICATION LOAD BALANCER</text>
               <text x="120" y="32" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9.5">:443 HTTPS · TLS 1.3 · circuit breaker</text>
             </g>
-
-            <!-- ALB → 3 ECS services (fan out) -->
-            <path d="M180 102 Q180 130 90 145" fill="none" stroke="rgba(252,211,77,.5)" stroke-width="1.4" marker-end="url(#tf-arrow)"/>
-            <path d="M240 102 L240 145" fill="none" stroke="rgba(252,211,77,.5)" stroke-width="1.4" marker-end="url(#tf-arrow)"/>
-            <path d="M300 102 Q300 130 390 145" fill="none" stroke="rgba(252,211,77,.5)" stroke-width="1.4" marker-end="url(#tf-arrow)"/>
-
-            <!-- 3 ECS Fargate services -->
+            <path d="M180 102 Q180 130 90 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
+            <path d="M240 102 L240 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
+            <path d="M300 102 Q300 130 390 145" fill="none" stroke="rgba(253,186,116,.55)" stroke-width="1.4" marker-end="url(#tf2-arrow)"/>
             <g transform="translate(20,150)">
               <rect width="140" height="56" rx="8" fill="rgba(147,197,253,.07)" stroke="rgba(147,197,253,.5)" stroke-width="1.4"/>
               <text x="70" y="20" text-anchor="middle" fill="#93c5fd" font-family="'Geist Mono',monospace" font-size="10.5" font-weight="500" letter-spacing=".04em">sample-orders</text>
@@ -7246,90 +7450,224 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
               <text x="70" y="34" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'Geist Mono',monospace" font-size="8.5" letter-spacing=".1em">ECS FARGATE TASK</text>
               <text x="70" y="46" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'General Sans'" font-size="8.5">awsvpc · 1 vCPU · 2GB</text>
             </g>
-
-            <!-- 3 services → RDS (converge) -->
-            <path d="M90 210 Q90 240 200 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf-arrow-mute)"/>
-            <path d="M240 210 L240 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf-arrow-mute)"/>
-            <path d="M390 210 Q390 240 280 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf-arrow-mute)"/>
-
-            <!-- Aurora RDS -->
+            <path d="M90 210 Q90 240 200 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
+            <path d="M240 210 L240 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
+            <path d="M390 210 Q390 240 280 268" fill="none" stroke="rgba(103,232,249,.5)" stroke-width="1.4" marker-end="url(#tf2-arrow-mute)"/>
             <g transform="translate(150,272)">
               <rect width="180" height="46" rx="8" fill="rgba(103,232,249,.07)" stroke="rgba(103,232,249,.5)" stroke-width="1.4"/>
               <text x="90" y="20" text-anchor="middle" fill="#67e8f9" font-family="'Geist Mono',monospace" font-size="11" font-weight="500" letter-spacing=".06em">AURORA POSTGRESQL</text>
               <text x="90" y="34" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="'General Sans'" font-size="9">isolated schemas · master pwd in Secrets Manager</text>
             </g>
-
-            <!-- EventBridge (right column, top) — async lateral plane -->
             <g transform="translate(360,140)">
-              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.5)" stroke-width="1.4"/>
+              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.55)" stroke-width="1.4"/>
               <text x="55" y="14" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="9.5" font-weight="500" letter-spacing=".1em">EVENTBRIDGE</text>
               <text x="55" y="26" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="8">detail-type filter</text>
             </g>
-            <!-- SQS queues (right column, lower) -->
             <g transform="translate(360,184)">
-              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.5)" stroke-width="1.4"/>
+              <rect width="110" height="34" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.55)" stroke-width="1.4"/>
               <text x="55" y="14" text-anchor="middle" fill="#a78bfa" font-family="'Geist Mono',monospace" font-size="9.5" font-weight="500" letter-spacing=".1em">SQS × 3</text>
               <text x="55" y="26" text-anchor="middle" fill="rgba(255,255,255,.5)" font-family="'General Sans'" font-size="8">+ DLQ · 5-receive cap</text>
             </g>
-
-            <!-- service → EventBridge (publish) -->
-            <path d="M310 165 Q335 153 360 153" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf-arrow-purple)"/>
+            <path d="M310 165 Q335 153 360 153" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
             <text x="312" y="148" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="7.5" letter-spacing=".06em">publish</text>
-
-            <!-- SQS → service (consume) -->
-            <path d="M360 200 Q335 210 310 195" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf-arrow-purple)"/>
+            <path d="M360 200 Q335 210 310 195" fill="none" stroke="rgba(167,139,250,.5)" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#tf2-arrow-purple)"/>
             <text x="312" y="216" fill="rgba(167,139,250,.7)" font-family="'Geist Mono',monospace" font-size="7.5" letter-spacing=".06em">consume</text>
-
-            <!-- caption -->
             <text x="240" y="346" text-anchor="middle" fill="rgba(255,255,255,.4)" font-family="'Geist Mono',monospace" font-size="9" letter-spacing=".1em">EVERY ARROW IS A TERRAFORM RESOURCE</text>
           </svg>
         </div>
-      </div>
+      </article>
 
-      <!-- Bottom: deploy pipeline order -->
-      <div class="tf-pipeline">
-        <div class="tf-step tf-step-bootstrap">
-          <span class="tf-step-tag">once</span>
-          <span class="tf-step-name">bootstrap.sh</span>
-          <span class="tf-step-desc">local · manual</span>
+      <!-- Slide 4: Per-environment tfvars -->
+      <article class="slide" data-slide="4">
+        <div class="slide-eyebrow"><span class="pill">04</span><span>Pattern · Per-Environment Configuration</span></div>
+        <h3>Three environments,<br>one <em style="color:var(--ops-l)">stack</em></h3>
+        <p class="slide-sub">Each Terraform root has a <code style="color:var(--ops-l);font-size:14px">config/</code> folder with one tfvars file per environment. <strong>Instance class, replica count, backup retention, log retention</strong> all change per env. <strong>What never appears in tfvars:</strong> secrets. The database master password is auto-managed by AWS in Secrets Manager and read at runtime via the IAM task role.</p>
+        <div class="slide-body" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;min-height:0">
+          <div class="info-card">
+            <div class="info-card-title" style="color:var(--app-l)">dev.tfvars</div>
+            <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "dev"
+instance_class        = "db.t3.medium"
+replica_count         = 0
+backup_retention_days = 1
+log_retention_days    = 7
+desired_count         = 1
+ecs_cpu               = 512
+ecs_memory            = 1024</div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title" style="color:var(--pres-l)">qua.tfvars</div>
+            <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "qua"
+instance_class        = "db.t3.medium"
+replica_count         = 0
+backup_retention_days = 7
+log_retention_days    = 14
+desired_count         = 2
+ecs_cpu               = 512
+ecs_memory            = 1024</div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title" style="color:var(--test-l)">prod.tfvars</div>
+            <div class="info-card-text" style="font-family:'Geist Mono',monospace;font-size:11px;line-height:1.7;color:var(--cat-text);white-space:pre-wrap">environment           = "prod"
+instance_class        = "db.r7g.large"
+replica_count         = 1   <span style="color:var(--cat-comment)"># + autoscale</span>
+backup_retention_days = 30
+log_retention_days    = 30
+desired_count         = 3
+ecs_cpu               = 1024
+ecs_memory            = 2048</div>
+          </div>
+          <div class="info-card" style="grid-column:1 / -1">
+            <div class="info-card-title">No secrets in tfvars · ever</div>
+            <div class="info-card-text">The Aurora master password is created by RDS itself (<code>manage_master_user_password = true</code>) and stored in AWS Secrets Manager. The container reads the connection string at startup via the task IAM role. <strong>Nothing sensitive is committed to git, written to state, or passed through the deploy pipeline.</strong> The same pattern applies to <code>ENCRYPTION_KEY</code> — set as a GitHub Actions secret, injected as an environment variable at task launch.</div>
+          </div>
         </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step">
-          <span class="tf-step-tag">01</span>
-          <span class="tf-step-name">core-shared</span>
-          <span class="tf-step-desc">DNS · cert · OIDC</span>
+      </article>
+
+      <!-- Slide 5: Deploy pipeline -->
+      <article class="slide" data-slide="5">
+        <div class="slide-eyebrow"><span class="pill">05</span><span>Pattern · Deploy Pipeline</span></div>
+        <h3>One bootstrap.<br>One <em style="color:var(--ops-l)">workflow</em>.</h3>
+        <p class="slide-sub"><code style="color:var(--ops-l);font-size:14px">bootstrap.sh</code> runs once on a developer machine — it creates the S3 state bucket, applies <code>core-shared</code> locally, sets all GitHub secrets, and prints the Route53 nameservers to update at your registrar. After that, every deploy is a single GitHub Actions workflow_dispatch. <strong>The pipeline enforces the dependency order automatically.</strong></p>
+        <div class="slide-body" style="display:flex;flex-direction:column;gap:18px;min-height:0;justify-content:center">
+          <div class="tf-pipeline">
+            <div class="tf-step tf-step-bootstrap">
+              <span class="tf-step-tag">once</span>
+              <span class="tf-step-name">bootstrap.sh</span>
+              <span class="tf-step-desc">local · manual</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">01</span>
+              <span class="tf-step-name">core-shared</span>
+              <span class="tf-step-desc">DNS · cert · OIDC</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">02</span>
+              <span class="tf-step-name">core-network</span>
+              <span class="tf-step-desc">VPC · subnets · NAT</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">03</span>
+              <span class="tf-step-name">core</span>
+              <span class="tf-step-desc">ECS · ECR</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">04</span>
+              <span class="tf-step-name">core-database</span>
+              <span class="tf-step-desc">Aurora PG</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step">
+              <span class="tf-step-tag">05</span>
+              <span class="tf-step-name">core-migration</span>
+              <span class="tf-step-desc">EF Core schema</span>
+            </div>
+            <span class="tf-arrow">→</span>
+            <div class="tf-step tf-step-services">
+              <span class="tf-step-tag">06</span>
+              <span class="tf-step-name">services</span>
+              <span class="tf-step-desc">parallel · per module</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--domain-l)">bootstrap.sh · runs once, ever</div>
+              <div class="info-card-text">Creates the S3 state bucket and DynamoDB lock table, applies <code>core-shared</code> (Route53 zone, ACM cert, GitHub OIDC provider, deploy IAM role), and uses <code>gh</code> to set every GitHub secret and variable the pipeline needs. Prints the Route53 nameservers for you to set at your domain registrar. <strong>One human step. Ever.</strong></div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-title" style="color:var(--test-l)">GitHub Actions · runs every deploy</div>
+              <div class="info-card-text">A single <code>workflow_dispatch</code> with an environment selector. Five sequential stages plant the foundation; the service stacks fan out in parallel because they share no state. <strong>Skipped stages are detected by Terraform's plan-only mode</strong> — applies only run when something actually changed.</div>
+            </div>
+          </div>
         </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step">
-          <span class="tf-step-tag">02</span>
-          <span class="tf-step-name">core-network</span>
-          <span class="tf-step-desc">VPC · subnets · NAT</span>
+      </article>
+
+      <!-- Slide 6: GitHub OIDC + content-hashed migrations -->
+      <article class="slide" data-slide="6">
+        <div class="slide-eyebrow"><span class="pill">06</span><span>Pattern · OIDC + Content-Hashed Migrations</span></div>
+        <h3>No static keys.<br><em style="color:var(--ops-l)">Deterministic migrations</em>.</h3>
+        <p class="slide-sub">GitHub Actions assumes an AWS IAM role via <strong>OpenID Connect</strong> — a short-lived credential minted per workflow run, scoped to the repo + environment. <strong>Zero static AWS keys in CI.</strong> Database migrations re-run only when migration files actually change, via a content-hashed trigger that's stable across runs (never <code>timestamp()</code>).</p>
+        <div class="slide-2col slide-body">
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">terraform/core-shared/main.tf · OIDC trust</span>
+            </div>
+            <div class="code-body"><span style="color:var(--cat-comment)"># GitHub mints a short-lived JWT per workflow run.
+# AWS verifies it against this OIDC provider and
+# returns scoped, time-boxed credentials.</span>
+<span class="kw">resource</span> <span class="str">"aws_iam_openid_connect_provider"</span> <span class="str">"github"</span> {
+  <span class="fn">url</span>             = <span class="str">"https://token.actions.githubusercontent.com"</span>
+  <span class="fn">client_id_list</span>  = [<span class="str">"sts.amazonaws.com"</span>]
+}
+
+<span class="kw">resource</span> <span class="str">"aws_iam_role"</span> <span class="str">"github_deploy"</span> {
+  <span class="fn">name</span>               = <span class="str">"github-deploy"</span>
+  <span class="fn">assume_role_policy</span> = <span class="kw">jsonencode</span>({
+    Statement = [{
+      Effect    = <span class="str">"Allow"</span>
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = <span class="str">"sts:AssumeRoleWithWebIdentity"</span>
+      Condition = {
+        StringEquals = {
+          <span class="str">"token.actions.githubusercontent.com:aud"</span> = <span class="str">"sts.amazonaws.com"</span>
+        }
+        StringLike   = {
+          <span class="str">"token.actions.githubusercontent.com:sub"</span> = <span class="str">"repo:${var.github_org}/${var.github_repo}:*"</span>
+        }
+      }
+    }]
+  })
+}</div>
+          </div>
+          <div class="code-panel">
+            <div class="code-header">
+              <div class="traffic"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+              <span class="code-filename">terraform/core-migration/migration-run/main.tf</span>
+            </div>
+            <div class="code-body"><span style="color:var(--cat-comment)"># Content-hash the migration files. Re-runs only when
+# a migration .cs file actually changes. Never timestamp()
+# — that would re-run on every plan.</span>
+<span class="kw">locals</span> {
+  <span class="fn">migration_files</span> = <span class="fn">fileset</span>(<span class="str">"${path.module}/../../../src/Modules"</span>,
+                              <span class="str">"**/Migrations/*.cs"</span>)
+  <span class="fn">migration_hash</span>  = <span class="fn">sha256</span>(<span class="fn">join</span>(<span class="str">""</span>, [
+    <span class="kw">for</span> f <span class="kw">in</span> local.migration_files :
+      <span class="fn">filesha256</span>(<span class="str">"${path.module}/../../../src/Modules/${f}"</span>)
+  ]))
+}
+
+<span class="kw">resource</span> <span class="str">"null_resource"</span> <span class="str">"migrate"</span> {
+  <span class="fn">triggers</span> = {
+    <span class="fn">migrations</span> = local.migration_hash   <span style="color:var(--cat-comment)"># stable</span>
+  }
+
+  <span class="kw">provisioner</span> <span class="str">"local-exec"</span> {
+    <span class="fn">command</span> = <span class="str">"dotnet ef database update --project ..."</span>
+
+    <span class="fn">environment</span> = {
+      <span class="fn">CONNECTION_STRING</span> = <span class="kw">data</span>.aws_secretsmanager_secret_version.db.secret_string
+    }
+  }
+}</div>
+          </div>
         </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step">
-          <span class="tf-step-tag">03</span>
-          <span class="tf-step-name">core</span>
-          <span class="tf-step-desc">ECS · ECR</span>
-        </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step">
-          <span class="tf-step-tag">04</span>
-          <span class="tf-step-name">core-database</span>
-          <span class="tf-step-desc">Aurora PG</span>
-        </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step">
-          <span class="tf-step-tag">05</span>
-          <span class="tf-step-name">core-migration</span>
-          <span class="tf-step-desc">EF Core schema</span>
-        </div>
-        <span class="tf-arrow">→</span>
-        <div class="tf-step tf-step-services">
-          <span class="tf-step-tag">06</span>
-          <span class="tf-step-name">services</span>
-          <span class="tf-step-desc">parallel · per module</span>
-        </div>
-      </div>
+      </article>
+
+    </div>
+
+    <div class="slide-nav" data-nav="terraform">
+      <button class="slide-arrow prev" data-action="prev">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>
+      </button>
+      <div class="slide-dots" data-dots="terraform"></div>
+      <span class="slide-counter" data-counter="terraform">1 / 7</span>
+      <button class="slide-arrow next" data-action="next">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
     </div>
   </section>
 
@@ -7350,27 +7688,57 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
 <script>
 // ── Layer detection (which layer is in view) ──
 const onion = document.getElementById('onion');
+const journey = document.getElementById('journey');
 const layerFlash = document.getElementById('layer-flash');
 const layerToOnion = {
   'domain': 'domain',
   'application': 'app',
   'infrastructure': 'infra',
   'presentation': 'pres',
-  'testing': 'test'
+  'testing': 'test',
+  'terraform': 'ops'
 };
 const flashColors = {
   domain: 'var(--domain-l)',
   app: 'var(--app-l)',
   infra: 'var(--infra-l)',
   pres: 'var(--pres-l)',
-  test: 'var(--test-l)'
+  test: 'var(--test-l)',
+  ops: 'var(--ops-l)'
 };
+// Map each section to its journey phase. The clean-architecture layers
+// plus the modular-monolith interlude all belong to the "Code" phase
+// (the meta-frame for "your code lives here"). Terraform is "Cloud".
+// CI/CD is reserved for a future layer. Hero and CTA leave the journey
+// inactive so the indicator doesn't claim a phase the user hasn't
+// actually entered.
+const sectionToPhase = {
+  modular: 'code',
+  domain: 'code',
+  application: 'code',
+  infrastructure: 'code',
+  presentation: 'code',
+  testing: 'code',
+  terraform: 'cloud'
+  // 'cicd' phase will activate when the CI/CD layer is added.
+};
+function setJourneyPhase(phase){
+  if (!journey) { return; }
+  const current = journey.dataset.activePhase;
+  if (phase === current) { return; }
+  journey.dataset.activePhase = phase || '';
+  // Toggle .active on the matching step row (or none).
+  journey.querySelectorAll('.journey-step').forEach(step => {
+    step.classList.toggle('active', step.dataset.phase === phase);
+  });
+}
 const sections = document.querySelectorAll('.snap-section');
 let lastLayerKey = null;
 const sectionObserver = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (!e.isIntersecting) { return; }
     const name = e.target.dataset.section;
+    setJourneyPhase(sectionToPhase[name] || '');
     if (layerToOnion[name]) {
       const key = layerToOnion[name];
       onion.dataset.active = key;
@@ -7601,7 +7969,7 @@ const sectionRevealObserver = new IntersectionObserver(entries => {
   });
 }, { threshold: 0.35, root: document.getElementById('snap-container') });
 document
-  .querySelectorAll('.snap-section[data-section="hero"], .snap-section[data-section="modular"], .snap-section[data-section="terraform"], .snap-section[data-section="cta"]')
+  .querySelectorAll('.snap-section[data-section="hero"], .snap-section[data-section="modular"], .snap-section[data-section="cta"]')
   .forEach(s => sectionRevealObserver.observe(s));
 
 // ── Typewriter on overview h3s (HTML-aware: preserves <em>, <br>, <span>, <img>) ──

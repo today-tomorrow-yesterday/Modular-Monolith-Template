@@ -8,7 +8,6 @@ namespace ModularTemplate.Infrastructure.EventBus.EventBridge.Consumer;
 
 public interface IEventReceiver : IDisposable
 {
-    Task RegisterEventHandlerAsync<T>(string eventType, Func<EventBridgeMessage<T>, Task> handler, Action<EventReceiverConfigurationOptions>? configureOptions = null);
     void RegisterEventHandler<T>(string eventType, Func<EventBridgeMessage<T>, Task> handler);
     Task BeginPollingAsync(Action<EventReceiverConfigurationOptions>? configureOptions = null, CancellationToken cancellationToken = default);
 }
@@ -130,7 +129,7 @@ public class EventReceiver(
                         }
                         else
                         {
-                            _logger.LogInformation("No event registration found for: '{t}'", header.DetailType);
+                            _logger.LogWarning("No event registration found for detail-type '{DetailType}' — message will be deleted. Verify RegisterHandlers() and event_subscriptions in Terraform match.", header.DetailType);
                         }
                     }
                     else

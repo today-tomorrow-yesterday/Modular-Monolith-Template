@@ -370,7 +370,7 @@ internal sealed class {Module}EmbConsumerWorker(
 >     protected override string ModuleName => "{Module}";
 > }
 > ```
-> And swap `AddEmbConsumerWorker` for `AddSqsPolling<ProcessSqsJob>` in the module registration.
+> And swap `AddEmbConsumerWorker` for `AddSqsPolling<ProcessSqsJob>(configuration, environment)` in the module registration.
 
 ### Test Projects (Unit)
 

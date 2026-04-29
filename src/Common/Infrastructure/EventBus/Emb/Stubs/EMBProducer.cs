@@ -7,8 +7,6 @@ using Microsoft.Extensions.Logging;
 
 namespace ModularTemplate.Infrastructure.EventBus.EventBridge.Producer;
 
-public class EventBridgeProducerConfigurationOptions { }
-
 public static class EventBridgeProducerExtensions
 {
     public static IServiceCollection AddEmbProducer(
@@ -23,8 +21,8 @@ internal sealed class StubEventBridgeProducer(ILogger<StubEventBridgeProducer> l
 {
     public Task SendEventAsync<T>(string source, string detailType, EventMessage<T> message)
     {
-        logger.LogWarning(
-            "StubEventBridgeProducer: Would publish {DetailType} from {Source}. Replace stub with real producer source.",
+        logger.LogError(
+            "StubEventBridgeProducer: event {DetailType} from {Source} was NOT published. Replace this stub with the real IEventBridgeProducer source before deploying.",
             detailType, source);
         return Task.CompletedTask;
     }
