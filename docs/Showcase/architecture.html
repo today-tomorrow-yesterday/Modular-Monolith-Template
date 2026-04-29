@@ -779,20 +779,6 @@ body[data-active-phase="cicd"] .onion{
   border-radius:3px;
   box-shadow:inset 2px 0 0 var(--layer-accent);
 }
-/* In-code line highlight — wraps the specific line(s) that prove the
-   slide's claim. Same visual language as tree-active (layer-tinted
-   background + inset accent bar) so the highlighting feels native to
-   the file. Layer-aware: --layer-accent and --layer-glow cascade from
-   the parent .layer, so Domain highlights are purple, Infra cyan,
-   Terraform orange, CI/CD pink — no per-slide color tuning needed. */
-.code-body .code-hl,
-.code-body span.code-hl{
-  background:var(--layer-glow);
-  padding:1px 4px;
-  margin:0 -2px;
-  border-radius:3px;
-  box-shadow:inset 2px 0 0 var(--layer-accent);
-}
 .lo-layer-tag{
   margin-left:auto;
   font-family:'Geist Mono',monospace;
@@ -3872,7 +3858,7 @@ body[data-active-phase="cicd"] .onion{
     {
         <span class="kw">if</span> (refOrderId == <span class="tp">Guid</span>.Empty)
         {
-            <span class="code-hl"><span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>&lt;<span class="tp">Shipment</span>&gt;(<span class="tp">ShipmentErrors</span>.OrderNotFound);</span><span class="tip-dot" data-concept="Result Pattern" data-tip="No exceptions for expected business rule failures. Result.Failure carries a typed Error with code and message. Exceptions cost 100–1000× more (see slide 5)."></span>
+            <span class="kw">return</span> <span class="tp">Result</span>.<span class="fn">Failure</span>&lt;<span class="tp">Shipment</span>&gt;(<span class="tp">ShipmentErrors</span>.OrderNotFound);<span class="tip-dot" data-concept="Result Pattern" data-tip="No exceptions for expected business rule failures. Result.Failure carries a typed Error with code and message. Exceptions cost 100–1000× more (see slide 5)."></span>
         }
 
         <span class="kw">var</span> shipment = <span class="kw">new</span> <span class="tp">Shipment</span>
@@ -4451,7 +4437,7 @@ modelBuilder.<span style="color:#f9e2af">Entity</span>&lt;<span style="color:#89
         }
 
         shipments.<span class="fn">Add</span>(result.Value);
-        <span class="code-hl"><span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);</span>
+        <span class="kw">await</span> uow.<span class="fn">SaveChangesAsync</span>(ct);
         <span class="kw">return</span> result.Value.Id;
     }
 }</div>
