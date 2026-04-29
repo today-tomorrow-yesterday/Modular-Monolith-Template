@@ -1,0 +1,102 @@
+name: Publish Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag (default: sha of HEAD)"
+        required: false
+  # Uncomment once the template has been bootstrapped into a real project:
+  # workflow_run:
+  #   workflows: ["Build & Test"]
+  #   types: [completed]
+  #   branches: [main, development]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+
+jobs:
+  # ========================================
+  # Guard: skip if triggered by a failed build
+  # ========================================
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.gate.outputs.should_publish }}
+      image_tag:      ${{ steps.gate.outputs.image_tag }}
+    steps:
+      - name: Evaluate trigger
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_run" ]; then
+            if [ "${{ github.event.workflow_run.conclusion }}" != "success" ]; then
+              echo "::warning::Build & Test did not succeed — skipping image publish."
+              echo "should_publish=false" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            if [ "${{ github.event.workflow_run.event }}" != "push" ]; then
+              echo "::notice::Build was not triggered by a push — skipping image publish."
+              echo "should_publish=false" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            echo "should_publish=true" >> $GITHUB_OUTPUT
+            echo "image_tag=${{ github.event.workflow_run.head_sha }}" >> $GITHUB_OUTPUT
+          else
+            # workflow_dispatch
+            SHA="${{ inputs.image_tag }}"
+            echo "should_publish=true" >> $GITHUB_OUTPUT
+            echo "image_tag=${SHA:-${{ github.sha }}}" >> $GITHUB_OUTPUT
+          fi
+
+  # ========================================
+  # Build and push Docker images to ECR
+  # ========================================
+  publish:
+    needs: check
+    if: needs.check.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [SampleOrders, SampleSales, SampleShipments]
+      fail-fast: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.image_tag }}
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set image name
+        id: image-name
+        run: |
+          MODULE_LOWER=$(echo "${{ matrix.module }}" | tr '[:upper:]' '[:lower:]')
+          echo "name=modular-api-${MODULE_LOWER}" >> $GITHUB_OUTPUT
+
+      - name: Build and push ${{ matrix.module }}
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: src/Api/Host.${{ matrix.module }}/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ steps.image-name.outputs.name }}:${{ needs.check.outputs.image_tag }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ steps.image-name.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
