@@ -75,11 +75,9 @@ public class SampleSalesTestFixtureBase : WebApplicationFactory<Program>, IAsync
     public async Task InitializeAsync()
     {
         // Connection string resolution order:
-        //   1. TEST_DB_CONNECTION env var (CI or explicit override)
-        //   2. appsettings.Development.json in test bin directory (local dev — no Docker needed)
-        //   3. Testcontainers — spins up postgres:16-alpine (CI fallback when Docker is available)
-        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null
-            && ReadAppsettingsConnectionString() is null)
+        //   1. TEST_DB_CONNECTION env var — set this to point at a local Postgres instance
+        //   2. Testcontainers — spins up postgres:16-alpine automatically (default)
+        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null)
         {
             _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
                 .Build();
@@ -142,17 +140,6 @@ public class SampleSalesTestFixtureBase : WebApplicationFactory<Program>, IAsync
 
     protected virtual Task SeedReferenceDataAsync(IServiceScope scope)
         => Task.CompletedTask;
-
-    private static string? ReadAppsettingsConnectionString()
-    {
-        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddJsonFile($"appsettings.{env}.json", optional: true)
-            .Build();
-        return config.GetConnectionString("Database");
-    }
 
     private async Task InitializeRespawnerAsync()
     {
