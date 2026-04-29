@@ -2525,6 +2525,35 @@ body[data-active-phase="cicd"] .onion{
   to{opacity:1;transform:none}
 }
 
+/* ── Layer-overview lo-split entrance ──
+   When the user lands on a layer, the intro slide's left panel
+   (solution explorer tree) slides in from the left and the right
+   panel (6-pillar grid) slides in from the right. Fires after the
+   layer-header stagger so the whole reveal cascades:
+   eyebrow → name → tagline → slide-track up → panels in from sides. */
+.intro-slide .lo-split .interlude-tree,
+.intro-slide .lo-split .intro-grid{
+  opacity:0;
+}
+.intro-slide .lo-split .interlude-tree{
+  transform:translateX(-32px);
+}
+.intro-slide .lo-split .intro-grid{
+  transform:translateX(32px);
+}
+.layer[data-revealed="true"] .intro-slide .lo-split .interlude-tree{
+  animation:lo-slide-in-left .7s .34s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.layer[data-revealed="true"] .intro-slide .lo-split .intro-grid{
+  animation:lo-slide-in-right .7s .42s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes lo-slide-in-left{
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes lo-slide-in-right{
+  to{opacity:1;transform:translateX(0)}
+}
+
 /* ── Per-slide content reveal (when slide becomes active in horizontal track) ── */
 .slide h3,
 .slide .slide-sub,
@@ -2771,7 +2800,9 @@ body[data-active-phase="cicd"] .onion{
   .snap-section .topo-card,
   .snap-section .topo-strength,
   .snap-section .arch-card,
-  .snap-section .interlude-tree{
+  .snap-section .interlude-tree,
+  .intro-slide .lo-split .interlude-tree,
+  .intro-slide .lo-split .intro-grid{
     opacity:1 !important;
     transform:none !important;
     animation:none !important;
