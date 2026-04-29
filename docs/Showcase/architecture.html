@@ -2527,15 +2527,12 @@ body[data-active-phase="cicd"] .onion{
 
 /* ── Layer-overview lo-split entrance ──
    When the user lands on a layer, the intro slide's left panel
-   (solution explorer tree) slides in from the left and the right
-   panel (6-pillar grid) slides in from the right. Fires after the
-   layer-header stagger so the whole reveal cascades:
-   eyebrow → name → tagline → slide-track up → panels in from sides. */
-.intro-slide .lo-split .interlude-tree,
-.intro-slide .lo-split .intro-grid{
-  opacity:0;
-}
+   (solution explorer tree) slides in from the left with fade. The
+   right panel (6-pillar grid) only translates from the right — its
+   pillars handle their own visibility via the flip-tick reveal so
+   they aren't masked by a parent opacity gate during their flip. */
 .intro-slide .lo-split .interlude-tree{
+  opacity:0;
   transform:translateX(-32px);
 }
 .intro-slide .lo-split .intro-grid{
@@ -2551,7 +2548,7 @@ body[data-active-phase="cicd"] .onion{
   to{opacity:1;transform:translateX(0)}
 }
 @keyframes lo-slide-in-right{
-  to{opacity:1;transform:translateX(0)}
+  to{transform:translateX(0)}
 }
 
 /* ── Per-slide content reveal (when slide becomes active in horizontal track) ── */
@@ -2566,22 +2563,46 @@ body[data-active-phase="cicd"] .onion{
 .slide[data-revealed="true"] .slide-sub{opacity:1;transform:none;transition-delay:.08s}
 .slide[data-revealed="true"] .slide-body{opacity:1;transform:none;transition-delay:.16s}
 
-/* ── Pillar entrance (Domain intro) ── */
+/* ── Pillar entrance · retro flip-clock tile tick ──
+   Each pillar starts folded up against its top edge (rotateX -90deg)
+   so it's invisible. When data-revealed fires, it ticks forward to
+   rest with a small overshoot bounce — like a flip-clock or split-flap
+   tile slamming into place. The pillarRevealObserver staggers these by
+   60ms apart, producing a cascade that reads as "tick tick tick" — a
+   clock advancing through six positions. */
 .pillar{
   opacity:0;
-  transform:translateY(8px);
-  transition:opacity .5s cubic-bezier(.2,.7,.3,1),
-             transform .5s cubic-bezier(.2,.7,.3,1),
-             border-color .25s,
-             box-shadow .25s;
+  transform-origin:50% 0%;
+  transform:perspective(900px) rotateX(-92deg);
+  transition:border-color .25s,
+             box-shadow .25s,
+             transform .25s cubic-bezier(.2,.7,.3,1);
+  backface-visibility:hidden;
 }
-.pillar[data-revealed="true"]{opacity:1;transform:none}
+.pillar[data-revealed="true"]{
+  animation:pillar-tick .46s cubic-bezier(.5,1.65,.4,1) forwards;
+}
+@keyframes pillar-tick{
+  0%   { opacity:0; transform:perspective(900px) rotateX(-92deg); }
+  100% { opacity:1; transform:perspective(900px) rotateX(0deg); }
+}
 .pillar:hover{
   border-color:var(--layer-accent);
   box-shadow:0 10px 28px rgba(0,0,0,.35), 0 0 28px var(--layer-glow);
 }
 .pillar[data-revealed="true"]:hover{
-  transform:translateY(-3px);
+  /* Hover lift overrides the animation's resting transform. The
+     transition above smooths the lift on/off. */
+  transform:perspective(900px) rotateX(0) translateY(-3px);
+}
+/* Parent grids get a perspective so the child rotateX reads as 3D
+   depth rather than flat scaling. perspective-origin nudged toward
+   the top so the tiles tip from the top edge. */
+.intro-grid,
+.snap-section[data-section="modular"] .topo-grid,
+.snap-section[data-section="modular"] .topo-strengths{
+  perspective:1100px;
+  perspective-origin:50% 25%;
 }
 
 /* ── Card entrance animations (info-card, pillar, num-card, compare-card, code-panel) ──
