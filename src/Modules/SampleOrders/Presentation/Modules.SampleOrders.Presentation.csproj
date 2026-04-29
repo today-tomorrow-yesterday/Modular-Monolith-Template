@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\..\Common\Presentation\ModularTemplate.Presentation.csproj" />
     <ProjectReference Include="..\Application\Modules.SampleOrders.Application.csproj" />
     <ProjectReference Include="..\..\SampleSales\IntegrationEvents\Modules.SampleSales.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\SampleShipments\IntegrationEvents\Modules.SampleShipments.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>
