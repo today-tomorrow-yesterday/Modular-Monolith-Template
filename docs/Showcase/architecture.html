@@ -994,6 +994,15 @@ body[data-active-phase="cicd"] .onion{
 .slide-2col .code-body{
   font-size:11.5px;
 }
+/* When an .interlude-tree appears INSIDE a .slide-2col paired with
+   a .code-panel, the tree's default margin-top:24px and 14px border-
+   radius leave it offset below the panel's top and visibly different
+   in shape. Zero the margin and match the panel's radius so the two
+   side-by-side containers read as a true pair. */
+.slide-2col .interlude-tree{
+  margin:0;
+  border-radius:12px;
+}
 .code-body .kw{color:var(--cat-kw)}
 .code-body .tp{color:var(--cat-type)}
 .code-body .st{color:var(--cat-str)}
@@ -7361,9 +7370,12 @@ group.<span style="color:#f9e2af">MapGet</span>(<span style="color:#a6e3a1">"/ca
              side" panel showing src/Modules/ was redundant — slide 0 already
              carries the full src/ ↔ terraform/ parallel — so this slide
              goes single-column for clarity. The yellow highlight overrides
-             the layer's orange accent locally on the active node only. -->
-        <div class="slide-body" style="display:flex;align-items:stretch;justify-content:center;min-height:0">
-          <div class="interlude-tree" style="display:flex;flex-direction:column;min-height:0;width:100%;max-width:920px">
+             the layer's orange accent locally on the active node only.
+             align-items:center sizes the tree to its content height and
+             centers it vertically with whitespace above and below — better
+             than stretch which made the tree fill the entire slide. -->
+        <div class="slide-body" style="display:flex;align-items:center;justify-content:center;min-height:0">
+          <div class="interlude-tree" style="display:flex;flex-direction:column;width:100%;max-width:920px;margin:0">
             <div class="it-header">
               <div class="it-traffic">
                 <span style="background:#ff5f56"></span>
