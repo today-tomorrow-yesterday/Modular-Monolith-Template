@@ -2598,16 +2598,20 @@ body[data-active-phase="cicd"] .onion{
              box-shadow .25s,
              background .25s;
 }
-.slide[data-revealed="true"] .info-card,
-.slide[data-revealed="true"] .num-card,
-.slide[data-revealed="true"] .compare-card,
-.slide[data-revealed="true"] .code-panel,
-.slide[data-revealed="true"] .vo-card,
-.slide[data-revealed="true"] .arch-card,
-.slide[data-revealed="true"] .evt-mini-card,
-.slide[data-revealed="true"] .evt-card,
-.slide[data-revealed="true"] .sd-good,
-.slide[data-revealed="true"] .sd-bad,
+/* Cards inside slide-tracks animate based on data-active (toggled per
+   navigation by updateUI), so navigating left/right cross-fades cards.
+   Cards inside non-track sections (hero / modular / cta interludes) use
+   sticky data-revealed since those sections are entered once. */
+.slide[data-active="true"] .info-card,
+.slide[data-active="true"] .num-card,
+.slide[data-active="true"] .compare-card,
+.slide[data-active="true"] .code-panel,
+.slide[data-active="true"] .vo-card,
+.slide[data-active="true"] .arch-card,
+.slide[data-active="true"] .evt-mini-card,
+.slide[data-active="true"] .evt-card,
+.slide[data-active="true"] .sd-good,
+.slide[data-active="true"] .sd-bad,
 .snap-section[data-revealed="true"] .hs-stat,
 .snap-section[data-revealed="true"] .info-card,
 .snap-section[data-revealed="true"] .topo-card,
@@ -8447,6 +8451,14 @@ document.querySelectorAll('[data-track]').forEach(track => {
     counter.textContent = `${idx + 1} / ${slides.length}`;
     dotsContainer.querySelectorAll('.slide-dot').forEach((d, i) => {
       d.classList.toggle('active', i === idx);
+    });
+    // Toggle data-active per-slide so cards inside the OUTGOING slide
+    // animate back to their hidden state and cards inside the INCOMING
+    // slide stagger in. Same pattern ai-story.html uses for that smooth
+    // "components move in/out of frame" cross-fade between slides.
+    slides.forEach((s, i) => {
+      if (i === idx) { s.dataset.active = 'true'; }
+      else { delete s.dataset.active; }
     });
     if (slides.length > 1) {
       prevBtn.disabled = idx === 0;
