@@ -2538,11 +2538,20 @@ body[data-active-phase="cicd"] .onion{
 .intro-slide .lo-split .intro-grid{
   transform:translateX(32px);
 }
+/* Tighter timing on the panel slides so the right-side container
+   lands BEFORE the pillar flip cascade finishes (last pillar settles
+   at ~760ms after layer reveal). If the grid keeps drifting after
+   pillars are settled, the whole row appears to slide a few pixels
+   left after the flip — that's the "5px shift after animation" bug.
+   .35s duration on the grid puts its arrival at 590ms; pillars
+   finish at 760ms, so the grid is stationary for the last ~170ms
+   of the cascade. The tree on the left can keep its longer slide
+   since it has no internal animation racing it. */
 .layer[data-revealed="true"] .intro-slide .lo-split .interlude-tree{
-  animation:lo-slide-in-left .7s .34s cubic-bezier(.2,.7,.3,1) forwards;
+  animation:lo-slide-in-left .55s .24s cubic-bezier(.2,.7,.3,1) forwards;
 }
 .layer[data-revealed="true"] .intro-slide .lo-split .intro-grid{
-  animation:lo-slide-in-right .7s .42s cubic-bezier(.2,.7,.3,1) forwards;
+  animation:lo-slide-in-right .35s .24s cubic-bezier(.2,.7,.3,1) forwards;
 }
 @keyframes lo-slide-in-left{
   to{opacity:1;transform:translateX(0)}
@@ -2595,15 +2604,12 @@ body[data-active-phase="cicd"] .onion{
      transition above smooths the lift on/off. */
   transform:perspective(900px) rotateX(0) translateY(-3px);
 }
-/* Parent grids get a perspective so the child rotateX reads as 3D
-   depth rather than flat scaling. perspective-origin nudged toward
-   the top so the tiles tip from the top edge. */
-.intro-grid,
-.snap-section[data-section="modular"] .topo-grid,
-.snap-section[data-section="modular"] .topo-strengths{
-  perspective:1100px;
-  perspective-origin:50% 25%;
-}
+/* Each pillar carries its own perspective(900px) inside its transform
+   chain — that gives every tile a vanishing point at its own center
+   so flips don't get foreshortened toward a single shared origin and
+   nudged horizontally during rotation. (Earlier we set `perspective`
+   as a property on the parent grid, which used a single 50%/25%
+   origin and made off-center tiles appear to lean during the flip.) */
 
 /* ── Card entrance animations (info-card, pillar, num-card, compare-card, code-panel) ──
    Cards inside a slide/section sit slightly low and faded by default; when their parent
