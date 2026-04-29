@@ -44,14 +44,23 @@ jobs:
             --configuration Release \
             --verbosity normal \
             --filter "Category!=Integration" \
-            --logger "trx;LogFileName=test-results.trx"
+            --logger "trx;LogFileName=unit-test-results.trx"
+
+      - name: Integration Tests
+        run: |
+          dotnet test ModularTemplate.Api.sln \
+            --no-build \
+            --configuration Release \
+            --verbosity normal \
+            --filter "Category=Integration" \
+            --logger "trx;LogFileName=integration-test-results.trx"
 
       - name: Test Report
         uses: dorny/test-reporter@v1
         if: always()
         with:
           name: Test Results
-          path: '**/test-results.trx'
+          path: '**/*test-results.trx'
           reporter: dotnet-trx
 
   # ========================================
@@ -80,7 +89,6 @@ jobs:
           dotnet test ModularTemplate.Api.sln \
             --no-build \
             --configuration Release \
-            --filter "Category!=Integration" \
             --collect:"XPlat Code Coverage" \
             --settings ModularTemplate.runsettings \
             --results-directory ./coverage

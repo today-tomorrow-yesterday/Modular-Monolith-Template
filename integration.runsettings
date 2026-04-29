@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- Run one test assembly at a time. Integration test assemblies share a database,
+         so running multiple WebApplicationFactory instances in parallel causes lock
+         contention on Respawn resets and Quartz job execution. -->
+    <MaxCpuCount>1</MaxCpuCount>
+  </RunConfiguration>
+</RunSettings>

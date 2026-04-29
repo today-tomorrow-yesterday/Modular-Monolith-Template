@@ -36,6 +36,13 @@
     <ProjectReference Include="..\..\src\Modules\SampleOrders\Infrastructure\Modules.SampleOrders.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\SampleOrders\Presentation\Modules.SampleOrders.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Modules\SampleOrders\IntegrationEvents\Modules.SampleOrders.IntegrationEvents.csproj" />
+
+    <!-- SampleShipments module (all layers for architecture tests) -->
+    <ProjectReference Include="..\..\src\Modules\SampleShipments\Domain\Modules.SampleShipments.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\SampleShipments\Application\Modules.SampleShipments.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\SampleShipments\Infrastructure\Modules.SampleShipments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\SampleShipments\Presentation\Modules.SampleShipments.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\SampleShipments\IntegrationEvents\Modules.SampleShipments.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>

@@ -102,18 +102,32 @@ registry.Register(new {Entity}DetailsV2Upgrader());
 
 Fields marked with `[SensitiveData]` are automatically encrypted at rest using AES-256-GCM. `ModuleDbContext.OnModelCreating` applies `EncryptionValueConverter` to every `[SensitiveData]` property automatically — **do NOT add `.HasConversion()` in EF configurations for these fields**.
 
+> **Critical: Never use `HasMaxLength` on `[SensitiveData]` fields.**
+> AES-256-GCM ciphertext is ~40–60 bytes longer than the plaintext. PostgreSQL enforces `character varying(N)` against the *stored* (encrypted) value, not the domain value. A field with `[SensitiveData]` and `HasMaxLength(2)` (e.g., a state abbreviation stored as "CA") will fail at runtime with `22001: value too long for type character varying(2)` because the ciphertext is ~44 bytes. Omit `HasMaxLength` for all encrypted fields — they become `text` columns.
+
 ```csharp
 // Domain entity — mark fields here, EF picks it up automatically
+[SensitiveData] public string ShipToState { get; private set; }    // "CA" plaintext → ~44 bytes ciphertext
 [SensitiveData] public string? TaxId { get; private set; }
 [SensitiveData] public decimal? TotalAmount { get; private set; }
 
-// EF config — just set length/required, no HasConversion needed
-builder.Property(e => e.TaxId).HasMaxLength(20);
+// EF config — NO HasMaxLength for [SensitiveData] fields; column becomes 'text'
+builder.Property(e => e.ShipToState)
+    .HasColumnName("ship_to_state")
+    .IsRequired();
+
+builder.Property(e => e.TaxId)
+    .HasColumnName("tax_id");
+// HasMaxLength deliberately omitted: AES-256-GCM ciphertext is ~40-60 bytes longer
+// than the plaintext value; column must accommodate the encrypted length.
 ```
 
-**❌ WRONG — do not do this:**
+**❌ WRONG — both of these cause runtime errors or silent double-encryption:**
 ```csharp
-// SensitiveDataConverter is applied automatically — adding it here applies it TWICE
+// WRONG: HasMaxLength based on plaintext length → 22001 at runtime
+builder.Property(e => e.ShipToState).HasMaxLength(2);
+
+// WRONG: SensitiveDataConverter applied twice (once by ModuleDbContext, once here)
 builder.Property(e => e.Address).HasConversion(new SensitiveDataConverter()).HasMaxLength(300);
 ```
 
@@ -221,3 +235,4 @@ builder.HasIndex(e => new { e.{Field1}, e.{Field2} })
 - [ ] `snake_case` column names via `.HasColumnName()`
 - [ ] No `.Ignore(DomainEvents)` — EF skips it automatically; explicit Ignore causes errors
 - [ ] `[SensitiveData]` on financial and PII fields
+- [ ] No `HasMaxLength` on any `[SensitiveData]` field — ciphertext is ~40–60 bytes longer than plaintext; any length constraint applies to the stored encrypted value and will cause `22001` at runtime

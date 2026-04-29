@@ -3,6 +3,7 @@ using Xunit;
 namespace Modules.SampleShipments.Integration.Tests.EndpointTests.Abstractions;
 
 [Collection("SampleShipmentsEndpoint")]
+[Trait("Category", "Integration")]
 public abstract class SampleShipmentsEndpointTestBase(
     SampleShipmentsEndpointTestFixture fixture) : IAsyncLifetime
 {

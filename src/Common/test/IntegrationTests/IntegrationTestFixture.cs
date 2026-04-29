@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Respawn;
 using Respawn.Graph;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace ModularTemplate.IntegrationTests;
@@ -14,26 +15,32 @@ namespace ModularTemplate.IntegrationTests;
 // applies migrations (Development environment), and resets the database
 // between tests via Respawn.
 //
-// Connection strings come from the app's own config pipeline (appsettings.json,
-// appsettings.Development.json, environment variables, AWS Secrets Manager).
-// The test fixture does NOT hardcode or override connection strings — it reads
-// them from the built host's IConfiguration after Program.cs has resolved them.
+// Database resolution order:
+//   1. TEST_DB_CONNECTION env var (CI or local docker-compose override)
+//   2. Testcontainers — spins up postgres:16-alpine automatically
 //
 // Module fixtures override virtual methods to:
 // - Register fake services (ConfigureTestServices)
 // - Specify which schemas to clean (GetSchemasToInclude)
 // - Seed reference data at startup and after each Respawn reset (SeedReferenceDataAsync)
-//
-// Tests never see connection strings, env vars, or DI configuration.
 public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryPoint>, IAsyncLifetime
     where TEntryPoint : class
 {
     private Respawner? _respawner;
     private string? _resolvedConnectionString;
+    private PostgreSqlContainer? _dbContainer;
+    private string? _containerConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+
+        // Inject Testcontainers connection string before the app builds its DbContext.
+        // _containerConnectionString is set in InitializeAsync before Services is accessed.
+        if (_containerConnectionString is not null)
+        {
+            builder.UseSetting("ConnectionStrings:Database", _containerConnectionString);
+        }
 
         // Cache — fallback to in-memory when Redis is unavailable
         builder.UseSetting("ConnectionStrings:Cache", "localhost:6379,abortConnect=false");
@@ -58,17 +65,36 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
         builder.UseSetting("Features:Infrastructure:Outbox", "true");
         builder.UseSetting("Features:Infrastructure:Inbox", "true");
 
+        // Set very long polling intervals so Quartz never auto-fires between tests.
+        // Producer tests trigger the outbox job explicitly via FlushOutboxAsync.
+        // The inbox job also holds FOR UPDATE locks on messaging.inbox_messages, so its
+        // interval must also be suppressed to prevent Respawn DELETE from blocking.
+        builder.UseSetting("Messaging:Outbox:IntervalInSeconds", "3600");
+        builder.UseSetting("Messaging:Inbox:IntervalInSeconds", "3600");
+
         // Module-specific service overrides
         builder.ConfigureTestServices(ConfigureTestServices);
     }
 
     public async Task InitializeAsync()
     {
-        // Build the app — triggers Program.cs (config, DI, migrations)
+        // Connection string resolution order:
+        //   1. TEST_DB_CONNECTION env var (CI or explicit override)
+        //   2. appsettings.Development.json in test bin directory (local dev — no Docker needed)
+        //   3. Testcontainers — spins up postgres:16-alpine (CI fallback when Docker is available)
+        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null
+            && ReadAppsettingsConnectionString() is null)
+        {
+            _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
+                .Build();
+            await _dbContainer.StartAsync();
+            _containerConnectionString = _dbContainer.GetConnectionString();
+        }
+
+        // Build the app — triggers Program.cs (config, DI, migrations).
+        // ConfigureWebHost above injects _containerConnectionString before this point.
         _ = Services;
 
-        // Read the connection string from the app's config pipeline.
-        // Module fixtures can override ResolveConnectionString to use a module-specific key.
         _resolvedConnectionString = ResolveConnectionString(
             Services.GetRequiredService<IConfiguration>());
 
@@ -83,6 +109,11 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
+
+        if (_dbContainer is not null)
+        {
+            await _dbContainer.DisposeAsync();
+        }
     }
 
     public virtual async Task ResetDatabaseAsync()
@@ -125,6 +156,17 @@ public class IntegrationTestFixture<TEntryPoint> : WebApplicationFactory<TEntryP
     // Implementations must be idempotent — use AnyAsync checks with fixed GUIDs.
     protected virtual Task SeedReferenceDataAsync(IServiceScope scope)
         => Task.CompletedTask;
+
+    private static string? ReadAppsettingsConnectionString()
+    {
+        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddJsonFile($"appsettings.{env}.json", optional: true)
+            .Build();
+        return config.GetConnectionString("Database");
+    }
 
     private async Task InitializeRespawnerAsync()
     {

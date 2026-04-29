@@ -6,6 +6,7 @@ using Xunit;
 namespace ModularTemplate.IntegrationTests.Abstractions;
 
 [Collection(nameof(IntegrationTestCollection))]
+[Trait("Category", "Integration")]
 public abstract class BaseIntegrationTest : IAsyncLifetime
 {
     protected static readonly Faker Faker = new();

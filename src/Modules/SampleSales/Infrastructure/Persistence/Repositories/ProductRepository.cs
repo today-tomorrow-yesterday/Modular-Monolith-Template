@@ -10,6 +10,9 @@ internal sealed class ProductRepository(SampleDbContext dbContext)
 {
     protected override Expression<Func<Product, Guid>> IdSelector => entity => entity.Id;
 
+    public override async Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        => await DbSet.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
     public override async Task<IReadOnlyCollection<Product>> GetAllAsync(int? limit = 100, CancellationToken cancellationToken = default)
     {
         IQueryable<Product> query = DbSet.AsNoTracking().OrderByDescending(p => p.CreatedAtUtc);

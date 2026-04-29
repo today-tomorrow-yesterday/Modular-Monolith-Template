@@ -29,7 +29,7 @@ internal sealed class EmbEventBus(
             Data = integrationEvent,
             Metadata = new EventMessageMetadata
             {
-                MessageId = Guid.NewGuid().ToString(),
+                MessageId = Guid.CreateVersion7().ToString(),
                 EventType = detailType,
                 ForwardToEmb = false,
                 Reporter = _settings.Reporter,

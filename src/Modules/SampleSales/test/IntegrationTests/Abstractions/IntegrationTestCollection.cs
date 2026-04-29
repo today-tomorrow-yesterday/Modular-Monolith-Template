@@ -1,11 +1,10 @@
-using ModularTemplate.IntegrationTests;
-using ModularTemplate.IntegrationTests.Abstractions;
+using Modules.SampleSales.IntegrationTests.Shared;
 
 namespace Modules.SampleSales.IntegrationTests.Abstractions;
 
 /// <summary>
 /// Collection fixture for SampleSales module integration tests.
-/// Uses the shared IntegrationTestFixture from Common.IntegrationTests.
+/// Boots the SampleSales dedicated host (Host.SampleSales).
 /// </summary>
 [CollectionDefinition(nameof(IntegrationTestCollection))]
-public sealed class IntegrationTestCollection : ICollectionFixture<IntegrationTestFixture<Program>>;
+public sealed class IntegrationTestCollection : ICollectionFixture<SampleSalesTestFixtureBase>;

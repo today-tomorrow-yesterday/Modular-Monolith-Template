@@ -1,5 +1,5 @@
 ---
-name: scaffold-integration-test
+name: testing-integration
 description: Use when adding integration tests for endpoints or commands - creates test fixture, test base, collection, and test class following the project's WebApplicationFactory + Respawner + Testcontainers patterns
 ---
 
@@ -22,6 +22,28 @@ Integration tests in this template use `WebApplicationFactory<Program>` to spin 
 | Endpoint test example | `src/Modules/SampleOrders/test/Integration/EndpointTests/Orders/GetOrderTests.cs` |
 
 > **Note:** Verify these reference files exist on disk before relying on them. If SampleOrders integration tests have not been created yet, use the SampleShipments integration tests as the reference instead.
+
+---
+
+## One-Time Solution Setup
+
+These files must exist at the solution root before running integration tests across multiple modules. Create them once; they apply to every module.
+
+### `integration.runsettings`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- Run one test assembly at a time. Integration test assemblies share a database,
+         so running multiple WebApplicationFactory instances in parallel causes lock
+         contention on Respawn resets and Quartz job execution. -->
+    <MaxCpuCount>1</MaxCpuCount>
+  </RunConfiguration>
+</RunSettings>
+```
+
+Run integration tests with: `dotnet test --filter "FullyQualifiedName~Integration" --settings integration.runsettings`
 
 ---
 
@@ -58,6 +80,23 @@ test/
 
 ---
 
+## Assembly-Level Parallelism Guard
+
+**File:** `test/Integration/AssemblyAttributes.cs`
+
+Every integration test project **must** have this file. Without it, xUnit runs test collections in parallel within the assembly; one collection's `Respawn` reset deletes data needed by another collection's in-flight test.
+
+```csharp
+using Xunit;
+
+// All integration tests in this assembly share the same database instance.
+// Disable parallel collection execution to prevent Respawn resets from one
+// collection interfering with another collection's in-flight tests.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+```
+
+---
+
 ## Shared Fixture Base
 
 **File:** `test/Integration/Shared/{Module}TestFixtureBase.cs`
@@ -77,6 +116,15 @@ public class {Module}TestFixtureBase : IntegrationTestFixture<Program>
     // Override SeedReferenceDataAsync() if module needs reference data seeded at startup
 }
 ```
+
+> **Note:** `IntegrationTestFixture<T>` suppresses both the outbox and inbox Quartz intervals to 3600 seconds. This prevents either job from auto-firing between tests and holding `FOR UPDATE` locks when Respawn issues its `DELETE` statements. If your module overrides `ConfigureWebHost`, make sure both settings are preserved:
+>
+> ```csharp
+> builder.UseSetting("Messaging:Outbox:IntervalInSeconds", "3600");
+> builder.UseSetting("Messaging:Inbox:IntervalInSeconds", "3600");
+> ```
+>
+> Omitting the inbox interval leaves the default (10 seconds). After ~10 seconds of test collection startup, the inbox job fires on a background thread and holds `FOR UPDATE` locks on `messaging.inbox_messages`. Any test that calls `ResetDatabaseAsync()` at that moment will block for 30 seconds and time out.
 
 ---
 
@@ -256,10 +304,30 @@ public class Create{Entity}Tests({Module}EndpointTestFixture fixture)
 
 ---
 
+## Consumer Test Fixture — Schema Cleanup
+
+When writing consumer tests (integration event handlers), the consumer fixture's `GetSchemasToInclude()` **must include `"messaging"`**:
+
+```csharp
+public class ConsumerTestFixture : {Module}TestFixtureBase
+{
+    protected override string[] GetSchemasToInclude()
+        => ["{module_schema}", "cache", "messaging"];  // messaging is required
+}
+```
+
+**Why:** Consumer test handlers call `SaveChangesAsync()`, which writes domain events to `messaging.outbox_messages` via the EF interceptor. Without `"messaging"` in Respawn's scope, those rows accumulate across tests. When the event producer test fixture starts afterward, its Quartz job fires at T=0 and processes the leftover messages. If the job's transaction is still open when any subsequent test calls `ResetDatabaseAsync()`, the Respawn `DELETE` blocks for 30 seconds (Npgsql statement timeout).
+
+---
+
 ## Checklist
 
+- [ ] `AssemblyAttributes.cs` exists in the integration test project with `[assembly: CollectionBehavior(DisableTestParallelization = true)]`
+- [ ] `integration.runsettings` exists at solution root with `<MaxCpuCount>1</MaxCpuCount>`
 - [ ] Fixture inherits from `IntegrationTestFixture<Program>` (not `WebApplicationFactory` directly)
 - [ ] `GetSchemasToInclude()` returns correct schemas for Respawner
+- [ ] Consumer fixtures include `"messaging"` in `GetSchemasToInclude()`
+- [ ] Both `Messaging:Outbox:IntervalInSeconds` and `Messaging:Inbox:IntervalInSeconds` set to `"3600"` in fixture
 - [ ] Test base `InitializeAsync()` returns `Task.CompletedTask` — does NOT call `ResetDatabaseAsync()`
 - [ ] Test base `DisposeAsync()` calls `CleanupTestDataAsync()` before disposing the client
 - [ ] Test cases override `CleanupTestDataAsync()` to delete only their created entities by ID

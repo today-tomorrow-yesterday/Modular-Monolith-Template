@@ -30,33 +30,29 @@ internal sealed class OrderCacheConfiguration : IEntityTypeConfiguration<OrderCa
             .IsRequired();
 
         // [SensitiveData] fields — encryption applied automatically by ModuleDbContext. No HasConversion here.
+        // HasMaxLength is intentionally omitted: AES-256-GCM ciphertext is ~40-60 bytes longer than plaintext,
+        // so column length must accommodate the encrypted value, not the domain plaintext length.
         builder.Property(e => e.ShipToName)
             .HasColumnName("ship_to_name")
-            .HasMaxLength(200)
             .IsRequired();
 
         builder.Property(e => e.ShipToAddressLine1)
             .HasColumnName("ship_to_address_line1")
-            .HasMaxLength(300)
             .IsRequired();
 
         builder.Property(e => e.ShipToAddressLine2)
-            .HasColumnName("ship_to_address_line2")
-            .HasMaxLength(300);
+            .HasColumnName("ship_to_address_line2");
 
         builder.Property(e => e.ShipToCity)
             .HasColumnName("ship_to_city")
-            .HasMaxLength(100)
             .IsRequired();
 
         builder.Property(e => e.ShipToState)
             .HasColumnName("ship_to_state")
-            .HasMaxLength(2)
             .IsRequired();
 
         builder.Property(e => e.ShipToPostalCode)
             .HasColumnName("ship_to_postal_code")
-            .HasMaxLength(20)
             .IsRequired();
 
         builder.Property(e => e.ShipToCountry)

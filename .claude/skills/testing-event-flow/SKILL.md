@@ -1,5 +1,5 @@
 ---
-name: scaffold-event-flow-test
+name: testing-event-flow
 description: Use when adding event producer or event consumer integration tests - covers SpyEventBus for producer tests and cross-module outbox flushing for consumer tests
 ---
 
@@ -31,6 +31,8 @@ Event flow tests verify that the full pipeline works end-to-end: command → dom
 Test that a command → domain event → integration event pipeline produces the correct event payload.
 
 ### Producer Fixture
+
+> **Prerequisite:** The integration test project must have `AssemblyAttributes.cs` with `[assembly: CollectionBehavior(DisableTestParallelization = true)]` and the solution must have `integration.runsettings` with `<MaxCpuCount>1</MaxCpuCount>`. See the `testing-integration` skill if these don't exist yet.
 
 ```csharp
 public class EventProducerTestFixture : {Module}TestFixtureBase
@@ -120,6 +122,16 @@ public async Task {Command}_Produces{Event}_WithCorrectPayload()
 ```
 
 **For update tests:** Create → flush → `Fixture.Spy.Clear()` → update → flush → assert only the update event.
+
+### Status-Transition Tests — Validate the Full Path First
+
+Before writing a test that transitions an entity through multiple statuses, check the domain's `IsValidTransition` method (or equivalent state machine) for the entity. Use only valid paths — do not shortcut through states that the domain does not allow.
+
+**Example:** For a `Shipment`, the valid path to `Delivered` is:
+```
+Created → ReadyForPickup → InTransit → OutForDelivery → Delivered
+```
+`InTransit → Delivered` directly is **not** a valid transition and will fail with an error result. Always walk the full permitted sequence before calling the final transition under test.
 
 ---
 
@@ -219,16 +231,24 @@ public async Task {SourceEvent}_Updates{Cache}()
 - **Cross-module consumer tests** need a separate `Respawner` for the source module's database — reset both DBs
 - **`Spy.Clear()`** between create and update phases to isolate update events from create events
 - The producer fixture's `GetSchemasToInclude()` MUST include `"messaging"` — otherwise the outbox table is not reset between tests
+- **Consumer fixtures** must also include `"messaging"` in `GetSchemasToInclude()` — consumer handlers write domain events to the outbox; if not cleaned, they accumulate and cause Respawn lock contention in the producer collection that runs afterward
+- **Inbox interval** — `IntegrationTestFixture<T>` suppresses both outbox and inbox intervals to 3600s. If you override `ConfigureWebHost`, preserve BOTH: `Messaging:Outbox:IntervalInSeconds = 3600` AND `Messaging:Inbox:IntervalInSeconds = 3600`. The inbox job fires every 10 seconds by default and holds `FOR UPDATE` locks; Respawn's DELETE blocks for 30 seconds if the job is running when `ResetDatabaseAsync()` is called
+- **Status transition tests** — always walk the full valid state path. Check the entity's `IsValidTransition` before writing test steps; skipping intermediate states causes the domain to return a failure result rather than raising the event you're testing
 
 ---
 
 ## Checklist
 
+- [ ] `AssemblyAttributes.cs` exists with `[assembly: CollectionBehavior(DisableTestParallelization = true)]`
+- [ ] `integration.runsettings` exists at solution root with `<MaxCpuCount>1</MaxCpuCount>`
 - [ ] Producer fixture replaces `IEventBus` with `SpyEventBus` singleton
 - [ ] Producer fixture includes `"messaging"` in `GetSchemasToInclude()`
+- [ ] Consumer fixture includes `"messaging"` in `GetSchemasToInclude()`
+- [ ] Both `Messaging:Outbox:IntervalInSeconds` and `Messaging:Inbox:IntervalInSeconds` are set to `"3600"` in the fixture base
 - [ ] `ResetDatabaseAsync()` calls `Spy.Clear()` (producer fixture)
 - [ ] `FlushOutboxAsync()` polls with timeout — does NOT just `Task.Delay`
 - [ ] Consumer fixture resets BOTH consumer and source module databases
 - [ ] Event helpers throw on command failure (not silently return)
 - [ ] `Spy.Clear()` between setup and test action for update tests
 - [ ] Consumer asserts check `Ref{SourceEntity}Id` on cache entity (not `Id`)
+- [ ] Status-transition tests walk the full valid path — checked against domain `IsValidTransition`

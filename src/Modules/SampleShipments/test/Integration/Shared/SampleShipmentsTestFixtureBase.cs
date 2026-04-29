@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Respawn;
 using Respawn.Graph;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace Modules.SampleShipments.Integration.Tests.Shared;
@@ -14,15 +15,28 @@ namespace Modules.SampleShipments.Integration.Tests.Shared;
 /// Base test fixture for SampleShipments integration tests.
 /// Boots the SampleShipments dedicated host (Host.SampleShipments/Program.cs),
 /// applies migrations, and resets the database between tests via Respawn.
+///
+/// Database resolution order:
+///   1. TEST_DB_CONNECTION env var (CI or local docker-compose override)
+///   2. Testcontainers — spins up postgres:16-alpine automatically
 /// </summary>
 public class SampleShipmentsTestFixtureBase : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private Respawner? _respawner;
     private string? _resolvedConnectionString;
+    private PostgreSqlContainer? _dbContainer;
+    private string? _containerConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+
+        // Inject Testcontainers connection string before the app builds its DbContext.
+        // _containerConnectionString is set in InitializeAsync before Services is accessed.
+        if (_containerConnectionString is not null)
+        {
+            builder.UseSetting("ConnectionStrings:Database", _containerConnectionString);
+        }
 
         // Cache — fallback to in-memory when Redis is unavailable
         builder.UseSetting("ConnectionStrings:Cache", "localhost:6379,abortConnect=false");
@@ -47,13 +61,34 @@ public class SampleShipmentsTestFixtureBase : WebApplicationFactory<Program>, IA
         builder.UseSetting("Features:Infrastructure:Outbox", "true");
         builder.UseSetting("Features:Infrastructure:Inbox", "true");
 
+        // Set very long polling intervals so Quartz never auto-fires between tests.
+        // Producer tests trigger the outbox job explicitly via FlushOutboxAsync.
+        // The inbox job also holds FOR UPDATE locks on messaging.inbox_messages, so its
+        // interval must also be suppressed to prevent Respawn DELETE from blocking.
+        builder.UseSetting("Messaging:Outbox:IntervalInSeconds", "3600");
+        builder.UseSetting("Messaging:Inbox:IntervalInSeconds", "3600");
+
         // Module-specific service overrides
         builder.ConfigureTestServices(ConfigureTestServices);
     }
 
     public async Task InitializeAsync()
     {
-        // Build the app — triggers Program.cs (config, DI, migrations)
+        // Connection string resolution order:
+        //   1. TEST_DB_CONNECTION env var (CI or explicit override)
+        //   2. appsettings.Development.json in test bin directory (local dev — no Docker needed)
+        //   3. Testcontainers — spins up postgres:16-alpine (CI fallback when Docker is available)
+        if (Environment.GetEnvironmentVariable("TEST_DB_CONNECTION") is null
+            && ReadAppsettingsConnectionString() is null)
+        {
+            _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
+                .Build();
+            await _dbContainer.StartAsync();
+            _containerConnectionString = _dbContainer.GetConnectionString();
+        }
+
+        // Build the app — triggers Program.cs (config, DI, migrations).
+        // ConfigureWebHost above injects _containerConnectionString before this point.
         _ = Services;
 
         _resolvedConnectionString = ResolveConnectionString(
@@ -69,6 +104,11 @@ public class SampleShipmentsTestFixtureBase : WebApplicationFactory<Program>, IA
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
+
+        if (_dbContainer is not null)
+        {
+            await _dbContainer.DisposeAsync();
+        }
     }
 
     public virtual async Task ResetDatabaseAsync()
@@ -105,6 +145,17 @@ public class SampleShipmentsTestFixtureBase : WebApplicationFactory<Program>, IA
 
     protected virtual Task SeedReferenceDataAsync(IServiceScope scope)
         => Task.CompletedTask;
+
+    private static string? ReadAppsettingsConnectionString()
+    {
+        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddJsonFile($"appsettings.{env}.json", optional: true)
+            .Build();
+        return config.GetConnectionString("Database");
+    }
 
     private async Task InitializeRespawnerAsync()
     {
