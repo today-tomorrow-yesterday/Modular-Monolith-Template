@@ -150,6 +150,238 @@ nav.topnav{
   color:var(--muted);
 }
 
+/* ── Topnav search button (opens the ⌘K modal) ──
+   Wrapped together with nav-fwd inside .nav-actions so the topnav's
+   space-between layout still resolves to three flex slots. */
+.nav-actions{
+  display:flex;align-items:center;gap:18px;
+}
+.nav-search-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--rule);
+  border-radius:6px;
+  padding:5px 10px 5px 9px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  color:var(--muted2);
+  letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;
+  transition:border-color .2s ease, color .2s ease, background .2s ease;
+}
+.nav-search-btn:hover{
+  color:var(--text);
+  border-color:rgba(255,255,255,.18);
+  background:rgba(255,255,255,.05);
+}
+.nav-search-btn svg{
+  width:11px;height:11px;
+  opacity:.85;
+}
+.nav-search-btn .nav-search-kbd{
+  display:inline-flex;align-items:center;
+  margin-left:4px;
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:.06em;
+  padding:1px 5px;
+  border:1px solid var(--rule);
+  border-radius:3px;
+  background:rgba(0,0,0,.25);
+}
+
+/* ── Search modal ──
+   Floating ⌘K palette indexed across every chapter + slide. Jumping
+   walks three coordinate systems in sequence: vertical snap-container
+   scroll, then tracks[name].goToSlide() horizontally, then a pulse +
+   inline <mark> wraps inside the matched element. */
+.search-modal{
+  position:fixed;inset:0;
+  z-index:200;
+  display:none;
+  align-items:flex-start;justify-content:center;
+  padding-top:14vh;
+}
+.search-modal[data-open="true"]{
+  display:flex;
+  animation:search-modal-in .22s ease-out both;
+}
+@keyframes search-modal-in{
+  from{opacity:0; transform:translateY(-4px)}
+  to  {opacity:1; transform:translateY(0)}
+}
+.search-modal-backdrop{
+  position:absolute;inset:0;
+  background:rgba(3,6,15,.72);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.search-modal-card{
+  position:relative;
+  width:min(640px, 92vw);
+  max-height:70vh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg, rgba(18,24,40,.98), rgba(10,14,26,.98));
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:12px;
+  box-shadow:0 30px 60px -12px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02);
+  overflow:hidden;
+}
+.search-modal-input-row{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 18px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.search-modal-input-row > svg{
+  flex-shrink:0;
+  width:14px;height:14px;
+  color:var(--muted);
+}
+.search-modal-input{
+  flex:1;
+  background:transparent;
+  border:0;outline:0;
+  font-family:'General Sans',sans-serif;
+  font-size:15px;font-weight:400;
+  color:var(--text);
+  letter-spacing:.005em;
+}
+.search-modal-input::placeholder{
+  color:var(--muted);
+  font-weight:400;
+}
+.search-modal-close{
+  background:transparent;border:0;
+  color:var(--muted);
+  cursor:pointer;
+  padding:4px 6px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;
+  letter-spacing:.1em;
+  border-radius:4px;
+  transition:color .15s ease, background .15s ease;
+}
+.search-modal-close:hover{
+  color:var(--text);
+  background:rgba(255,255,255,.05);
+}
+.search-modal-results{
+  flex:1;
+  overflow-y:auto;
+  padding:6px 0;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.18) transparent;
+}
+.search-modal-results::-webkit-scrollbar{ width:6px }
+.search-modal-results::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.18);
+  border-radius:3px;
+}
+.search-modal-result{
+  padding:10px 18px;
+  cursor:pointer;
+  border-left:2px solid transparent;
+  transition:background .12s ease, border-color .12s ease;
+}
+.search-modal-result:hover,
+.search-modal-result[data-selected="true"]{
+  background:rgba(255,255,255,.05);
+  border-left-color:#fde047;
+}
+.search-modal-result-path{
+  display:flex;align-items:center;gap:6px;
+  font-family:'Geist Mono',monospace;
+  font-size:10px;font-weight:500;
+  color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:3px;
+}
+.search-modal-result-path .sep{
+  color:rgba(255,255,255,.25);
+  font-size:9px;
+}
+.search-modal-result-path .slide-name{
+  color:var(--text);
+  text-transform:none;
+  letter-spacing:.01em;
+  font-size:11px;
+  font-weight:500;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-width:0;
+}
+.search-modal-result-snippet{
+  font-family:'General Sans',sans-serif;
+  font-size:13px;font-weight:400;
+  line-height:1.5;
+  color:var(--muted2);
+  letter-spacing:.005em;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.search-modal-empty{
+  padding:42px 24px;
+  text-align:center;
+  font-family:'General Sans',sans-serif;
+  font-size:13px;
+  color:var(--muted);
+}
+.search-modal-empty .empty-hint{
+  display:block;
+  margin-top:8px;
+  font-size:11px;
+  color:var(--muted);
+  opacity:.7;
+}
+.search-modal-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;
+  padding:10px 18px;
+  border-top:1px solid rgba(255,255,255,.06);
+  font-family:'Geist Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:.12em;text-transform:uppercase;
+}
+.search-modal-footer .footer-shortcuts{
+  display:flex;align-items:center;gap:14px;
+  flex-wrap:wrap;
+}
+.search-modal-footer kbd{
+  display:inline-flex;align-items:center;
+  padding:2px 5px;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:3px;
+  background:rgba(0,0,0,.2);
+  font-size:8px;
+  color:var(--muted2);
+  margin-right:5px;
+}
+
+mark.search-hit{
+  background:#fde047;
+  color:#0a0e1a;
+  padding:0 2px;
+  border-radius:2px;
+  font-weight:500;
+}
+
+.search-pulse{
+  animation:search-pulse-anim 2.2s ease-out;
+  border-radius:8px;
+}
+@keyframes search-pulse-anim{
+  0%   { box-shadow:0 0 0 0 rgba(253,224,71,0); outline:0 solid rgba(253,224,71,0); }
+  10%  { box-shadow:0 0 0 8px rgba(253,224,71,.18), 0 0 24px 6px rgba(253,224,71,.35);
+         outline:2px solid rgba(253,224,71,.85); outline-offset:4px; }
+  60%  { box-shadow:0 0 0 6px rgba(253,224,71,.10), 0 0 16px 4px rgba(253,224,71,.18);
+         outline:2px solid rgba(253,224,71,.4); outline-offset:4px; }
+  100% { box-shadow:0 0 0 0 rgba(253,224,71,0); outline:0 solid rgba(253,224,71,0); }
+}
+
 /* ── Snap container ── */
 #snap-container{
   height:100vh;
@@ -1805,13 +2037,50 @@ nav.topnav{
     Back
   </a>
   <span class="nav-title">AI Story · Path 02</span>
-  <a class="nav-fwd" href="architecture.html" data-embed-route="architecture">
-    Architecture
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M5 2l5 5-5 5"/>
-    </svg>
-  </a>
+  <div class="nav-actions">
+    <button class="nav-search-btn" id="searchOpenBtn" type="button" aria-label="Open search (⌘K)">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="6" r="4"/>
+        <path d="M9.2 9.2l3.3 3.3"/>
+      </svg>
+      Search
+      <span class="nav-search-kbd">⌘K</span>
+    </button>
+    <a class="nav-fwd" href="architecture.html" data-embed-route="architecture">
+      Architecture
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 2l5 5-5 5"/>
+      </svg>
+    </a>
+  </div>
 </nav>
+
+<!-- Search modal — ⌘K palette indexed across every chapter + slide.
+     Indexer runs once after the typewriter has captured each h3's
+     dataset.originalHtml, so headings index by their final text rather
+     than the half-typed version that's currently visible. -->
+<div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="Search the AI story">
+  <div class="search-modal-backdrop" data-search-close></div>
+  <div class="search-modal-card">
+    <div class="search-modal-input-row">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="6" r="4"/>
+        <path d="M9.2 9.2l3.3 3.3"/>
+      </svg>
+      <input class="search-modal-input" type="search" placeholder="Search the story — skills, hooks, MCP, walkthrough…" autocomplete="off" spellcheck="false" aria-label="Search query"/>
+      <button class="search-modal-close" type="button" data-search-close>Esc</button>
+    </div>
+    <div class="search-modal-results" id="searchResults" role="listbox"></div>
+    <div class="search-modal-footer">
+      <span class="footer-shortcuts">
+        <span><kbd>↑</kbd><kbd>↓</kbd>navigate</span>
+        <span><kbd>↵</kbd>jump</span>
+        <span><kbd>esc</kbd>close</span>
+      </span>
+      <span class="footer-count" id="searchCount"></span>
+    </div>
+  </div>
+</div>
 
 <div class="layer-flash" id="layer-flash" aria-hidden="true"></div>
 
@@ -3748,6 +4017,409 @@ function hideHint(){
 }
 document.addEventListener('keydown', () => setTimeout(hideHint, 8000));
 document.getElementById('snap-container').addEventListener('scroll', () => setTimeout(hideHint, 12000), { once: true });
+
+// ── Search: index, filter, jump-to, highlight ───────────────────────
+// Same shape as architecture.html — index every chapter's slide
+// content once on load, live-filter as the user types, and on Enter
+// scroll vertically to the chapter, horizontally to the slide, then
+// pulse + inline-mark the matched element so a "day-one developer"
+// can locate any concept across all five chapters in seconds.
+(function initSearch(){
+  const modal = document.getElementById('searchModal');
+  if (!modal) { return; }
+  const input = modal.querySelector('.search-modal-input');
+  const listEl = modal.querySelector('.search-modal-results');
+  const countEl = document.getElementById('searchCount');
+  const openBtn = document.getElementById('searchOpenBtn');
+
+  // Section labels mirror the chapter-eyebrow second-line text so
+  // breadcrumbs in results match what the user sees in-page.
+  const SECTION_LABELS = {
+    hero: 'Overview',
+    ships:        'Ch. 1 · What Ships',
+    problem:      'Ch. 2 · The Problem',
+    encoded:      'Ch. 3 · What Gets Encoded',
+    walkthrough:  'Ch. 4 · Walkthrough',
+    'month-three':'Ch. 5 · Month Three',
+    cta: 'Next Steps'
+  };
+
+  // Curated selectors — collect from these and dedupe on overlap so
+  // an outer container doesn't shadow a richer inner element.
+  const COLLECT = [
+    'h2', 'h3', 'h4',
+    '.slide-eyebrow .pill',
+    '.slide-sub',
+    '.pillar',
+    '.info-card', '.num-card',
+    '.fact-card',
+    '.compare-col',
+    '.chapter-tagline',
+    '.it-filename',
+    'pre',
+    'figcaption',
+    'p',
+    'li'
+  ];
+
+  let index = [];
+  let results = [];
+  let selectedIdx = 0;
+  let currentMarks = [];
+
+  function plainText(node) {
+    if (!node) { return ''; }
+    const raw = node.dataset && node.dataset.originalHtml;
+    if (raw) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = raw;
+      return tmp.textContent.trim().replace(/\s+/g, ' ');
+    }
+    return (node.textContent || '').trim().replace(/\s+/g, ' ');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+  }
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function buildIndex() {
+    index = [];
+    document.querySelectorAll('.snap-section').forEach(section => {
+      const sectionId = section.dataset.section || section.id || '';
+      const sectionLabel = SECTION_LABELS[sectionId] || sectionId;
+      const track = section.querySelector('[data-track]');
+      const trackName = track ? track.dataset.track : null;
+      const slides = track
+        ? Array.from(track.querySelectorAll('.slide'))
+        : [section];
+
+      slides.forEach((slide, slideIdx) => {
+        const h3 = slide.querySelector('h3');
+        const eyebrow = slide.querySelector('.slide-eyebrow .pill');
+        let slideLabel = h3 ? plainText(h3)
+                            : (eyebrow ? plainText(eyebrow)
+                                       : `Slide ${slideIdx + 1}`);
+        if (slideLabel.length > 80) { slideLabel = slideLabel.slice(0, 77) + '…'; }
+
+        const claimed = [];
+        COLLECT.forEach(sel => {
+          slide.querySelectorAll(sel).forEach(el => {
+            if (claimed.some(c => c.contains(el) || el.contains(c))) { return; }
+            const text = plainText(el);
+            if (!text || text.length < 3 || text.length > 800) { return; }
+            claimed.push(el);
+            index.push({
+              text, element: el,
+              section, sectionId, sectionLabel,
+              trackName, slideIdx, slideLabel
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function search(query) {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) {
+      results = [];
+      return;
+    }
+    const terms = q.split(/\s+/).filter(t => t.length > 0);
+    const scored = [];
+    for (const item of index) {
+      const lower = item.text.toLowerCase();
+      // Phrase match wins (lowest score). Otherwise require every
+      // word to appear somewhere in the text — order doesn't matter.
+      // Without this, multi-word queries lose results whenever the
+      // page splits the words across separators or sub-elements.
+      const phraseIdx = lower.indexOf(q);
+      let i;
+      if (phraseIdx >= 0) {
+        i = phraseIdx;
+      } else {
+        let firstIdx = -1;
+        let allPresent = true;
+        for (const t of terms) {
+          const ti = lower.indexOf(t);
+          if (ti < 0) { allPresent = false; break; }
+          if (firstIdx < 0 || ti < firstIdx) { firstIdx = ti; }
+        }
+        if (!allPresent) { continue; }
+        i = firstIdx + 200;
+      }
+      const score = i + Math.min(item.text.length, 600) * 0.05;
+      scored.push({ item, score });
+    }
+    scored.sort((a, b) => a.score - b.score);
+    results = scored.slice(0, 60).map(s => s.item);
+  }
+
+  function highlightSnippet(text, query, maxLen) {
+    maxLen = maxLen || 160;
+    const matchIdx = text.toLowerCase().indexOf(query.toLowerCase());
+    let snippet, snippetStart;
+    if (text.length <= maxLen || matchIdx < 0) {
+      snippet = text.slice(0, maxLen);
+      snippetStart = 0;
+    } else {
+      snippetStart = Math.max(0, matchIdx - 50);
+      snippet = text.slice(snippetStart, snippetStart + maxLen);
+    }
+    const prefix = snippetStart > 0 ? '… ' : '';
+    const suffix = (snippetStart + snippet.length) < text.length ? ' …' : '';
+    const escaped = escapeHtml(snippet);
+    // Highlight each word from the query separately so multi-word
+    // queries still glow even when the words sit on opposite ends of
+    // the snippet (matches the inline page-highlight behavior).
+    const terms = query.trim().split(/\s+/).filter(t => t.length > 0);
+    if (!terms.length) { return prefix + escaped + suffix; }
+    const pattern = terms.map(t => escapeRegex(t)).join('|');
+    const re = new RegExp(pattern, 'gi');
+    const highlighted = escaped.replace(re, m => `<mark class="search-hit">${m}</mark>`);
+    return prefix + highlighted + suffix;
+  }
+
+  function renderResults() {
+    const q = input.value.trim();
+    if (!q) {
+      listEl.innerHTML = `
+        <div class="search-modal-empty">
+          Type to search across every chapter
+          <span class="empty-hint">Try a skill name, command, hook, or a concept like "MCP", "Roslyn", "outbox"…</span>
+        </div>`;
+      countEl.textContent = '';
+      return;
+    }
+    if (!results.length) {
+      listEl.innerHTML = `
+        <div class="search-modal-empty">
+          No matches for "${escapeHtml(q)}"
+          <span class="empty-hint">Try a shorter keyword or a different concept.</span>
+        </div>`;
+      countEl.textContent = '0 results';
+      return;
+    }
+    const html = results.map((item, idx) => {
+      const snippet = highlightSnippet(item.text, q);
+      return `
+        <div class="search-modal-result" data-result-idx="${idx}"${idx === selectedIdx ? ' data-selected="true"' : ''} role="option">
+          <div class="search-modal-result-path">
+            <span>${escapeHtml(item.sectionLabel)}</span>
+            <span class="sep">›</span>
+            <span class="slide-name">${escapeHtml(item.slideLabel)}</span>
+          </div>
+          <div class="search-modal-result-snippet">${snippet}</div>
+        </div>`;
+    }).join('');
+    listEl.innerHTML = html;
+    countEl.textContent = `${results.length} result${results.length === 1 ? '' : 's'}`;
+
+    listEl.querySelectorAll('.search-modal-result').forEach(row => {
+      row.addEventListener('click', () => {
+        const i = parseInt(row.dataset.resultIdx, 10);
+        if (!Number.isNaN(i)) { jumpTo(results[i]); }
+      });
+      row.addEventListener('mouseenter', () => {
+        const i = parseInt(row.dataset.resultIdx, 10);
+        if (!Number.isNaN(i)) { setSelected(i); }
+      });
+    });
+  }
+
+  function setSelected(i) {
+    if (!results.length) { return; }
+    selectedIdx = Math.max(0, Math.min(results.length - 1, i));
+    listEl.querySelectorAll('.search-modal-result').forEach(row => {
+      const ri = parseInt(row.dataset.resultIdx, 10);
+      if (ri === selectedIdx) {
+        row.dataset.selected = 'true';
+        row.scrollIntoView({ block: 'nearest' });
+      } else {
+        delete row.dataset.selected;
+      }
+    });
+  }
+
+  // Wrap every occurrence of `query` inside `root`'s text nodes with
+  // <mark class="search-hit"> so the actual words are highlighted on
+  // the page (not just the modal snippet). Skips text inside any
+  // existing search-hit, plus <script>/<style>.
+  function applyInlineHighlight(root, query) {
+    if (!root || !query) { return []; }
+    // Split into individual word terms so multi-word queries still
+    // highlight when text nodes are broken across <span>/<em>/<br>
+    // boundaries. The phrase as a whole rarely exists in a single
+    // text node — but each word does.
+    const terms = query.trim().split(/\s+/).filter(t => t.length > 0);
+    if (!terms.length) { return []; }
+    const pattern = terms.map(t => escapeRegex(t)).join('|');
+    const re = new RegExp(pattern, 'gi');
+    const testRe = new RegExp(pattern, 'i');
+    const inserted = [];
+
+    const textNodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue) { return NodeFilter.FILTER_REJECT; }
+        let p = n.parentNode;
+        while (p && p !== root.parentNode) {
+          const tag = p.nodeName;
+          if (tag === 'SCRIPT' || tag === 'STYLE') { return NodeFilter.FILTER_REJECT; }
+          if (tag === 'MARK' && p.classList && p.classList.contains('search-hit')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          p = p.parentNode;
+        }
+        return testRe.test(n.nodeValue)
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_REJECT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) { textNodes.push(n); }
+
+    textNodes.forEach(textNode => {
+      const text = textNode.nodeValue;
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let match;
+      re.lastIndex = 0;
+      while ((match = re.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const m = document.createElement('mark');
+        m.className = 'search-hit';
+        m.textContent = match[0];
+        frag.appendChild(m);
+        inserted.push(m);
+        lastIdx = match.index + match[0].length;
+        if (match.index === re.lastIndex) { re.lastIndex++; }
+      }
+      if (lastIdx < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+      if (frag.childNodes.length) {
+        textNode.parentNode.replaceChild(frag, textNode);
+      }
+    });
+
+    return inserted;
+  }
+
+  function clearInlineHighlights() {
+    currentMarks.forEach(m => {
+      const parent = m.parentNode;
+      if (!parent) { return; }
+      while (m.firstChild) { parent.insertBefore(m.firstChild, m); }
+      parent.removeChild(m);
+      parent.normalize();
+    });
+    currentMarks = [];
+  }
+
+  function jumpTo(item) {
+    const q = input.value.trim();
+    closeSearch();
+    if (!item) { return; }
+    clearInlineHighlights();
+    item.section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => {
+      if (item.trackName && tracks[item.trackName]) {
+        tracks[item.trackName].goToSlide(item.slideIdx);
+      }
+      setTimeout(() => {
+        const isPendingTypewriter = item.element.matches &&
+          item.element.matches('[data-typewriter]') &&
+          item.element.dataset.typed !== 'true';
+        if (q && !isPendingTypewriter) {
+          currentMarks = applyInlineHighlight(item.element, q);
+        }
+        pulseElement(item.element);
+      }, 550);
+    }, 600);
+  }
+
+  function pulseElement(el) {
+    if (!el) { return; }
+    el.classList.remove('search-pulse');
+    void el.offsetWidth;
+    el.classList.add('search-pulse');
+    try {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    } catch (_) {}
+    setTimeout(() => el.classList.remove('search-pulse'), 2400);
+  }
+
+  function openSearch() {
+    clearInlineHighlights();
+    modal.dataset.open = 'true';
+    setTimeout(() => {
+      input.focus();
+      input.select();
+      renderResults();
+    }, 30);
+  }
+  function closeSearch() {
+    delete modal.dataset.open;
+  }
+  function toggleSearch() {
+    if (modal.dataset.open === 'true') { closeSearch(); }
+    else { openSearch(); }
+  }
+
+  let debounce;
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      search(input.value);
+      selectedIdx = 0;
+      renderResults();
+    }, 80);
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelected(selectedIdx + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelected(selectedIdx - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (results.length) { jumpTo(results[selectedIdx]); }
+    }
+  });
+
+  modal.querySelectorAll('[data-search-close]').forEach(el => {
+    el.addEventListener('click', closeSearch);
+  });
+
+  if (openBtn) { openBtn.addEventListener('click', openSearch); }
+
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      toggleSearch();
+    } else if (e.key === 'Escape' && modal.dataset.open === 'true') {
+      e.preventDefault();
+      closeSearch();
+    }
+  });
+
+  function scheduleBuild() { setTimeout(buildIndex, 200); }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    scheduleBuild();
+  } else {
+    window.addEventListener('DOMContentLoaded', scheduleBuild);
+  }
+})();
 </script>
 </body>
 </html>
